@@ -967,12 +967,13 @@ Object.assign(Shell, {
       { label: `Rounds: ◀ ${O.rounds} ▶`, sub: 'Left / Right to change', lr: d => { O.rounds = R_[(R_.indexOf(O.rounds) + d + R_.length) % R_.length]; }, col: '#8fd8ff' },
       { label: `Bonus stars: ◀ ${O.bonus ? 'ON' : 'OFF'} ▶`, sub: O.bonus ? `A secret 1–${O.rounds <= 12 ? 2 : 3} extra stars at the end` : 'No bonus stars', lr: () => { O.bonus = !O.bonus; }, col: '#ffcc33' },
       { label: `Show board info: ◀ ${O.info ? 'ON' : 'OFF'} ▶`, sub: O.info ? 'Shows where the star goes next, the Alternator\'s next move and the zoo\'s hunger' : 'Hidden — keep everyone guessing', lr: () => { O.info = !O.info; }, col: '#c8a0ff' },
+      { label: `Board look: ◀ ${O.style === 'print' ? 'Party Print' : 'Classic'} ▶`, sub: O.style === 'print' ? 'Bright, flat board-game style with colour chip tokens' : 'The detailed 3D-style countryside', lr: () => { O.style = O.style === 'print' ? 'classic' : 'print'; }, col: '#ff9ad0' },
       { label: '▶ Start the party!', sub: `${O.rounds} rounds · Final Frenzy in the last 5`, fn: () => Board.start(this.players(), Object.assign({}, O)), col: '#7cf06a' },
     ];
     if (this.any('left') && items[this.sel] && items[this.sel].lr) { items[this.sel].lr(-1); Sfx.click(); }
     if (this.any('right') && items[this.sel] && items[this.sel].lr) { items[this.sel].lr(1); Sfx.click(); }
     items.forEach(it => { if (!it.fn) it.fn = () => it.lr(1); });
-    this.menuList(g, items, 90, 250, 470, 78, 92);
+    this.menuList(g, items, 90, 240, 470, 70, 84);
     this.panel(g, 620, 236, 600, 400);
     const lines = ['⭐ Buy stars at the bank where the star is — it moves after every sale.', '🏰 Stash coins and stars in your Hold (your Gate space) to keep them safe…', '🏴‍☠️ …but rivals can RAID it! Day: mostly nothing. Night: rich pickings. Golden hour: best for stars.', '🐕 Guard dogs, traps and padlocks protect Holds.', '🔥 The last 5 rounds: double spaces and DUELS when you land on a rival.', '🏡 A Hold can\'t be raided while its owner is within 5 spaces of home.'];
     lines.forEach((l, k) => this.wrap(g, l, 650, 276 + k * 60, 540, 22, 16, '#fff'));
