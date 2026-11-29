@@ -4,7 +4,7 @@
 //    The same pages live in Help under "🗺️ This board".
 //  • Ⓐ to continue belongs to the right person: the player a message is about (or whose turn it is);
 //    messages for everybody are continued by Player 1 (the first human seat).
-//  • LB cycles the board camera: close-up (default) → medium → whole board → close-up.
+//  • LB cycles the board camera: close-up (default) → medium → whole board → close-up. The choice stays until LB is pressed again.
 (() => {
   // ---------------------------------------------------------------- guide pages: [icon, title, text]
   const SHARED = [
@@ -79,7 +79,6 @@
     // LB: close-up → medium → whole board
     if (G && !this.paused && !Settings.test && !this.help && !this.mapView && !this.bag)
       for (const p of G.players) if (p.human && this.devOf(p.i).lb) { this.zoomLvl = ((this.zoomLvl || 0) + 1) % 3; this.zoomShow = 1.6; Sfx.tone(560 + this.zoomLvl * 160, 0.06, 'triangle', 0.05); break; }
-    if (this.current !== this._zoomTurn) { this._zoomTurn = this.current; this.zoomLvl = 0; } // each new turn starts close-up
     if (this.zoomShow) this.zoomShow = Math.max(0, this.zoomShow - dt);
     const lvl = this.zoomLvl || 0, z0 = this.cam.z, f0 = this.focus;
     if (lvl && !this.cam.target && z0 > 0.45) { this.cam.z = lvl === 1 ? Math.max(0.62, z0 * 0.55) : 0.4; if (lvl === 2) this.focus = null; }

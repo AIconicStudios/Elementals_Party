@@ -81,7 +81,13 @@
   // drawing: ground zones first (masked so they never paint over anyone), then the solid pieces
   function draw(g) {
     const T = L.terrain, t = L.t; if (!T) return;
-    g.save(); g.beginPath(); g.rect(-200, -200, 1680, 1120); if (L.bodies) for (const b of L.bodies) { const r = b.r || 20; g.moveTo(b.x + r * 2, b.y - r * 1.6); g.ellipse(b.x, b.y - r * 1.6, r * 2, r * 3.4, 0, 0, Math.PI * 2, true); } g.clip('evenodd');
+    if (!L.zonesDone) { g.save(); g.globalAlpha = 0.5; drawZones(g); g.restore(); } L.zonesDone = false;
+    solids(g);
+  }
+  // floor zones (ice, mud, wind, belts): painted under the characters — right before the first body is drawn
+  function drawZones(g) {
+    const T = L.terrain, t = L.t; if (!T) return; L.zonesDone = true;
+    g.save(); if (L.baseT) g.setTransform(L.baseT);
     for (const o of T) {
       if (o.kind === 'ice') { g.fillStyle = 'rgba(200,240,255,0.55)'; g.beginPath(); g.ellipse(o.x, o.y, o.r, o.r / 1.25, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(o.x - o.r * 0.5 + k * 30, o.y - 20 + k * 12); g.lineTo(o.x - o.r * 0.2 + k * 30, o.y - 30 + k * 12); g.stroke(); } }
       if (o.kind === 'mud') { g.fillStyle = 'rgba(110,70,30,0.72)'; g.beginPath(); g.ellipse(o.x, o.y, o.r, o.r / 1.25, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(150,100,50,0.8)'; g.lineWidth = 4; g.stroke(); g.fillStyle = 'rgba(70,40,15,0.75)'; for (let k = 0; k < 5; k++) { const a = k * 1.3, q = (t * 0.6 + k / 5) % 1; g.beginPath(); g.arc(o.x + Math.cos(a) * o.r * 0.45, o.y + Math.sin(a) * o.r * 0.3, (4 + (k % 2) * 3) * (0.6 + q * 0.6), 0, 7); g.fill(); } }
@@ -89,6 +95,9 @@
       if (o.kind === 'belt') { g.fillStyle = 'rgba(60,60,80,0.75)'; g.fillRect(o.x - o.w / 2, o.y - o.h / 2, o.w, o.h); g.strokeStyle = '#ffd34d'; g.lineWidth = 4; const n = 6; for (let k = 0; k < n; k++) { const f = ((k / n + t * 0.7) % 1) - 0.5, cx = o.x + o.dx * f * o.w, cy = o.y + o.dy * f * o.h; g.beginPath(); g.moveTo(cx - o.dx * 10 - o.dy * 18, cy - o.dy * 10 - o.dx * 18); g.lineTo(cx + o.dx * 10, cy + o.dy * 10); g.lineTo(cx - o.dx * 10 + o.dy * 18, cy - o.dy * 10 + o.dx * 18); g.stroke(); } }
     }
     g.restore();
+  }
+  function solids(g) {
+    const T = L.terrain; if (!T) return;
     for (const o of T) {
       if (o.kind === 'pillar') { g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(o.x + 4, o.y + 8, o.r, o.r * 0.45, 0, 0, 7); g.fill(); const gr = g.createRadialGradient(o.x - 10, o.y - 14, 4, o.x, o.y, o.r); gr.addColorStop(0, '#d8d4e0'); gr.addColorStop(1, '#7a7488'); g.fillStyle = gr; g.beginPath(); g.arc(o.x, o.y - 6, o.r, 0, 7); g.fill(); g.strokeStyle = '#4a4458'; g.lineWidth = 3; g.stroke(); g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.ellipse(o.x - 8, o.y - 18, o.r * 0.4, o.r * 0.2, -0.4, 0, 7); g.fill(); }
       if (o.kind === 'bumper') { const k = 1 + (o.hit || 0) * 0.8; g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(o.x + 3, o.y + 7, o.r, o.r * 0.45, 0, 0, 7); g.fill(); g.fillStyle = '#e8304a'; g.beginPath(); g.arc(o.x, o.y - 4, o.r * k, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke(); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(o.x, o.y - 4, o.r * 0.45 * k, 0, 7); g.fill(); if (o.hit) MGH.glow(g, o.x, o.y, o.r * 2.4, 'rgba(255,220,90,0.6)'); }
@@ -98,8 +107,10 @@
   const dg0 = MG.drawGame.bind(MG);
   MG.drawGame = function (g, game, m, S, dt, frozen) {
     if (!L.kind || !GAMES.includes(game.id)) return dg0(g, game, m, S, dt, frozen);
-    const d0 = game.draw; game.draw = function (m2, S2, g2) { d0.call(this, m2, S2, g2); draw(g2); };
-    try { dg0(g, game, m, S, dt, frozen); } finally { game.draw = d0; }
+    const d0 = game.draw, cd0 = Char.draw; L.zonesDone = true;
+    Char.draw = function (g2, x, y, s, id, col, o) { if (!L.zonesDone && !(o && o.headOnly)) drawZones(g2); return cd0.apply(this, arguments); };
+    game.draw = function (m2, S2, g2) { L.baseT = g2.getTransform(); L.zonesDone = false; d0.call(this, m2, S2, g2); draw(g2); };
+    try { dg0(g, game, m, S, dt, frozen); } finally { game.draw = d0; Char.draw = cd0; }
     if (L.show > 0 && L.terrain) { const K = KINDS[L.kind], a = Math.min(1, L.show); g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(20,12,44,0.8)'; MGH.rr(g, 490, 64, 300, 46, 23); g.fill(); MGH.text(g, `${K.icon} ${K.name}`, 640, 96, 24, '#ffe680', 'center', 'bold'); g.restore(); }
   };
 })();

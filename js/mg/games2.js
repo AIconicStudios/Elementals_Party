@@ -283,9 +283,9 @@ MG.def({
 // 16 ---------------------------------------------------------------- Cloud Hop
 MG.def({
   id: 'cloud', name: 'Cloud Hop', type: 'Race', controls: '1 button', mouseA: true,
-  how: 'Auto-run across floating platforms. Press to jump. A fall sends you back to your last platform. Grab the coins floating over the gaps and platforms on the way — you keep them (max 20)!',
-  wins: 'First to the finish (coins you grab are yours to keep).',
-  bonusCoins: true, coinsWon(S) { return S.c.slice(); },
+  how: 'Auto-run across floating platforms. Press to jump. A fall sends you back to your last platform. Coins float HIGH over the gaps — time your jump to grab them. You keep up to 15, and the winner gets 5 more!',
+  wins: 'First to the finish (+5 coins). Coins you grab are yours to keep (max 15).',
+  bonusCoins: true, coinCap: 15, winBonus: 5, coinsWon(S) { return S.c.slice(); },
   init(m, S) {
     S.plats = []; let x = 0;
     S.plats.push({ x: 0, w: 400, y: 0 });
@@ -293,7 +293,7 @@ MG.def({
     while (x < 5200) { const gap = R.range(70, 150), w = R.range(110, 280); x += gap; S.plats.push({ x, w, y: R.int(-1, 1) * 25 }); x += w; }
     S.end = x;
     // coins: arcs over the gaps, singles hovering above platforms (the same course for everyone)
-    S.coins = []; S.plats.forEach((pl, k) => { const nx = S.plats[k + 1]; if (nx && Math.random() < 0.7) { const gx = pl.x + pl.w, gw = nx.x - gx; for (let q = 0; q < 3; q++) S.coins.push({ x: gx + gw * (q + 1) / 4, y: Math.min(pl.y, nx.y) - 40 - Math.sin((q + 1) / 4 * Math.PI) * 50 }); } if (pl.w > 160 && Math.random() < 0.5) S.coins.push({ x: pl.x + pl.w / 2, y: pl.y - 26 }); });
+    S.coins = []; S.plats.forEach((pl, k) => { const nx = S.plats[k + 1]; if (nx && Math.random() < 0.75) { const gx = pl.x + pl.w, gw = nx.x - gx, h = R.range(78, 112), x0 = gx + gw * R.range(0.15, 0.85); for (let q = 0, n = Math.random() < 0.4 ? 2 : 1; q < n; q++) S.coins.push({ x: x0 + q * 26, y: Math.min(pl.y, nx.y) - h }); } if (pl.w > 180 && Math.random() < 0.45) S.coins.push({ x: pl.x + pl.w * R.range(0.25, 0.75), y: pl.y - R.range(95, 115) }); });
     S.c = [0, 0, 0, 0]; S.got = [0, 1, 2, 3].map(() => new Set());
     S.p = [0, 1, 2, 3].map(() => ({ x: 40, y: 0, vy: 0, ground: true, last: 0, fin: 0, resp: 0 }));
   },
@@ -310,7 +310,7 @@ MG.def({
       if (pl && p.vy >= 0 && py <= pl.y + 1 && p.y >= pl.y) { p.y = pl.y; p.vy = 0; p.ground = true; p.last = S.plats.indexOf(pl); }
       if (p.y > 120) { const lp = S.plats[p.last]; p.x = lp.x + 10; p.y = lp.y; p.vy = 0; p.resp = 0.5; }
       if (p.x >= S.end) p.fin = m.t;
-      S.coins.forEach((c, k) => { if (S.got[i].has(k) || S.c[i] >= 20) return; if (Math.abs(c.x - p.x) < 22 && Math.abs(c.y - (p.y - 22)) < 30) { S.got[i].add(k); S.c[i]++; if (!m.bot(i)) Sfx.coin(); } });
+      S.coins.forEach((c, k) => { if (S.got[i].has(k) || S.c[i] >= 15) return; if (Math.abs(c.x - p.x) < 18 && Math.abs(c.y - (p.y - 22)) < 20) { S.got[i].add(k); S.c[i]++; if (!m.bot(i)) Sfx.coin(); } });
     }
     if (S.p.some(p => p.fin)) m.finish(this.score(m, S));
   },

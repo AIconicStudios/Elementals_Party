@@ -57,7 +57,7 @@
   Board.draw = function (g, dt) {
     if (this.mapView) { const keep = { ui: this.ui }; this.ui = {}; oldDraw(g, dt); this.ui = keep.ui; this.drawMapUI(g); return; }
     oldDraw(g, dt);
-    const F = this.ui.fork; if (F && !this.ui.banner) { const p = this.game.P(F.i); g.fillStyle = 'rgba(24,12,52,0.9)'; Shell.rr(g, 390, 640, 500, 56, 20); g.fill(); g.strokeStyle = p.color; g.lineWidth = 3; g.stroke(); Shell.text(g, F.human ? `${p.name}: pick a road with ◀ ▶ and press Ⓐ (${F.steps} to go)` : `${p.name} is choosing a road…`, 640, 675, 17, '#fff'); }
+    const F = this.ui.fork; if (F && !this.ui.banner) { const p = this.game.P(F.i); const o = F.opts[F.sel] || {}; g.fillStyle = 'rgba(24,12,52,0.92)'; Shell.rr(g, 240, 590, 800, 112, 20); g.fill(); g.strokeStyle = p.color; g.lineWidth = 3; g.stroke(); Shell.text(g, F.human ? `${p.name}: pick a road with ◀ ▶ and press Ⓐ (${F.steps} to go)` : `${p.name} is choosing a road…`, 640, 614, 15, '#c8b8ff'); Shell.text(g, `${o.guard ? o.guard + '  ·  ' : ''}${o.label || ''}`, 640, 644, 19, o.off ? '#ff9a9a' : '#ffe680', 'center', 'bold'); if (o.desc) Shell.wrap(g, o.desc, 640, 668, 760, 17, 14, '#fff', 'center'); }
     if (this.help) this.drawHelp(g);
   };
   // F1 = help, F2 = map, any time on the board
@@ -114,7 +114,7 @@
       Object.entries(BD.ITEMS).forEach(([k, it]) => line(it.icon, '#5a3a8a', '#ffe680', it.name, `${G.price ? G.price(k) : it.price} coins · ${({ play: 'use on your turn', target: 'use on a rival', raid: 'used when you raid', install: 'install at your Hold', pass: 'used automatically', snare: 'set on your space' })[it.kind] || ''}${it.zoo ? ' · sold at the Zoo' : it.rare ? ' · rare' : ''}`, it.desc)); }
     if (tab === 'forks') { const tod = G.tod;
       head('Each inner path has a guardian at its fork (prices change with the time of day):');
-      G.guard.forEach((kind, f) => { const Gd = BD.GUARDS[kind], B = BD.BRANCHES[f];
+      G.guard.forEach((kind, f) => { const Gd = BD.GUARDS[kind], B = BD.BRANCHES[f]; if (B.off) return; if (!Gd) { line('🛤️', '#3a8a5a', null, `${B.icon} ${B.name} — no guardian`, '', 'A free path: walk straight in.'); return; }
         const d = kind === 'collector' ? `Pay ${Gd.toll[tod]} coins to take ${B.name} (day ${Gd.toll.day} · golden ${Gd.toll.golden} · night ${Gd.toll.night}).` : kind === 'alternator' ? `Blocks one road and switches every round. Slipping past costs ${Gd.toll[tod]} coins. Right now he blocks the ${G.alt[f] === 'main' ? 'main road' : B.name}.` : kind === 'competitor' ? `Roll higher than his d${Gd.die[tod]} to enter ${B.name}, or you go down the main road.` : `Locked: you need a 🗝️ Gate Key to enter ${B.name}.`;
         line(Gd.icon, '#3a5a8a', '#9fd8ff', `${B.icon} ${B.name} — ${Gd.name}`, '', d); });
       y += 10; head(`Today's rule: ${G.rule.icon} ${G.rule.name} — ${G.rule.desc}`);

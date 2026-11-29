@@ -223,9 +223,13 @@ MG.def({
   update(m, S, dt) {
     S.pt += dt; const i = S.turn;
     if (S.phase === 'pick') {
-      const c = S.cur % 5, r = Math.floor(S.cur / 5);
-      if (m.pressed(i, 'left')) S.cur = r * 5 + (c + 4) % 5; if (m.pressed(i, 'right')) S.cur = r * 5 + (c + 1) % 5;
-      if (m.pressed(i, 'up')) S.cur = ((r + 3) % 4) * 5 + c; if (m.pressed(i, 'down')) S.cur = ((r + 1) % 4) * 5 + c;
+      // the cursor only ever stops on cards that are still face down
+      const free = k => S.cards[k].got < 0 && !S.cards[k].up;
+      const step = (dc, dr) => { let c = S.cur % 5, r = Math.floor(S.cur / 5);
+        for (let n = 0; n < 20; n++) { if (dc) { c += dc; if (c > 4) { c = 0; r = (r + 1) % 4; } if (c < 0) { c = 4; r = (r + 3) % 4; } } else { r += dr; if (r > 3) { r = 0; c = (c + 1) % 5; } if (r < 0) { r = 3; c = (c + 4) % 5; } } if (free(r * 5 + c)) { S.cur = r * 5 + c; return; } } };
+      if (!free(S.cur)) { const ks = S.cards.map((c2, k) => k).filter(free); if (ks.length) S.cur = ks.sort((a, b) => Math.abs(a - S.cur) - Math.abs(b - S.cur))[0]; }
+      if (m.pressed(i, 'left')) step(-1, 0); if (m.pressed(i, 'right')) step(1, 0);
+      if (m.pressed(i, 'up')) step(0, -1); if (m.pressed(i, 'down')) step(0, 1);
       const card = S.cards[S.cur];
       if ((m.pressed(i, 'a') || S.pt > 9) && card.got < 0 && !card.up) {
         card.up = true; S.pick.push(S.cur); S.seen[S.cur] = card.v; Sfx.tone(700, 0.05, 'triangle', 0.05); S.pt = 0;
@@ -251,7 +255,9 @@ MG.def({
       S.goal = { n: S.pick.length + ':' + S.turn + ':' + S.cards.filter(c => c.got >= 0).length, k: target };
     }
     const t = S.goal.k, tc = t % 5, tr = Math.floor(t / 5), c = S.cur % 5, r = Math.floor(S.cur / 5);
-    if (Math.random() < 0.3) { if (tc < c) v.left = true; else if (tc > c) v.right = true; else if (tr < r) v.up = true; else if (tr > r) v.down = true; else v.a = true; }
+    if (Math.random() < 0.3) { if (t === S.cur) { v.a = true; return; }
+      // step toward the target, hopping over cards that are already face up (like the player's cursor does)
+      let cc = c, rr = r; for (let n = 0; n < 8; n++) { if (cc !== tc) cc += Math.sign(tc - cc); else rr += Math.sign(tr - rr); const k = rr * 5 + cc; if (k === t || (S.cards[k].got < 0 && !S.cards[k].up)) { S.cur = k; break; } } }
   },
   score(m, S) { return S.pts.slice(); },
   fmt(s) { return `${s} pair${s === 1 ? '' : 's'}`; },

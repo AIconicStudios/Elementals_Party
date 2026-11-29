@@ -38,13 +38,13 @@
       },
       async preLand(G, i, s) {
         const p = G.P(i);
-        if (s.type === 'ticket') { const opts = BD.BRANCHES.map((B, f) => ({ label: `${B.icon} Ride to ${B.name}`, value: f })).concat([{ label: 'Keep walking', value: -1 }]);
+        if (s.type === 'ticket') { const opts = BD.BRANCHES.map((B, f) => ({ label: `${B.icon} Ride to ${B.name}`, value: f })).filter(o => !BD.BRANCHES[o.value].off).concat([{ label: 'Keep walking', value: -1 }]);
           const v = await Board.ask(i, '🎟️ Ticket Booth — which ride?', opts, () => (G.starBank + 3) % 4);
           if (v >= 0) { p.pos = BD.BRANCHES[v].ids[0]; Sfx.whoosh(true); Board.snap(i); Board.confetti && Board.confetti(BD.spaces[p.pos].x, BD.spaces[p.pos].y - 60, 30); await say(`🎟️ ${p.name} hops on the ${BD.BRANCHES[v].name} ride!`, '', 1300); } }
         if (s.type === 'prize') { const slots = [{ label: '+15🪙', col: '#ffd34d', v: 'j' }, { label: '🎁 Item', col: '#8ad8ff', v: 'i' }, { label: '💨 −8🪙', col: '#ff8a8a', v: 'w' }, { label: 'Rivals pay 3', col: '#9aff8a', v: 'r' }, { label: '+5🪙', col: '#ffe8a0', v: 'f' }, { label: '🔄 Swap pos', col: '#d8b8ff', v: 's' }];
           const r = await Board.wheel(i, '🎡 Prize Wheel!', slots); p.st.events++;
           if (r.v === 'j') { G.gain(i, 15); await say('🎉 JACKPOT!', `${p.name} wins 15 coins!`); }
-          if (r.v === 'i') { G.giveItem(i, G.randItem(0.1)); await say('🎁 A prize!', `${p.name} wins an item.`); }
+          if (r.v === 'i') { const id = G.randItem(0.1), it = BD.ITEMS[id]; G.giveItem(i, id); await say('🎁 A prize!', `${p.name} wins ${it.icon} ${it.name}!`); }
           if (r.v === 'w') { G.gain(i, -8); await say('💨 Pffbbbt!', `A whoopee cushion — ${p.name} drops 8 coins in surprise.`); }
           if (r.v === 'r') { for (const q of G.players) if (q.i !== i) { const n = Math.min(3, q.coins); q.coins -= n; p.coins += n; } Sfx.coin(); await say('🤑 Everyone pays up!', `Each rival hands ${p.name} 3 coins.`); }
           if (r.v === 'f') { G.gain(i, 5); await say('Nice!', `${p.name} wins 5 coins.`, 1200); }
@@ -191,7 +191,7 @@
         g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(90, 52 + bob, 200, 14, 0, 0, 7); g.fill(); // waterline
         g.restore(); },
       under(g, G, t) { const P = G.pirate;
-        if (P.tide) BD.BRANCHES.forEach(B => B.ids.forEach(id => { const s = BD.spaces[id]; g.fillStyle = 'rgba(40,140,220,0.6)'; g.beginPath(); g.ellipse(s.x, s.y, 90, 60, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 4; g.beginPath(); g.arc(s.x + Math.sin(t * 2 + id) * 10, s.y - 10, 30, 3.6, 5.8); g.stroke(); }));
+        if (P.tide) BD.BRANCHES.forEach(B => !B.off && B.ids.forEach(id => { const s = BD.spaces[id]; g.fillStyle = 'rgba(40,140,220,0.6)'; g.beginPath(); g.ellipse(s.x, s.y, 90, 60, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 4; g.beginPath(); g.arc(s.x + Math.sin(t * 2 + id) * 10, s.y - 10, 30, 3.6, 5.8); g.stroke(); }));
         const k = P.aim; for (const s of side(k)) { g.strokeStyle = `rgba(255,40,40,${0.5 + 0.3 * Math.sin(t * 5)})`; g.lineWidth = 6; g.setLineDash([12, 10]); g.beginPath(); g.arc(s.x, s.y, 66, 0, 7); g.stroke(); g.setLineDash([]); } },
     },
     clock: {

@@ -159,8 +159,9 @@ Object.assign(BoardGame.prototype, {
   },
   async flyover() {
     if (Settings.test) return;
-    const stops = BD.BRANCHES.map((B, f) => ({ f, x: (BD.spaces[B.a].x + BD.spaces[B.b].x) / 2 * 0.5 + B.ctrl.x * 0.5, y: (BD.spaces[B.a].y + BD.spaces[B.b].y) / 2 * 0.5 + B.ctrl.y * 0.5 }));
-    for (const s of stops) { const G = BD.GUARDS[this.guard[s.f]], B = BD.BRANCHES[s.f]; Board.cam.target = s; Board.ui.spot = s.f;
+    const stops = BD.BRANCHES.map((B, f) => B.off ? null : ({ f, x: (BD.spaces[B.a].x + BD.spaces[B.b].x) / 2 * 0.5 + B.ctrl.x * 0.5, y: (BD.spaces[B.a].y + BD.spaces[B.b].y) / 2 * 0.5 + B.ctrl.y * 0.5 }));
+    for (const s of stops.filter(Boolean)) { const G = BD.GUARDS[this.guard[s.f]], B = BD.BRANCHES[s.f]; Board.cam.target = s; Board.ui.spot = s.f;
+      if (!G) { await Board.banner(`${B.icon} ${B.name}`, '🛤️ no guardian — a free path', 1500, true); continue; }
       await Board.banner(`${B.icon} ${B.name}`, `${G.icon} ${this.guard[s.f] === 'gate' ? '🔒 → 🗝️' : this.guard[s.f] === 'competitor' ? '🎲 beat his roll' : this.guard[s.f] === 'collector' ? '🪙 toll' : '🚧 ↔ every round'}`, 1700, true); }
     const zoo = BD.spaces.find(s => s.type === 'zoo'); if (zoo) { Board.cam.target = zoo; await Board.banner('🦖 The Zoo', '🍖 feed it passing · 😬 it bites on landing', 1700, true); }
     Board.cam.target = null; Board.ui.spot = null;
@@ -199,7 +200,7 @@ Object.assign(BoardGame.prototype, {
       if (v === 'roll') { roll = await this.roll(i); break; }
       const before = p.items.length; await this.useItem(i, v); if (p.items.length < before) this.turnItem = true;
     }
-    if (roll > 0) await this.move(i, roll); else { await Board.banner(`${p.name} stays put.`, '', 800, true); }
+    if (roll > 0) await this.move(i, roll); else { await Board.banner(`${p.name} stays put`, 'and takes this space\'s effect again.', 1000, true); await this.land(i); }
     await sleep(300);
   },
   async useItem(i, id) {
@@ -280,7 +281,13 @@ Object.assign(BoardGame.prototype, {
     if (kind === 'gate') { const has = p.items.includes('key'); br.label += has ? ' — unlock with your 🗝️' : ' — 🔐 locked (needs a Key)'; br.off = !has; }
     if (B.ids.some(id => BD.spaces[id].type === 'bridge') && this.bridge.downUntil) { br.label = `${B.icon} ${B.name} — 🌉 the bridge is out!`; br.off = true; }
     if (main.off && br.off) main.off = false; // never stuck: the main road lets you through for free
-    let v = await Board.forkPick(i, pos, [main, br], () => BoardAI.pathPick(this, i, sp, main, br), steps);
+    // say plainly who stands on each road, so the arrow tells you what you're choosing
+    const gtxt = !G ? '🛤️ No guardian — a free path.' : kind === 'collector' ? `${G.icon} ${G.name} charges ${toll} coins to pass.` : kind === 'alternator' ? `${G.icon} ${G.name} blocks the ${this.alt[f] === 'main' ? 'main road' : 'inner path'} this round (switches every round).` : kind === 'competitor' ? `${G.icon} ${G.name}: beat his d${G.die[tod]} roll to pass.` : `${G.icon} ${G.name}: needs a Gate Key.`;
+    br.desc = `${gtxt}  ${br.desc}`; if (kind === 'alternator') main.desc = `${gtxt}  ${main.desc}`;
+    br.guard = G ? `${G.icon} ${G.name.replace(/^the /, '')}` : '🛤️ Free path'; main.guard = kind === 'alternator' && this.alt[f] === 'main' ? `${G.icon} Alternator` : '🛣️ Main road';
+    let v;
+    if (!!main.off !== !!br.off) { v = main.off ? 'branch' : 'main'; const o = v === 'main' ? main : br; if (p.human) await Board.banner(`Only one way open: ${v === 'main' ? 'the main road' : B.name}`, (v === 'main' ? br : main).label, 1000, true); }
+    else v = await Board.forkPick(i, pos, [main, br], () => BoardAI.pathPick(this, i, sp, main, br), steps);
     const o = v === 'main' ? main : br;
     if (o.off) v = 'main';
     else if (o.blocked || (v === 'branch' && kind === 'collector')) { const t = Math.min(p.coins, toll); p.coins -= t; p.st.spent += t; Sfx.coin(); Board.ui.guardHit = { f, t: 0 }; await Board.banner(`${G.icon} ${G.name} takes ${t} coins`, `…and lets ${p.name} through.`, 1100, true); }
@@ -426,7 +433,7 @@ Object.assign(BoardGame.prototype, {
     else this.pay(i, price);
     p.stars += n; p.st.spent += price * n; this.n.stars += n; Sfx.star(); Board.ui.starGet = { i, t: 0 }; if (Board.flyStar) { const sb = BD.spaces[this.starBank * 10 + 5]; Board.flyStar({ x: sb.x, y: sb.y - 120 }, { x: Board.tok[i].x, y: Board.tok[i].y - 70 }); Board.confetti(Board.tok[i].x, Board.tok[i].y - 80, 50); Board.emote(i, '🤩'); }
     await Board.banner(`⭐ ${p.name} got ${n > 1 ? n + ' STARS' : 'a STAR'}! ⭐`, k === 'c' ? `Remember: ${p.debt} coins due at the next bank.` : '', 2200); Board.ui.starGet = null;
-    this.starBank = R.pick([0, 1, 2, 3].filter(b => b !== this.starBank)); this.nextBank = this.starBank;
+    { const L = (this.banks || [0, 1, 2, 3]).filter(b => b !== this.starBank); this.starBank = L.length ? R.pick(L) : this.starBank; } this.nextBank = this.starBank;
     Board.ui.starHop = { t: 0 }; Sfx.whoosh();
     await Board.banner('The star flies away…', `…to the ${BD.BANK_NAMES[this.starBank]}!`, 1900); Board.ui.starHop = null;
   },

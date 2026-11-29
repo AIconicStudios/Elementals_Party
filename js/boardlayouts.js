@@ -11,7 +11,8 @@
   const loopA = i => A0 + i * TAU / 40;
   // snapshot the classic geometry so it can be put back for the next game
   const SNAP = { sp: BD.spaces.map(s => ({ x: s.x, y: s.y })), holds: BD.HOLDS.map(h => ({ x: h.x, y: h.y })), ctrl: BD.BRANCHES.map(B => B.ctrl && { x: B.ctrl.x, y: B.ctrl.y }) };
-  const restore = () => { BD.spaces.forEach((s, k) => { s.x = SNAP.sp[k].x; s.y = SNAP.sp[k].y; }); BD.HOLDS.forEach((h, k) => { h.x = SNAP.holds[k].x; h.y = SNAP.holds[k].y; }); BD.BRANCHES.forEach((B, k) => { if (SNAP.ctrl[k]) B.ctrl = { x: SNAP.ctrl[k].x, y: SNAP.ctrl[k].y }; }); BoardArt._g = null; BoardArt._props = null; BoardArt._d = null; };
+  const NX = BD.spaces.map(s => s.nx.slice());
+  const restore = () => { BD.spaces.forEach((s, k) => { s.x = SNAP.sp[k].x; s.y = SNAP.sp[k].y; s.nx = NX[k].slice(); s.hidden = false; }); BD.BRANCHES.forEach(B => { B.off = false; }); BD.HOLDS.forEach((h, k) => { h.x = SNAP.holds[k].x; h.y = SNAP.holds[k].y; }); BD.BRANCHES.forEach((B, k) => { if (SNAP.ctrl[k]) B.ctrl = { x: SNAP.ctrl[k].x, y: SNAP.ctrl[k].y }; }); BoardArt._g = null; BoardArt._props = null; BoardArt._d = null; };
   const place = (id, p) => { BD.spaces[id].x = p.x; BD.spaces[id].y = p.y; };
 
   const GEOM = {
@@ -103,10 +104,30 @@
     pirate: [['🏝️', 'Skull Isle', 660, 450], ['⚓', 'Anchor Bay', 2140, 450], ['🦀', 'Crab Cove', 2140, 1200], ['🗿', 'Tiki Isle', 660, 1200]],
     clock: [['🔔', 'Bell Tower', 1400, 140], ['🌙', 'Moon Gate', 500, 825], ['⭐', 'Star Gate', 2300, 825], ['🦉', 'Owl Roost', 1400, 1510]],
   };
+  // ---- each board's own structure: how many inner paths, how many guardians, how many banks (the 4 Holds always stay)
+  const STRUCT = {
+    carnival: { forks: [0, 1, 2, 3], kinds: ['collector', 'competitor'], banks: [0, 1, 2, 3], sub: 'prize', desc: '4 ride paths · 2 guardians (Collector & Competitor) · the star visits all 4 banks.' },
+    volcano: { forks: [0, 2], kinds: ['competitor'], banks: [0, 2], sub: 'spring', desc: 'Only 2 switchback trails (north & south) · 1 guardian · just 2 banks — the star swaps between them.' },
+    pirate: { forks: [0, 1, 3], kinds: ['gate', 'alternator'], banks: [0, 2, 3], sub: 'dig', desc: '3 island trails · 2 guardians (Locked Gate & Alternator) · 3 island banks.' },
+    clock: { forks: [0, 1, 2, 3], kinds: [], banks: [0, 1, 2, 3], sub: 'gear', desc: '4 gear stairs with NO guardians · the star follows the clock hand to a new bank every round.' },
+  };
+  BD.STRUCT = STRUCT;
+  function structure(G, k) {
+    const S = STRUCT[k];
+    BD.BRANCHES.forEach((B, f) => { const on = S.forks.includes(f); B.off = !on; B.ids.forEach(id => { BD.spaces[id].hidden = !on; }); BD.spaces[B.a].nx = on ? NX[B.a].slice() : [NX[B.a][0]]; });
+    [0, 1, 2, 3].forEach(b => { if (!S.banks.includes(b)) BD.spaces[b * 10 + 5].type = S.sub; });
+    G.banks = S.banks.slice(); G.starBank = R.pick(G.banks); G.nextBank = G.starBank;
+    const forks = R.shuffle(S.forks.slice()); G.guard = [null, null, null, null]; S.kinds.forEach((kd, n) => { if (forks[n] !== undefined) G.guard[forks[n]] = kd; });
+  }
+  const gp0 = Board.guidePages;
+  Board.guidePages = G => { const P = gp0(G), S = G && STRUCT[G.map]; if (S) P.splice(1, 0, ['🧭', 'Paths, guardians & banks', S.desc]); return P; };
+  // Clocktower: the star rides the clock hand
+  const crEnd = MAPS.clock.roundEnd;
+  MAPS.clock.roundEnd = async function (G) { await crEnd.call(this, G); const s = G.clock && G.clock.side; if (s !== undefined && G.banks.includes(s) && s !== G.starBank) { G.starBank = s; G.nextBank = s; Board.ui.starHop = { t: 0 }; Sfx.whoosh(); await Board.banner('⭐ The star follows the clock hand!', `It moves to the ${BD.BANK_NAMES[s]}.`, 1800); Board.ui.starHop = null; } };
   const guardSpot = f => { const B = BD.BRANCHES[f], A = BD.spaces[B.a], Z = BD.spaces[B.ids[0]], dx = A.x - CX, dy = A.y - CY, l = Math.hypot(dx, dy) || 1, mx = (A.x + Z.x) / 2, my = (A.y + Z.y) / 2; return { x: mx - dx / l * 40 + (Z.y - A.y) * 0.6, y: my - dy / l * 40 - (Z.x - A.x) * 0.6 }; };
   for (const k of Object.keys(MIX)) {
     const M = MAPS[k], setup0 = M.setup, pre0 = M.preLand;
-    M.setup = function (G) { GEOM[k](); assign(k); BoardArt._props = null; setup0.call(this, G); };
+    M.setup = function (G) { GEOM[k](); assign(k); structure(G, k); BoardArt._props = null; setup0.call(this, G); };
     M.preLand = async function (G, i, s) { if (H[s.type]) await H[s.type](G, i); if (pre0) await pre0.call(this, G, i, s); };
     M.props = PROPS[k]; M.guardSpot = guardSpot;
   }

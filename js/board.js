@@ -184,7 +184,7 @@ class BoardGame {
     Board.pulse(p.pos);
     if (sp.type === 'blue') { this.gain(i, 3 * x2); p.mood = 'happy'; }
     else if (sp.type === 'red') { this.gain(i, -3 * x2); p.st.reds++; p.st.bad++; p.mood = 'sad'; }
-    else if (sp.type === 'item') { await Board.banner(`${p.name} found an item!`, '', 900, true); this.giveItem(i, this.randItem()); }
+    else if (sp.type === 'item') { { const id = this.randItem(); await Board.banner(`${p.name} found ${BD.ITEMS[id].icon} ${BD.ITEMS[id].name}!`, '', 900, true); this.giveItem(i, id); } }
     else if (sp.type === 'lucky') await this.luckyWheel(i);
     else if (sp.type === 'event') await this.windmill(i);
     else if (sp.type === 'swirl') await this.swirl(i, R.pick([0, 1, 2, 3].filter(j => j !== i)), 'The swirl spins you around!');
@@ -203,7 +203,7 @@ class BoardGame {
     const k = await Board.ask(i, '🧰 Three chests… pick one!', [0, 1, 2].map(n => ({ label: ['🟫 Left chest', '🟨 Middle chest', '🟥 Right chest'][n], value: n })), () => R.int(0, 2));
     const r = prizes[k];
     if (r === 'big') { await Board.banner('💰 A fortune!', `${p.name} finds ${8 * x2} coins!`, 1200, true); this.gain(i, 8 * x2); p.mood = 'happy'; }
-    else if (r === 'small') { await Board.banner('🎁 A trinket!', `${p.name} finds an item.`, 1100, true); this.giveItem(i, this.randItem()); }
+    else if (r === 'small') { { const id = this.randItem(); await Board.banner('🎁 A trinket!', `${p.name} finds ${BD.ITEMS[id].icon} ${BD.ITEMS[id].name}.`, 1100, true); this.giveItem(i, id); } }
     else { await Board.banner('😱 A MIMIC!', `It snaps at ${p.name} and gobbles ${4 * x2} coins!`, 1300, true); this.gain(i, -4 * x2); p.st.bad++; p.mood = 'sad'; }
   }
   async punch(i, o) {
@@ -248,7 +248,7 @@ class BoardGame {
     if (!k) return;
     p.coins -= BD.STAR * k; p.stars += k; p.st.spent += BD.STAR * k; this.n.stars += k; Sfx.star(); Board.ui.starGet = { i, t: 0 };
     await Board.banner(`⭐ ${p.name} got ${k > 1 ? k + ' STARS' : 'a STAR'}! ⭐`, '', 2200); Board.ui.starGet = null;
-    const nb = R.pick([0, 1, 2, 3].filter(b => b !== this.starBank)); this.starBank = nb;
+    const nb = R.pick((this.banks || [0, 1, 2, 3]).filter(b => b !== this.starBank)); this.starBank = nb;
     Board.ui.starHop = { t: 0 }; Sfx.whoosh();
     await Board.banner('The star flies away…', `…to the ${BD.BANK_NAMES[nb]}!`, 2000); Board.ui.starHop = null;
   }
@@ -380,9 +380,12 @@ class BoardGame {
     const finale = this.round === this.rounds && !this.brawlUsed;
     let id;
     if (finale) {
-      const arenas = MG.list.filter(g => Shell.isBrawl(g) && g.mode !== 'duel' && !g.noBoard).map(g => g.id);
-      id = R.pick(arenas); this.brawlUsed = true;
-      await Board.banner('🔥 Grand Finale! 🔥', `The last minigame is a brawl: ${MG.byId[id].name}!`, 2600);
+      // the finale is a big one: a marathon, Years Passed or a brawl (marathons most often)
+      const ok = g => g.mode !== 'duel' && !g.noBoard && MG.byId[g.id];
+      const mara = MG.list.filter(g => ok(g) && g.type === 'Marathon').map(g => g.id), years = MG.byId.yearspassed ? ['yearspassed'] : [], arenas = MG.list.filter(g => ok(g) && Shell.isBrawl(g)).map(g => g.id);
+      const kinds = [].concat(mara.length ? ['mara', 'mara', 'mara'] : [], years.length ? ['years', 'years'] : [], arenas.length ? ['brawl'] : []), k = R.pick(kinds);
+      id = R.pick(k === 'mara' ? mara : k === 'years' ? years : arenas); this.brawlUsed = true;
+      await Board.banner('🔥 Grand Finale! 🔥', `The last minigame is ${k === 'mara' ? 'a marathon' : k === 'brawl' ? 'a brawl' : 'the big race'}: ${MG.byId[id].name}!`, 2600);
     } else {
       const elig = g => g.mode !== 'duel' && !Shell.isBrawl(g) && !g.long && g.type !== 'Marathon' && !g.noBoard;
       let pool = MG.list.filter(g => elig(g) && !this.played.includes(g.id)).map(g => g.id);
@@ -401,6 +404,7 @@ class BoardGame {
     this.players.forEach(p => {
       let n = coinGame ? clamp(Math.round((res.coins ? res.coins[p.i] : sc[p.i]) || 0), 0, 20) : prize[place[p.i]] || 0;
       if (game.bonusCoins && res.coins && !game.coinGame) n = clamp(Math.round(res.coins[p.i] || 0), 0, 20) + (prize[place[p.i]] || 0);
+      if (game.coinCap) n = clamp(Math.round((res.coins || [])[p.i] || 0), 0, game.coinCap) + (place[p.i] === 1 ? game.winBonus || 0 : 0);
       if (place[p.i] === 1) p.st.mgWins++;
       if (n) p.coins += n; lines.push(`${p.name} +${n}`);
     });
@@ -612,7 +616,7 @@ const Board = {
     // wheel
     if (U.wheel) {
       const W = U.wheel, n = W.slots.length, seg = Math.PI * 2 / n; W.t += dt;
-      if (W.state === 'spin') { W.ang += W.vel * dt; const go = W.human ? this.devOf(W.i).a && W.t > 0.3 : W.t > W.botT; if (go) { W.state = 'slow'; const cur = W.ang % (Math.PI * 2), want = -Math.PI / 2 - (W.k + 0.5) * seg; let d = ((want - cur) % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2); d += Math.PI * 4; W.from = W.ang; W.dist = d; W.st = 0; W.dur = 2.2 * this.sp(); } }
+      if (W.state === 'spin') { W.ang += W.vel * dt; const go = W.human ? this.devOf(W.i).a && W.t > 0.3 : W.t > W.botT; if (go) { W.state = 'slow'; const d = Math.PI * 2 * R.range(2, 4.5); W.from = W.ang; W.dist = d; W.st = 0; W.dur = 2.2 * this.sp(); const end = W.from + d, TAU = Math.PI * 2; W.k = Math.floor((((-Math.PI / 2 - end) % TAU) + TAU * 2) % TAU / seg) % n; } }
       else if (W.state === 'slow') { W.st += dt; const q = Math.min(1, W.st / W.dur); W.ang = W.from + W.dist * (1 - Math.pow(1 - q, 3)); const tickA = Math.floor(W.ang / seg); if (tickA !== W.lastTick) { W.lastTick = tickA; Sfx.tick(); } if (q >= 1) { W.state = 'done'; W.t = 0; Sfx.pop(); } }
       else if (W.state === 'done' && W.t > 0.9 * this.sp()) { U.wheel = null; W.res(W.slots[W.k]); }
     }

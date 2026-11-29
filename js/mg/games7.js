@@ -60,6 +60,62 @@
     ['Lollipop Mace', 'hammer', 'quake', '#ff7aa8', '#fff05a'], ['Rose Rapier', 'sword', 'lunge', '#e8324a', '#3aa84a'], ['Piston Fists', 'gauntlet', 'barrage', '#c8a050', '#5a3a2a'],
     ['Paper Fans', 'axe', 'boomer', '#f4f0e8', '#e8324a'], ['Neon Katana', 'sword', 'crescent', '#ff3ad8', '#3affe8'], ['Stinger Lance', 'spear', 'lunge', '#ffd02a', '#2a2a1a'],
   ].map(([name, cls, sp, c0, c1]) => ({ name, cls, sp, c0, c1, ...WCLS[cls] }));
+  // weapon art, shared by the held weapon and a thrown one: x runs from the hand (0) out along the weapon
+  const WDRAW = (g, W, t) => {
+    const L = W.len || 0, c0 = W.c0, c1 = W.c1, OUT = 'rgba(18,10,30,0.9)';
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const lg = (x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach((c, k) => gr.addColorStop(k / (stops.length - 1), c)); return gr; };
+    const shape = (fill, path, lw = 3) => { g.beginPath(); path(); g.fillStyle = fill; g.fill(); g.strokeStyle = OUT; g.lineWidth = lw; g.stroke(); };
+    const shaft = (x0, x1, w = 7) => { g.strokeStyle = OUT; g.lineWidth = w + 3; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x1, 0); g.stroke(); g.strokeStyle = lg(0, -w / 2, 0, w / 2, ['#b07a40', '#6a4018']); g.lineWidth = w; g.stroke();
+      g.strokeStyle = 'rgba(40,20,8,0.55)'; g.lineWidth = 2; for (let x = x0 + 2; x < Math.min(x1, x0 + 26); x += 5) { g.beginPath(); g.moveTo(x, -w / 2); g.lineTo(x + 3, w / 2); g.stroke(); }
+      g.fillStyle = c1; g.strokeStyle = OUT; g.lineWidth = 2; g.beginPath(); g.arc(x0 - 2, 0, w * 0.75, 0, 7); g.fill(); g.stroke(); };
+    const gem = (x, y, r) => { g.fillStyle = c1; g.strokeStyle = OUT; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.3, 0, 7); g.fill(); };
+    const pulse = 0.55 + Math.sin(t * 6) * 0.15;
+    MGH.glow(g, (L || 10) * 0.7, 0, (L || 16) * 0.35 + 14, c0 + '44', pulse * 0.7);
+    if (W.cls === 'gauntlet') {
+      for (const yy of [-7, 7]) { shape(lg(-6, yy - 12, 22, yy + 12, ['#ffffff', c0, c1]), () => MGH.rr(g, -6, yy - 11, 30, 22, 9));
+        g.strokeStyle = OUT; g.lineWidth = 2; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(14 + k * 4, yy - 9); g.lineTo(14 + k * 4, yy + 9); g.stroke(); }
+        g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(-2, yy - 8, 12, 3); }
+      gem(4, 0, 5); return;
+    }
+    if (W.cls === 'sword') {
+      shaft(-10, 12, 7);
+      shape(lg(0, -14, 0, 14, [c1, '#ffffff', c1]), () => MGH.rr(g, 10, -14, 7, 28, 3)); gem(13.5, 0, 3.5);
+      shape(lg(0, -7, 0, 7, ['#ffffff', c0, c0, '#2a2a3a']), () => { g.moveTo(17, -6); g.lineTo(18 + L, -5); g.lineTo(32 + L, 0); g.lineTo(18 + L, 5); g.lineTo(17, 6); g.closePath(); });
+      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(22, -2.5); g.lineTo(16 + L, -2); g.stroke(); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.moveTo(22, 1.5); g.lineTo(12 + L, 1); g.stroke();
+      return;
+    }
+    if (W.cls === 'spear') {
+      shaft(-12, L, 6); for (const bx of [L * 0.35, L * 0.7]) { g.fillStyle = c1; g.strokeStyle = OUT; g.lineWidth = 2; g.fillRect(bx, -5, 6, 10); g.strokeRect(bx, -5, 6, 10); }
+      const fl = Math.sin(t * 9) * 4; g.fillStyle = c1; g.beginPath(); g.moveTo(L - 2, 2); g.quadraticCurveTo(L - 14, 14 + fl, L - 24, 18 + fl); g.quadraticCurveTo(L - 10, 10, L - 2, 4); g.fill();
+      shape(lg(0, -10, 0, 10, ['#ffffff', c0, '#30304a']), () => { g.moveTo(L - 2, -5); g.quadraticCurveTo(L + 14, -12, L + 36, 0); g.quadraticCurveTo(L + 14, 12, L - 2, 5); g.closePath(); });
+      g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L + 2, 0); g.lineTo(L + 30, 0); g.stroke(); return;
+    }
+    if (W.cls === 'hammer') {
+      shaft(-10, L * 0.5 + 4, 8);
+      shape(lg(0, -24, 0, 24, ['#ffffff', c0, c0, '#2a2030']), () => MGH.rr(g, L * 0.45, -24, 40, 48, 8));
+      g.fillStyle = c1; g.strokeStyle = OUT; g.lineWidth = 2; for (const bx of [L * 0.45 + 3, L * 0.45 + 31]) { g.fillRect(bx, -24, 6, 48); g.strokeRect(bx, -24, 6, 48); }
+      MGH.glow(g, L * 0.45 + 20, 0, 18, c1 + 'aa', pulse); gem(L * 0.45 + 20, 0, 6); return;
+    }
+    if (W.cls === 'scythe') {
+      shaft(-12, L + 4, 6); g.fillStyle = c1; g.strokeStyle = OUT; g.lineWidth = 2; g.fillRect(L - 6, -6, 10, 12); g.strokeRect(L - 6, -6, 10, 12);
+      shape(lg(L, -50, L - 30, -4, ['#ffffff', c0, '#20202e']), () => { g.moveTo(L + 2, -4); g.quadraticCurveTo(L + 16, -46, L - 46, -54); g.quadraticCurveTo(L - 8, -34, L - 4, -2); g.closePath(); });
+      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(L - 40, -51); g.quadraticCurveTo(L + 6, -42, L + 0, -10); g.stroke(); return;
+    }
+    if (W.cls === 'axe') {
+      shaft(-10, L * 0.72, 7); const h = L * 0.55;
+      shape(lg(h, -36, h + 40, 20, ['#ffffff', c0, c0, '#2a2030']), () => { g.moveTo(h - 4, -8); g.quadraticCurveTo(h + 22, -40, h + 40, -26); g.quadraticCurveTo(h + 50, 0, h + 40, 26); g.quadraticCurveTo(h + 22, 40, h - 4, 8); g.closePath(); });
+      shape(c1, () => { g.moveTo(h - 4, -6); g.lineTo(h - 22, 0); g.lineTo(h - 4, 6); g.closePath(); }, 2);
+      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(h + 40, -22); g.quadraticCurveTo(h + 48, 0, h + 40, 22); g.stroke(); gem(h + 8, 0, 4); return;
+    }
+    if (W.cls === 'staff') {
+      shaft(-12, L, 6); g.strokeStyle = c1; g.lineWidth = 2.5; g.beginPath(); for (let x = 0; x < L - 6; x += 2) g.lineTo(x, Math.sin(x * 0.35) * 3.5); g.stroke();
+      shape(c1, () => { g.moveTo(L - 4, -6); g.quadraticCurveTo(L + 4, -16, L + 10, -12); g.lineTo(L + 6, -4); g.moveTo(L - 4, 6); g.quadraticCurveTo(L + 4, 16, L + 10, 12); g.lineTo(L + 6, 4); }, 2);
+      MGH.glow(g, L + 10, 0, 30, c0 + 'cc', pulse + 0.2);
+      shape(lg(L, -12, L + 20, 12, ['#ffffff', c0, c1]), () => g.arc(L + 10, 0, 11, 0, 7), 2.5);
+      for (let k = 0; k < 3; k++) { const a = t * 4 + k * 2.1; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(L + 10 + Math.cos(a) * 18, Math.sin(a) * 18, 2.2, 0, 7); g.fill(); }
+    }
+  };
   const SPNAME = { crescent: 'Crescent Slash', lunge: 'Piercing Lunge', barrage: 'Fist Barrage', quake: 'Quake Smash', reap: 'Reaper Spin', volley: 'Triple Volley', boomer: 'Boomerang Throw', pillar: 'Eruption' };
   const HAZ_ALL = ['meteor', 'lightning', 'gale', 'crystal'];
   const HAZNAME = { meteor: '☄️ METEOR SHOWER', lightning: '⚡ LIGHTNING STORM', gale: '🌪️ SKY GALE', crystal: '💎 CRYSTAL RAIN' };
@@ -69,7 +125,7 @@
   const W = A.w || 1600, STAGE = A.stage, SOFT = A.soft, BLAST = A.blast, SPAWN = A.spawn, HAZ = A.id === 'brawl' ? (A.haz || HAZ_ALL) : [];
   const game = {
     id: A.id, name: A.name, type: 'Brawl', controls: 'Move + A & B buttons', dur: 210, finale: true, A,
-    how: (A.how ? '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special. ' + A.how : '') || '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special. The ultimate brawl! Move, A = jump (tap for a short hop, jump again in the air). B = your clan power: TAP for a strike, HOLD and release for a charged shot, UP+B to fly back to the arena, DOWN+B for a slam. Hold DOWN on the main stage to brace. Damage % makes you fly further — get knocked out of the arena and you lose one of your 6 lives. Watch out for meteors, lightning, gales and crystal rain!',
+    how: (A.how ? '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. ' + A.how : '') || '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. The ultimate brawl! Move, A = jump (tap for a short hop, jump again in the air). B = your clan power: TAP for a strike, HOLD and release for a charged shot, UP+B to fly back to the arena, DOWN+B for a slam. Hold DOWN on the main stage to brace. Damage % makes you fly further — get knocked out of the arena and you lose one of your 6 lives. Watch out for meteors, lightning, gales and crystal rain!',
     wins: 'Last fighter standing (or most lives when time runs out).',
     init(m, S) {
       S.f = m.players.map((p, i) => this.spawn({ i, el: EL_BASE[p.el.id], hero: p.el.id, lives: A.lives || 6, pct: 0, place: 0, kos: 0 }, i, true));
@@ -221,7 +277,7 @@
           if (el === 0) { const box = this.rect(f.x, f.y - 46, 96, 110); this.hitRect(m, S, f.i, box, H(5, 300, 8, 88), f.hits, t => Math.sign(t.x - f.x) || 1); if (Math.random() < 0.6) this.pushPart(S, f.x + R.range(-30, 30), f.y - R.range(0, 80), 1, { col: '#ffffff', v: 120, life: 0.4, a: -Math.PI / 2, spread: 0.6 }); }
           if (el === 2 && Math.random() < 0.8) this.pushPart(S, f.x, f.y, 2, { col: ['#ffe680', '#ff8a3d', '#ff3d1f'], v: 180, life: 0.4, a: Math.PI / 2, spread: 0.5 });
         }
-        if (f.mvT >= mv.st + mv.act + mv.end) { f.state = 'idle'; f.mv = null; if (!f.ground) f.helpless = true; return; }
+        if (f.mvT >= mv.st + mv.act + mv.end) { f.state = 'idle'; f.mv = null; if (!f.ground && f.mvKind === 'up') f.helpless = true; return; }
         return;
       }
       if (k === 'down') {
@@ -323,6 +379,7 @@
     },
     // per-frame behaviour of signature shots (moved by the shared projectile loop)
     sigTick(m, S, p, dt) {
+      if (p.s === 'wtoss') { p.spinA += p.spinV * dt; p.vy += p.grav * dt; }
       if (p.beam) { const o = S.f[p.own]; if (o) { p.x = o.x + o.face * 40; p.y = o.y - 46; p.dir = o.face; } }
       if (p.pull) for (const o of S.f) { if (o.i === p.own || o.lives <= 0 || o.state === 'dead') continue; const dx = p.x - o.x, dy = p.y - (o.y - 44), dd = Math.hypot(dx, dy); if (dd < 240 && dd > 10) { o.vx += dx / dd * 1500 * dt; if (!o.ground) o.vy += dy / dd * 900 * dt; } }
       if (p.meteor && p.y > this.groundBelow(S, p.x, p.y - 40) - 10) { p.dead = true; S.areas.push({ own: p.own, kind: 'burst', col: SIGC[23], x: p.x, y: p.y - 30, w: 170, h: 110, t: 0, life: 0.3, hit: H(9 * (p.cs || 1), 330, 10 * (p.cs || 1), 70), set: new Set() }); Sfx.boom(); S.shake = Math.max(S.shake, 9); return; }
@@ -352,6 +409,7 @@
       switch (p.s) {
         case 4: for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(${k % 2 ? '200,205,215' : '150,155,165'},${0.55 * (1 - p.t / p.life)})`; g.beginPath(); g.arc(Math.cos(k * 1.7 + t * 2) * p.r * 0.5, Math.sin(k * 2.3 + t * 2) * p.r * 0.4, p.r * 0.6, 0, 7); g.fill(); } break;
         case 5: for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? '#8a9ab0' : '#a8b8cc'; g.beginPath(); g.arc((k - 1.5) * p.r * 0.5, Math.sin(k * 2) * 6, p.r * 0.55, 0, 7); g.fill(); } break;
+        case 'wtoss': g.rotate(p.spinA || 0); g.translate(-(p.W.len || 20) * 0.5, 0); WDRAW(g, p.W, t); break;
         case 'drop': g.fillStyle = '#7ac0ff'; g.beginPath(); g.ellipse(0, 0, 3, 8, 0, 0, 7); g.fill(); break;
         case 6: g.rotate(p.spin || 0); g.fillStyle = C[0]; g.beginPath(); g.moveTo(p.r * 1.4, 0); g.lineTo(-p.r * 0.6, -p.r * 0.7); g.lineTo(-p.r * 0.9, p.r * 0.5); g.closePath(); g.fill(); g.strokeStyle = C[1]; g.lineWidth = 2; g.stroke(); break;
         case 7: g.strokeStyle = '#3a8a2a'; g.lineWidth = 6; g.beginPath(); for (let k = 0; k <= 8; k++) { const xx = -Math.sign(p.vx) * k * 8; g.lineTo(xx, -10 - Math.sin(k + t * 12) * 6 - k); } g.stroke(); g.fillStyle = '#ff8ab8'; g.beginPath(); g.arc(0, -14, 8, 0, 7); g.fill(); g.fillStyle = '#ffe680'; g.beginPath(); g.arc(0, -14, 3, 0, 7); g.fill(); break;
@@ -529,6 +587,11 @@
       this.tickSpecials(m, S, f, dt); if (f.swingT > 0) f.swingT += dt; if (f.ghost > 0) f.ghost -= dt;
       const ax = m.axis(i).x, ay = m.axis(i).y;
       const canAct = f.state === 'idle' || f.state === 'brace';
+      // ---- Y: throw your weapon away (it spins across the arena) — then you're back to your normal clan power
+      if (f.wpn && f.state !== 'hit' && m.pressed(i, 'y')) {
+        const W = f.wpn.d; S.proj.push({ own: f.i, kind: 'sig', s: 'wtoss', W, x: f.x + f.face * 30, y: f.y - 54, vx: f.face * 1150, vy: -120, grav: 380, r: 30, life: 1.1, t: 0, pierce: false, set: new Set(), tick: {}, cs: 1, col: W.c0, col2: W.c1, hit: H(11, 320, 10.5, 40), spinA: 0, spinV: f.face * 22 });
+        f.wpn = null; this.say(S, 'THROW!', f.x, f.y - 120, W.c0, 22); Sfx.whoosh(true); if (f.state === 'atk' && f.mv && f.mv.weapon) { f.state = 'idle'; f.mv = null; }
+      }
       // ---- B: tap = strike, hold = charged shot, up = recover, down = slam
       if (f.state !== 'hit') {
         if (m.pressed(i, 'b') && canAct && !f.helpless) {
@@ -574,7 +637,7 @@
           if (!ax) f.vx *= Math.pow(0.35, dt);
         }
         // jump
-        if (m.pressed(i, 'a') && !f.helpless && !f.bHeld) {
+        if (m.pressed(i, 'a') && !f.helpless) {
           if (f.ground) { f.vy = -cls.jump; f.ground = null; f.jumps = cls.jumps - 1; f.shortHop = 0.13; this.pushPart(S, f.x, f.y, 8, { col: ['#e8dcc4', '#c9b48a'], v: 140, life: 0.4, a: -Math.PI / 2, spread: 1.4 }); Sfx.tone(380, 0.06, 'triangle', 0.04, 260); }
           else if (f.jumps > 0) { f.vy = -cls.dj; f.jumps--; f.spinJ = 0.35; this.pushPart(S, f.x, f.y - 10, 10, { col: PCOL[f.el], v: 160, life: 0.4, a: Math.PI / 2, spread: 1.2 }); Sfx.tone(520, 0.07, 'triangle', 0.04, 300); }
         }
@@ -793,7 +856,7 @@
       if (f.lives <= 0 || f.state === 'dead') { v.b = false; B.hold = 0; return; }
       B.cd -= dt; B.jcd -= dt; B.wait -= dt;
       if (B.hold > 0) { B.hold -= dt; v.b = B.hold > 0; if (f.state === 'hit') { B.hold = 0; v.b = false; } v.ax = B.face || 0; return; }
-      v.b = false;
+      v.b = false; v.y = false;
       if (f.ground === 'respawn') { v.ax = R.pick([-1, 1]); return; }
       const Cx = (STAGE.x0 + STAGE.x1) / 2;
       // 1) get back to the arena
@@ -841,6 +904,8 @@
         }
         return;
       }
+      // a nearly worn-out weapon: throw it at a rival in front
+      if (f.wpn && f.wpn.uses <= 4 && adx > 180 && adx < 700 && Math.abs(dy) < 90 && Math.random() < 0.04) { B.face = faceT; v.ax = faceT * 0.01; v.y = true; return; }
       // ranged poke from mid range
       if (B.cd <= 0 && f.cdProj <= 0 && adx > 260 && adx < 760 && Math.abs(dy) < 80 && Math.random() < 0.025) { B.face = faceT; B.hold = 0.24 + Math.random() * 0.7; v.b = true; B.cd = 0.9; return; }
       // move in
@@ -1055,19 +1120,7 @@
       const ang = jab ? (W.cls === 'spear' || W.cls === 'staff' && q < 0 ? 0 : -1.4 + 2.4 * clamp(q, 0, 1)) : f.state === 'atk' && f.mvKind === 'proj' ? -0.4 : -0.9 + Math.sin(t * 3) * 0.06;
       const reach = jab && W.cls === 'spear' ? clamp(q, 0, 1) * 30 : 0;
       g.save(); g.scale(d, 1); g.translate(R0 * 0.72 + reach, R0 * 0.25); g.rotate(ang); const L = W.len || 0;
-      g.lineCap = 'round'; g.lineJoin = 'round';
-      const shine = (x0, y0, x1, y1) => { g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
-      if (W.cls === 'gauntlet') { for (const yy of [0, 6]) { g.fillStyle = W.c0; g.strokeStyle = W.c1; g.lineWidth = 2.5; g.beginPath(); g.arc(4, yy - 4, 11, 0, 7); g.fill(); g.stroke(); } MGH.glow(g, 4, -2, 20, W.c0 + '66'); }
-      else {
-        g.strokeStyle = '#5a3a1a'; g.lineWidth = 6; g.beginPath(); g.moveTo(-8, 0); g.lineTo(W.cls === 'spear' || W.cls === 'staff' || W.cls === 'scythe' ? L : 16, 0); g.stroke(); // handle
-        g.fillStyle = W.c0; g.strokeStyle = W.c1; g.lineWidth = 2.5;
-        if (W.cls === 'sword') { g.fillStyle = W.c1; g.fillRect(12, -10, 6, 20); g.fillStyle = W.c0; g.beginPath(); g.moveTo(18, -6); g.lineTo(18 + L, -3); g.lineTo(26 + L, 0); g.lineTo(18 + L, 3); g.lineTo(18, 6); g.closePath(); g.fill(); g.stroke(); shine(22, -2, 14 + L, -1); }
-        if (W.cls === 'hammer') { g.beginPath(); MGH.rr(g, L * 0.45, -20, 34, 40, 6); g.fill(); g.stroke(); g.fillStyle = W.c1; g.fillRect(L * 0.45 + 4, -20, 6, 40); g.strokeStyle = '#5a3a1a'; g.lineWidth = 6; g.beginPath(); g.moveTo(-8, 0); g.lineTo(L * 0.45, 0); g.stroke(); }
-        if (W.cls === 'spear') { g.beginPath(); g.moveTo(L, -8); g.lineTo(L + 30, 0); g.lineTo(L, 8); g.closePath(); g.fill(); g.stroke(); g.fillStyle = W.c1; g.beginPath(); g.arc(L - 2, 0, 5, 0, 7); g.fill(); }
-        if (W.cls === 'scythe') { g.beginPath(); g.moveTo(L, -2); g.quadraticCurveTo(L + 10, -40, L - 40, -46); g.quadraticCurveTo(L - 6, -30, L - 4, 2); g.closePath(); g.fill(); g.stroke(); }
-        if (W.cls === 'axe') { g.strokeStyle = '#5a3a1a'; g.lineWidth = 6; g.beginPath(); g.moveTo(-8, 0); g.lineTo(L * 0.6, 0); g.stroke(); g.fillStyle = W.c0; g.strokeStyle = W.c1; g.lineWidth = 2.5; g.beginPath(); g.moveTo(L * 0.5, -6); g.quadraticCurveTo(L * 0.5 + 26, -30, L * 0.5 + 34, -10); g.quadraticCurveTo(L * 0.5 + 40, 10, L * 0.5 + 26, 26); g.quadraticCurveTo(L * 0.5 + 10, 10, L * 0.5, 6); g.closePath(); g.fill(); g.stroke(); }
-        if (W.cls === 'staff') { MGH.glow(g, L + 6, 0, 22, W.c0 + '99'); g.beginPath(); g.arc(L + 6, 0, 10, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(L + 3, -3, 3, 0, 7); g.fill(); }
-      }
+      WDRAW(g, W, t);
       g.restore();
     },
     drawFighter(g, m, S, f, t) {
