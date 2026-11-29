@@ -84,10 +84,11 @@
       g.fillStyle = '#5a7aa0'; g.beginPath(); g.ellipse(r * 0.82, -r * 0.42, r * 0.1, r * 0.13, 0.3, 0, 7); g.fill(); // hair tie
       g.fillStyle = '#ffffff'; g.strokeStyle = '#5a7aa0'; g.lineWidth = LW(r); g.beginPath(); g.moveTo(-r * 0.9, -r * 0.48); for (let k = 0; k < 4; k++) g.lineTo(-r * (0.8 - k * 0.2), -r * (k % 2 ? 0.52 : 0.4)); g.lineTo(-r * 0.05, -r * 0.6); g.lineTo(-r * 0.4, -r * 0.8); g.closePath(); g.fill();
     },
-    20(g, r) { // Tick: a sharp slicked-back agent cut with a clean side parting
-      cap(g, r, lin(g, -r * 1.1, r * 0.3, ['#3a4a4a', '#1a2424']), '#0a1414', { vol: 0.05, locks: 0, back: -0.05, strand: 'rgba(255,255,255,0.12)' });
-      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = Math.max(0.8, r * 0.03); g.beginPath(); g.moveTo(-r * 0.3, -r * 0.98); g.quadraticCurveTo(r * 0.3, -r * 0.92, r * 0.9, -r * 0.4); g.stroke();
-      g.strokeStyle = '#0a1414'; g.lineWidth = Math.max(1, r * 0.04); g.beginPath(); g.moveTo(-r * 0.55, -r * 0.6); g.quadraticCurveTo(-r * 0.4, -r * 0.88, -r * 0.1, -r * 1.0); g.stroke(); // parting
+    20(g, r) { // Tick: a teal quiff swept up from the forehead, with a gold streak
+      cap(g, r, lin(g, -r * 1.1, r * 0.4, ['#7af0e0', '#2ab8a8', '#0a6a6a']), '#0a3a3a', { vol: 0.08, locks: 0 });
+      g.beginPath(); g.moveTo(-r * 0.94, -r * 0.5); g.bezierCurveTo(-r * 1.22, -r * 0.85, -r * 0.85, -r * 1.36, -r * 0.2, -r * 1.24); g.quadraticCurveTo(r * 0.25, -r * 1.16, r * 0.45, -r * 0.95); g.quadraticCurveTo(-r * 0.25, -r * 1.0, -r * 0.6, -r * 0.62); g.closePath();
+      g.fillStyle = lin(g, -r * 1.35, -r * 0.5, ['#c8fff4', '#3ad8c8']); g.strokeStyle = '#0a3a3a'; g.lineWidth = LW(r); g.fill(); g.stroke();
+      g.strokeStyle = '#ffd34d'; g.lineWidth = Math.max(1, r * 0.055); g.beginPath(); g.moveTo(-r * 0.8, -r * 0.6); g.bezierCurveTo(-r * 0.98, -r * 0.95, -r * 0.62, -r * 1.22, -r * 0.1, -r * 1.14); g.stroke();
     },
     21(g, r) { // Inky: shaggy black hair dripping into blue at the tips
       cap(g, r, lin(g, -r * 1.2, r * 0.3, ['#1a1a2a', '#14143a', '#3a4aff']), '#05051a', { vol: 0.16, back: 0.25 });
@@ -132,11 +133,27 @@
       g.save(); g.translate(r * 0.05, -r * 0.72); g.fillStyle = '#ffc83a'; g.strokeStyle = '#a87800'; g.lineWidth = Math.max(0.8, r * 0.025); g.beginPath(); g.moveTo(-r * 0.22, 0); g.lineTo(0, -r * 0.14); g.lineTo(r * 0.22, 0); g.lineTo(0, r * 0.06); g.closePath(); g.fill(); g.stroke(); g.restore();
       g.fillStyle = '#ffc83a'; for (const x of [-0.25, 0.05, 0.35]) { g.beginPath(); g.arc(r * x, -r * 0.5, r * 0.035, 0, 7); g.fill(); }
     },
-    28(g, r, t) { // Neon: a sleek dark helmet-hood with a glowing visor band and neon trim
-      const gl = 0.6 + 0.4 * Math.sin(t * 5);
-      g.beginPath(); g.moveTo(-r * 0.9, -r * 0.42); g.bezierCurveTo(-r * 1.0, -r * 1.0, -r * 0.4, -r * 1.12, r * 0.1, -r * 1.1); g.bezierCurveTo(r * 0.8, -r * 1.05, r * 1.1, -r * 0.5, r * 1.04, r * 0.1); g.quadraticCurveTo(r * 0.95, r * 0.55, r * 0.6, r * 0.62); g.lineTo(r * 0.45, r * 0.15); g.quadraticCurveTo(r * 0.2, -r * 0.25, -r * 0.9, -r * 0.42); g.closePath();
-      g.fillStyle = lin(g, -r * 1.1, r * 0.6, ['#3a2a5a', '#14081e']); g.strokeStyle = '#000'; g.lineWidth = LW(r); g.fill(); g.stroke();
-      g.save(); g.shadowColor = '#ff3ad8'; g.shadowBlur = r * 0.3 * gl; g.strokeStyle = `rgba(255,58,216,${0.75 + 0.25 * gl})`; g.lineWidth = Math.max(1, r * 0.05); g.beginPath(); g.moveTo(-r * 0.4, -r * 1.0); g.quadraticCurveTo(r * 0.5, -r * 1.0, r * 0.9, -r * 0.3); g.stroke(); g.beginPath(); g.moveTo(r * 0.5, r * 0.5); g.quadraticCurveTo(r * 0.85, r * 0.2, r * 0.95, -r * 0.1); g.stroke(); g.restore();
+    28(g, r, t) { // Neon: a sleek black cat-hero mask over the whole head — pointed ears, neon trim, eye openings
+      const gl = 0.6 + 0.4 * Math.sin(t * 4), ex = -r * 0.42, ey = -r * 0.11;
+      // ears first so the mask overlaps their base
+      for (const [a, w] of [[-1.9, 0.17], [-1.1, 0.17]]) { const tx = Math.cos(a) * r * 1.3, ty = Math.sin(a) * r * 1.3;
+        g.beginPath(); g.moveTo(Math.cos(a - w) * r * 0.92, Math.sin(a - w) * r * 0.92); g.lineTo(tx, ty); g.lineTo(Math.cos(a + w) * r * 0.92, Math.sin(a + w) * r * 0.92); g.closePath(); g.fillStyle = '#16141c'; g.strokeStyle = '#000'; g.lineWidth = LW(r); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(Math.cos(a - w * 0.5) * r * 0.98, Math.sin(a - w * 0.5) * r * 0.98); g.lineTo(Math.cos(a) * r * 1.2, Math.sin(a) * r * 1.2); g.lineTo(Math.cos(a + w * 0.5) * r * 0.98, Math.sin(a + w * 0.5) * r * 0.98); g.strokeStyle = 'rgba(58,255,232,0.85)'; g.lineWidth = Math.max(0.8, r * 0.03); g.stroke(); }
+      // the mask: covers the head except the eye opening and the lower face (mouth stays visible)
+      g.save(); g.beginPath(); g.arc(0, 0, r * 1.01, 0, 7); g.clip();
+      g.beginPath(); g.rect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+      g.moveTo(-r * 1.2, r * 0.12); g.quadraticCurveTo(-r * 0.6, r * 0.02, -r * 0.25, r * 0.18); g.quadraticCurveTo(r * 0.0, r * 0.5, -r * 0.1, r * 1.2); g.lineTo(-r * 1.2, r * 1.2); g.closePath(); // lower face open
+      g.moveTo(ex - r * 0.3, ey); g.quadraticCurveTo(ex, ey - r * 0.32, ex + r * 0.3, ey - r * 0.06); g.quadraticCurveTo(ex, ey + r * 0.24, ex - r * 0.3, ey); g.closePath(); // eye opening
+      const mg = g.createLinearGradient(0, -r, 0, r); mg.addColorStop(0, '#2a2834'); mg.addColorStop(1, '#0c0b10'); g.fillStyle = mg; g.fill('evenodd');
+      // silver tribal-style lines and a shine
+      g.strokeStyle = 'rgba(200,200,220,0.55)'; g.lineWidth = Math.max(0.8, r * 0.03);
+      for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-r * (0.05 - k * 0.18), -r * 0.95); g.lineTo(r * (0.1 + k * 0.18), -r * 0.55); g.lineTo(r * (0.05 + k * 0.2), -r * 0.2); g.stroke(); }
+      g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.ellipse(-r * 0.2, -r * 0.82, r * 0.35, r * 0.1, -0.2, 0, 7); g.fill();
+      g.restore();
+      // glowing neon rim around the eye and along the mask edge
+      g.save(); g.shadowColor = '#3affe8'; g.shadowBlur = r * 0.3 * gl; g.strokeStyle = `rgba(58,255,232,${0.75 + 0.25 * gl})`; g.lineWidth = Math.max(1, r * 0.045);
+      g.beginPath(); g.moveTo(ex - r * 0.3, ey); g.quadraticCurveTo(ex, ey - r * 0.32, ex + r * 0.3, ey - r * 0.06); g.quadraticCurveTo(ex, ey + r * 0.24, ex - r * 0.3, ey); g.stroke();
+      g.strokeStyle = `rgba(255,58,216,${0.7 + 0.3 * gl})`; g.shadowColor = '#ff3ad8'; g.beginPath(); g.moveTo(-r * 0.98, r * 0.12); g.quadraticCurveTo(-r * 0.6, r * 0.02, -r * 0.25, r * 0.18); g.quadraticCurveTo(r * 0.0, r * 0.5, r * 0.0, r * 0.95); g.stroke(); g.restore();
     },
     29(g, r, t) { // Buzz: short spiky hair in honey-yellow with black stripes, and two little antennae
       cap(g, r, lin(g, -r * 1.1, r * 0.4, ['#ffe86a', '#ffd02a', '#c89a10']), '#3a2a0a', { vol: 0.06, locks: 4 });
@@ -171,10 +188,7 @@
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     if (r > 9 && TAT[el]) TAT[el](g, r, t);
     if (HAIR[el]) HAIR[el](g, r, t);
-    if (el === 28) { // Neon's see-through glowing visor across the eyes
-      const gl = 0.6 + 0.4 * Math.sin(t * 5); g.save(); g.beginPath(); g.moveTo(-r * 1.02, -r * 0.34); g.quadraticCurveTo(-r * 0.4, -r * 0.42, r * 0.2, -r * 0.3); g.lineTo(r * 0.18, r * 0.06); g.quadraticCurveTo(-r * 0.4, r * 0.14, -r * 1.0, r * 0.06); g.closePath();
-      const vg = g.createLinearGradient(0, -r * 0.4, 0, r * 0.1); vg.addColorStop(0, 'rgba(58,255,232,0.55)'); vg.addColorStop(1, 'rgba(255,58,216,0.4)'); g.fillStyle = vg; g.shadowColor = '#3affe8'; g.shadowBlur = r * 0.35 * gl; g.fill(); g.shadowBlur = 0; g.strokeStyle = '#14081e'; g.lineWidth = Math.max(1, r * 0.05); g.stroke();
-      g.strokeStyle = `rgba(255,255,255,${0.5 + 0.3 * gl})`; g.lineWidth = Math.max(0.8, r * 0.025); g.beginPath(); g.moveTo(-r * 0.85, -r * 0.27); g.quadraticCurveTo(-r * 0.4, -r * 0.34, r * 0.05, -r * 0.25); g.stroke(); g.restore(); }
+
     g.restore();
   };
 
@@ -183,8 +197,10 @@
   Char.outfit = function (g, r, el) {
     out0(g, r, el); if (r < 6) return; const rx = r * 0.68, ry = r * 0.6, t = Char.T();
     g.save(); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.clip();
-    if (el === 28) { const gl = 0.6 + 0.4 * Math.sin(t * 5); g.shadowColor = '#3affe8'; g.shadowBlur = r * 0.4 * gl; g.strokeStyle = `rgba(58,255,232,${0.7 + 0.3 * gl})`; g.lineWidth = Math.max(1, r * 0.06); g.beginPath(); g.moveTo(-rx, -ry * 0.1); g.lineTo(rx, -ry * 0.1); g.moveTo(0, -ry); g.lineTo(0, ry); g.stroke(); g.strokeStyle = `rgba(255,58,216,${0.7 + 0.3 * gl})`; g.shadowColor = '#ff3ad8'; g.beginPath(); g.moveTo(-rx * 0.7, ry * 0.4); g.lineTo(rx * 0.7, ry * 0.4); g.stroke(); }
-    if (el === 20) { g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-rx * 0.62, -ry); g.lineTo(-rx * 0.3, ry * 0.2); g.lineTo(-rx * 0.05, -ry); g.closePath(); g.fill(); g.fillStyle = '#c8202a'; g.beginPath(); g.moveTo(-rx * 0.4, -ry * 0.75); g.lineTo(-rx * 0.24, -ry * 0.75); g.lineTo(-rx * 0.28, ry * 0.05); g.lineTo(-rx * 0.36, ry * 0.05); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = Math.max(0.8, r * 0.025); g.beginPath(); g.moveTo(-rx * 0.62, -ry); g.lineTo(-rx * 0.3, ry * 0.2); g.lineTo(-rx * 0.05, -ry); g.stroke(); g.fillStyle = '#d8d8e0'; g.beginPath(); g.arc(rx * 0.1, ry * 0.15, r * 0.04, 0, 7); g.arc(rx * 0.1, ry * 0.45, r * 0.04, 0, 7); g.fill(); }
+    if (el === 28) { const gl = 0.6 + 0.4 * Math.sin(t * 4);
+      g.strokeStyle = 'rgba(200,200,220,0.6)'; g.lineWidth = Math.max(1, r * 0.035); for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-rx * 0.8, ry * (0.05 + k * 0.25)); g.lineTo(0, ry * (0.3 + k * 0.25)); g.lineTo(rx * 0.8, ry * (0.05 + k * 0.25)); g.stroke(); }
+      g.shadowColor = '#3affe8'; g.shadowBlur = r * 0.35 * gl; g.strokeStyle = `rgba(58,255,232,${0.75 + 0.25 * gl})`; g.lineWidth = Math.max(1, r * 0.06); g.beginPath(); g.moveTo(-rx * 0.6, -ry * 0.85); g.quadraticCurveTo(0, -ry * 0.45, rx * 0.6, -ry * 0.85); g.stroke();
+      g.fillStyle = `rgba(255,58,216,${0.8 + 0.2 * gl})`; g.shadowColor = '#ff3ad8'; g.beginPath(); g.moveTo(0, -ry * 0.45); g.lineTo(r * 0.09, -ry * 0.2); g.lineTo(0, ry * 0.02); g.lineTo(-r * 0.09, -ry * 0.2); g.closePath(); g.fill(); }
     if (el === 27) { g.strokeStyle = '#c8302a'; g.lineWidth = r * 0.22; g.beginPath(); g.moveTo(-rx, -ry * 0.6); g.lineTo(rx, ry * 0.7); g.stroke(); g.fillStyle = '#8a4a1a'; for (let k = 0; k < 7; k++) { g.beginPath(); g.arc(-rx * 0.8 + k * rx * 0.22, -ry * 0.75 + k * ry * 0.12 + Math.sin(k) * 2, r * 0.05, 0, 7); g.fill(); } }
     g.restore();
   };

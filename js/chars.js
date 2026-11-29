@@ -35,7 +35,7 @@ const CLAN = [
   { wrap: '#3aa84a', wrap2: '#1a4a1a', hem: '#1a4a1a', pattern: 'none', orn: null, glove: '#e8324a', cuff: '#2a5a2a', shoe: '#2a3a1a', sole: '#e8324a', lace: '#e8324a', boot: true }, // Briar
   { wrap: '#e0884a', wrap2: '#5a2a10', hem: '#5a2a10', pattern: 'none', orn: null, glove: '#c8a050', cuff: '#5a3a2a', shoe: '#5a3a2a', sole: '#c8a050', lace: '#ffd34d', boot: true }, // Piston
   { wrap: '#f4f0e8', wrap2: '#8a7a6a', hem: '#8a7a6a', pattern: 'none', orn: null, glove: '#ffffff', cuff: '#e8324a', shoe: '#f4f0e8', sole: '#8a7a6a', lace: '#e8324a' }, // Origa
-  { wrap: '#ff3ad8', wrap2: '#3a0a5a', hem: '#3a0a5a', pattern: 'none', orn: null, glove: '#3affe8', cuff: '#ff3ad8', shoe: '#1a0a2a', sole: '#3affe8', lace: '#ff3ad8', boot: true }, // Neon
+  { wrap: '#ff3ad8', wrap2: '#3a0a5a', hem: '#3a0a5a', pattern: 'none', orn: null, glove: '#16141c', cuff: '#3affe8', shoe: '#16141c', sole: '#3affe8', lace: '#ff3ad8', boot: true }, // Neon
   { wrap: '#ffd02a', wrap2: '#3a2a0a', hem: '#3a2a0a', pattern: 'none', orn: null, glove: '#2a2a1a', cuff: '#ffd02a', shoe: '#2a2a1a', sole: '#ffd02a', lace: '#ffd02a', boot: true }, // Buzz
   // ---- NPCs (same species, never playable): 30 referee, 31 show host, 32 chef, 33 guard, 34 sensei
   { wrap: '#1a1a1a', wrap2: '#ffffff', hem: '#ffffff', pattern: 'plain', orn: 'refcap', glove: '#ffffff', cuff: '#1a1a1a', shoe: '#1a1a1a', sole: '#ffffff', lace: '#ffffff' },
@@ -168,7 +168,7 @@ const Char = {
     { style: 8, top: '#2a4a1a', trim: '#9aff3a', bottoms: '#1a2a10', stripe: '#9aff3a' }, // Venom
     { style: 0, top: '#e8323e', trim: '#3a6aff', bottoms: '#2a3a6a', badge: '#c8c8d0' }, // Mags
     { style: 7, top: '#e8f4ff', trim: '#8ac8ff', bottoms: '#9ab0d0' }, // Boo
-    { style: 11, top: '#1a1e24', trim: '#ffffff', bottoms: '#14181e' }, // Tick
+    { style: 6, top: '#3ad8c8', trim: '#ffd34d', bottoms: '#0a4a4a' }, // Tick
     { style: 4, top: '#14143a', trim: '#5a7aff', bottoms: '#0a0a1a' }, // Inky
     { style: 9, top: '#ffc8e8', trim: '#8ad8ff', bottoms: '#ff7ab8', dots: '#ffffff' }, // Bubbles
     { style: 7, top: '#2a1a6a', trim: '#ffd34d', bottoms: '#120a30' }, // Nova
@@ -176,7 +176,7 @@ const Char = {
     { style: 8, top: '#2a5a2a', trim: '#e8324a', bottoms: '#1a2a1a', stripe: '#e8324a' }, // Briar
     { style: 3, top: '#c8783a', trim: '#5a3a2a', bottoms: '#5a3a2a', patch: 'gear' }, // Piston
     { style: 7, top: '#f0a030', trim: '#c8302a', bottoms: '#8a3a1a' }, // Origa
-    { style: 4, top: '#1a0a2a', trim: '#3affe8', bottoms: '#14081e' }, // Neon
+    { style: 6, top: '#16141c', trim: '#3affe8', bottoms: '#0c0b10' }, // Neon
     { style: 2, top: '#ffd02a', trim: '#2a2a1a', bottoms: '#2a2a1a', stripe: '#2a2a1a' }, // Buzz
     { style: 10, top: '#ffffff', trim: '#1a1a1a', bottoms: '#1a1a1a' },        // referee stripes
     { style: 11, top: '#1a1a2a', trim: '#ffffff', bottoms: '#1a1a2a', tie: null }, // host tuxedo
