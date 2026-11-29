@@ -97,6 +97,7 @@
     planes: 'Hold A to climb (slower), let go to dive (faster). Fly through rings. Furthest flight wins.',
     sheep: 'Sheep run away from you — herd them into YOUR pen. A = whistle to scatter them.',
     dance: 'Press LEFT, A, B or RIGHT as each note hits the target. Keep a combo going.',
+    paperkingdoms: 'Grab paper stars (carry 3) and stack them on your castle. On a fold tab, A folds that half of the sheet over — everyone on it flips across, anyone on the crease is squished home. Elsewhere A dashes.',
     ghosthunt: '1 vs 3. Hunters keep the ghost in their beam and press A to zap (4 wins). Ghost: sneak up, A to BOO (6 wins), B to vanish.',
     tagsumo: '2v2. Hold A to charge, let go to slam. Push the other team out of the ring.',
     firefly: 'Hold A to fly up, let go to drop. Dodge rocks and bats. LB fires a spark to smash one (3 sparks).',

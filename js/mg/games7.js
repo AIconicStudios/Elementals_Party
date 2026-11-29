@@ -386,7 +386,7 @@
       if (p.s === 'wtoss') { p.spinA += p.spinV * dt; }
       if (p.beam) { const o = S.f[p.own]; if (o) { p.x = o.x + o.face * 40; p.y = o.y - 46; p.dir = o.face; } }
       if (p.pull) for (const o of S.f) { if (o.i === p.own || o.lives <= 0 || o.state === 'dead') continue; const dx = p.x - o.x, dy = p.y - (o.y - 44), dd = Math.hypot(dx, dy); if (dd < 240 && dd > 10) { o.vx += dx / dd * 1500 * dt; if (!o.ground) o.vy += dy / dd * 900 * dt; } }
-      if (p.meteor && p.y > this.groundBelow(S, p.x, p.y - 40) - 10) { p.dead = true; S.areas.push({ own: p.own, kind: 'burst', col: SIGC[p.s] ? SIGC[p.s][0] === '#ffffff' ? '#ffffff' : (p.s === 32 ? '#fff6a0' : SIGC[23]) : SIGC[23], x: p.x, y: p.y - 30, w: 170, h: 110, t: 0, life: 0.3, hit: H(9 * (p.cs || 1), 330, 10 * (p.cs || 1), 70), set: new Set() }); Sfx.boom(); S.shake = Math.max(S.shake, 9); return; }
+      if (p.meteor && p.y > this.groundBelow(S, p.x, p.y - 40) - 10) { p.dead = true; S.areas.push({ own: p.own, kind: 'burst', col: p.s === 30 ? ['#ffffff', '#e0e8ff'] : p.s === 32 ? ['#fff6a0', '#ffd34d'] : SIGC[23], x: p.x, y: p.y - 30, w: 170, h: 110, t: 0, life: 0.3, hit: H(9 * (p.cs || 1), 330, 10 * (p.cs || 1), 70), set: new Set() }); Sfx.boom(); S.shake = Math.max(S.shake, 9); return; }
       if (p.candy && p.bounce === 1 && !p.popped) { p.popped = true; }
       if (p.drag) { p.vx *= Math.exp(-p.drag * dt); if (p.vy && !p.grav) p.vy *= Math.exp(-p.drag * dt); }
       if (p.grow) p.r += p.grow * dt;
