@@ -16,6 +16,7 @@ Object.assign(BD.SPACE, {
   bridge:   { name: 'Rope Bridge', col: '#b8905a', dark: '#6a4a2a', icon: '🌉', desc: 'A shortcut that frays a little with every crossing… until it snaps.' },
   vane:     { name: 'Weather Vane', col: '#9ab8d8', dark: '#4a6a8a', icon: '🌦️', desc: 'Choose the weather for the next round.' },
   raffle:   { name: 'Raffle Booth', col: '#e85ac8', dark: '#9a2a7a', icon: '🎟️', desc: 'Buy raffle tickets. Every 4 rounds Alin draws a winner.' },
+  ankarS:   { name: "Ankar's Altar", col: '#6b3fa0', dark: '#2a1040', icon: '👁️', desc: 'Land here to wake the Ankar on this spot. It roams 1–5 spaces after every round and robs what you carry.' },
   bandit:   { name: 'Bandit Camp', col: '#6a4a3a', dark: '#3a2418', icon: '🦹', desc: 'Bandits rob what you carry: a little by day, a lot at golden hour, and at night they may take a star.' },
   lantern:  { name: 'Lantern Stall', col: '#ffb84a', dark: '#a86a1a', icon: '🏮', desc: 'By day: +3 coins. At night: the Night Market with rare items.' },
 });
@@ -23,6 +24,7 @@ delete BD.SPACE.event;
 
 // ---------------------------------------------------------------- new items
 Object.assign(BD.ITEMS, {
+  ankarbell: { name: 'Ankar Bell', icon: '🔔', price: 9, kind: 'play', desc: 'Ring it to summon the Ankar onto a spot you choose (or move it there if it is already roaming).' },
   key:    { name: 'Gate Key', icon: '🗝️', price: 6, kind: 'pass', desc: 'Opens the locked gate at its fork (used up when you go through).' },
   bundle: { name: 'Star Bundle', icon: '🌟', price: 10, kind: 'pass', desc: 'At the star bank, buy up to 2 stars at once.' },
   coupon: { name: 'Star Coupon', icon: '🎫', price: 6, kind: 'pass', desc: 'Buy a star for half now — pay the rest at the next bank or lose the star.' },
@@ -32,8 +34,8 @@ Object.assign(BD.ITEMS, {
 });
 
 // ---------------------------------------------------------------- layout: types are shuffled every game
-BD.MAINMIX = ['bounty', 'pier', 'market', 'vane', 'zoo', 'fountain', 'raffle', 'lucky', 'lucky', 'item', 'item', 'item', 'swirl',
-  'red', 'red', 'red', 'red', 'red', 'red', 'bandit', 'bandit', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue'];
+BD.MAINMIX = ['ankarS', 'ankarS', 'bounty', 'pier', 'market', 'vane', 'zoo', 'fountain', 'raffle', 'lucky', 'lucky', 'item', 'item', 'item', 'swirl',
+  'red', 'red', 'red', 'red', 'red', 'red', 'bandit', 'bandit', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue'];
 BD.BRANCHMIX = [['chest', 'comb', 'red', 'mush', 'blue'], ['bridge', 'chest', 'geyser', 'red', 'blue'], ['comb', 'chest', 'geyser', 'mush', 'red'], ['lantern', 'chest', 'lantern', 'balloon', 'lantern']];
 BD.BRANCHES.forEach((B, k) => { B.types = BD.BRANCHMIX[k].slice(); });
 BD.layout = () => {
@@ -97,7 +99,7 @@ BoardGame.prototype.setup2 = function (opts) {
   this.zoo = { size: this.rule.id === 'hungry' ? 20 : 0, fed: [0, 0, 0, 0], anim: 0 };
   this.bounty = null; this.fountain = { pot: 5, n: 0 }; this.raffle = { t: [0, 0, 0, 0], pot: 10 };
   this.pumpPrice = R.int(4, 7); this.bridge = { wear: 0, max: R.int(5, 7), downUntil: 0 };
-  this.weather = null; this.traps = {}; { const sp = BD.spaces.filter(q => q.i < 40 && q.type !== 'gate' && q.type !== 'bank'); this.ankar = { pos: R.pick(sp).i, anger: 0 }; } this.nextBank = R.pick([0, 1, 2, 3].filter(b => b !== this.starBank));
+  this.weather = null; this.traps = {}; { const sp = BD.spaces.filter(q => q.i < 40 && q.type !== 'gate' && q.type !== 'bank'); this.ankar = { pos: -1, anger: 0, out: false }; } this.nextBank = R.pick([0, 1, 2, 3].filter(b => b !== this.starBank));
 };
 // keep the board's own start, but run the extra set-up before tokens are placed
 Board.start = function (players, opts) {
@@ -131,6 +133,8 @@ Object.assign(BoardGame.prototype, {
       await this.roundStart();
       for (const i of this.order) { this.chk(); await this.turn(i); }
       this.chk();
+      await this.ankarMove();
+      if (this.mapRoundEnd) await this.mapRoundEnd();
       if (this.round % 4 === 0) await this.raffleDraw();
       await this.minigame();
     }
@@ -172,12 +176,12 @@ Object.assign(BoardGame.prototype, {
     // the bounty grows and follows the leader
     if (this.bounty) { this.bounty.val += 2; const lead = this.standings()[0]; if (lead !== this.bounty.on && this.totStars(lead) + this.totCoins(lead) > 0) { this.bounty.on = lead; await Board.banner('📜 The WANTED poster moves!', `${this.P(lead).name} is the new leader — bounty ${this.bounty.val} coins.`, 1500, true); } }
     if (this.bridge.downUntil && this.round >= this.bridge.downUntil) { this.bridge = { wear: 0, max: R.int(5, 7), downUntil: 0 }; await Board.banner('🌉 The rope bridge is fixed!', 'Crystal Creek is open again.', 1300, true); }
-    if (this.round > 1) { const was = this.ankar.anger >= 1; this.ankar.anger = Math.min(1, this.ankar.anger + (this.tod === 'golden' ? 0.22 : 0.12)); if (!was && this.ankar.anger >= 1) { Sfx.tone(90, 0.8, 'sawtooth', 0.06, -30); await Board.banner('👁️ The Ankar turns RED!', 'Furious now — it will swallow a STAR from anyone it passes who carries one. Bank your stars!', 2600); } }
+    if (this.round > 1 && this.ankar.out) { const was = this.ankar.anger >= 1; this.ankar.anger = Math.min(1, this.ankar.anger + (this.tod === 'golden' ? 0.22 : 0.12)); if (!was && this.ankar.anger >= 1) { Sfx.tone(90, 0.8, 'sawtooth', 0.06, -30); await Board.banner('👁️ The Ankar turns RED!', 'Furious now — it will swallow a STAR from anyone it passes who carries one. Bank your stars!', 2600); } }
     if (this.tod === 'golden') { const hit = this.players.filter(q => q.coins >= 20); if (hit.length) { Board.ui.magpie = { t: 0 }; Sfx.tone(1200, 0.1, 'square', 0.03); await Board.banner('🐦 Golden-hour magpies!', `They peck 5 coins from anyone carrying 20 or more: ${hit.map(q => q.name).join(', ')}. Keep your coins in your Hold!`, 2400); hit.forEach(q => { q.coins -= 5; Board.float(q.i, '−5🪙', '#ff8a8a'); Board.magpie && Board.magpie(q.i); }); Board.ui.magpie = null; } }
     const W = this.weatherNow ? BD.WEATHER[this.weatherNow] : null;
     await Board.banner(`Round ${this.round} of ${this.rounds}`, `${T.icon} ${T.name} · ⭐ ${this.starPrice()} coins${W ? ` · ${W.icon} ${W.name}: ${W.desc}` : ''}`, 1900);
     // comeback help: every third round the last-place player gets a random item (very rarely the Midas Touch)
-    if (this.round > 1 && this.round % 3 === 1) { const last = this.standings()[3], p = this.P(last); const id = Math.random() < 0.08 ? 'midas' : this.randItem(0); await Board.banner(`🎁 A gift for ${p.name} (last place)`, `Alin hands over: ${BD.ITEMS[id].icon} ${BD.ITEMS[id].name}!`, 1800); this.giveItem(last, id); }
+    if (!this.giftGiven && this.round === Math.max(3, Math.round(this.rounds * 0.6))) { this.giftGiven = true; const last = this.standings()[3], p = this.P(last); const id = Math.random() < 0.08 ? 'midas' : this.randItem(0); await Board.banner(`🎁 A gift for ${p.name} (last place)`, `Alin hands over: ${BD.ITEMS[id].icon} ${BD.ITEMS[id].name}!`, 1800); this.giveItem(last, id); }
   },
 
   // ------------------------------------------------------------------ one player's turn: one item, one purchase
@@ -197,11 +201,14 @@ Object.assign(BoardGame.prototype, {
     }
     if (roll > 0) await this.move(i, roll); else { await Board.banner(`${p.name} stays put.`, '', 800, true); }
     await sleep(300);
-    await this.ankarMove();
   },
   async useItem(i, id) {
     const p = this.P(i), it = BD.ITEMS[id];
     if (it.kind === 'snare') { const k = p.items.indexOf(id); if (k < 0) return; p.items.splice(k, 1); this.traps[p.pos] = { owner: i, kind: id }; Sfx.pop(); await Board.banner(`${it.icon} ${p.name} sets a ${it.name}!`, 'The next rival to land here gets caught.', 1500, true); return; }
+    if (id === 'ankarbell') { const k = p.items.indexOf(id); if (k < 0) return;
+      const opts = this.players.filter(q => q.i !== i).map(q => ({ label: `👁️ Right on top of ${q.name}`, value: q.pos })).concat([{ label: '⭐ On the road to the star bank', value: (this.starBank * 10 + 3) % 40 }, { label: 'Keep the bell', value: -1 }]);
+      const v = await Board.ask(i, '🔔 Where should the Ankar appear?', opts, () => { const lead = this.standings().find(j => j !== i); return this.P(lead).pos; });
+      if (v < 0) return; p.items.splice(k, 1); await this.ankarSpawn(v, p.name); for (const q of this.players) if (q.pos === v && q.i !== i) await this.ankarHit(q.i); return; }
     if (id === 'midas') { const k = p.items.indexOf(id); if (k < 0) return; p.items.splice(k, 1); p.mods.midas = true; Sfx.star(); await Board.banner('👑 MIDAS TOUCH!', `${p.name} rolls two dice — and the first rival they pass or land on gives up a star!`, 2000); return; }
     return BoardGame.prototype._useItem1.call(this, i, id);
   },
@@ -335,22 +342,31 @@ Object.assign(BoardGame.prototype, {
       else { const n = Math.min(10, p.coins); p.coins -= n; o.coins += n; await Board.banner(`🪤 ${p.name} steps in ${o.name}'s snare!`, `${n} coins go to ${o.name}.`, 1800); } p.st.bad++; }
     // the WANTED player is here: collect the bounty
     if (this.bounty && this.bounty.on !== i && this.P(this.bounty.on).pos === p.pos) { const v = this.bounty.val; this.bounty = null; p.coins += v; Sfx.coin(); Board.ui.bountyGet = { i, t: 0 }; await Board.banner(`📜 ${p.name} catches the WANTED player!`, `The Bounty Board pays ${v} coins.`, 1900); Board.ui.bountyGet = null; }
-    if (this.ankar && this.ankar.pos === p.pos) await this.ankarHit(i);
+    if (t === 'ankarS') { await this.ankarSpawn(p.pos, p.name); }
+    else if (this.ankar && this.ankar.out && this.ankar.pos === p.pos) await this.ankarHit(i);
     const others = this.players.filter(q => q.i !== i && q.pos === p.pos && t !== 'gate');
     if (others.length) await this.meet(i, others[0].i);
   },
 
   // ------------------------------------------------------------------ the roaming Ankar
+  async ankarSpawn(pos, by) {
+    const A = this.ankar, was = A.out; A.out = true; A.pos = pos; A.vx = undefined; Board.cam.target = { x: BD.spaces[pos].x, y: BD.spaces[pos].y }; Sfx.tone(90, 0.8, 'sawtooth', 0.06, -30); MGH.shake && MGH.shake(6);
+    await Board.banner(was ? '👁️ The Ankar is summoned elsewhere!' : '👁️ THE ANKAR AWAKENS!', `${by ? by + ' calls it here. ' : ''}After every round it prowls 1–5 spaces and robs anyone it passes. Bank your coins!`, 2600);
+    Board.cam.target = null;
+  },
   async ankarMove() {
-    const A = this.ankar; if (!A) return;
-    for (let k = 0; k < 3; k++) { this.chk(); const nx = BD.spaces[A.pos].nx; A.pos = R.pick(nx); Sfx.tone(140, 0.12, "triangle", 0.04, -40); await sleep(260);
+    const A = this.ankar; if (!A || !A.out) return;
+    const steps = R.int(1, 5); Board.cam.target = { x: BD.spaces[A.pos].x, y: BD.spaces[A.pos].y }; await Board.banner(`👁️ The Ankar prowls ${steps} space${steps > 1 ? 's' : ''}…`, '', 900, true);
+    for (let k = 0; k < steps; k++) { this.chk(); const nx = BD.spaces[A.pos].nx; A.pos = R.pick(nx); Sfx.tone(140, 0.12, "triangle", 0.04, -40); await sleep(260);
+      Board.cam.target = { x: BD.spaces[A.pos].x, y: BD.spaces[A.pos].y };
       for (const q of this.players) if (q.pos === A.pos) await this.ankarHit(q.i); }
+    Board.cam.target = null;
   },
   async ankarHit(i) {
     const A = this.ankar, q = this.P(i), camWas = Board.cam.target; Board.ui.ankarBite = { t: 0, i }; if (Board.tok[i]) Board.cam.target = { x: Board.tok[i].x + 20, y: Board.tok[i].y - 40 };
     if (A.anger >= 1 && q.stars > 0) { q.stars--; A.anger = 0; q.st.bad += 2; Sfx.bad(); MGH.shake(6); if (Board.flyStar) Board.flyStar({ x: Board.tok[i].x, y: Board.tok[i].y - 70 }, { x: (A.vx || 0) + 46, y: (A.vy || 0) - 50 }, { d: 0.8 }); await Board.banner('👁️ The red Ankar swallows a STAR!', `${q.name} loses a ⭐ — the Ankar calms down… for now.`, 2400); }
     else { let n = Math.min(q.coins, Math.round(1 + A.anger * 14)); if (n && n > 1) { await Board.banner('👁️ The Ankar lunges!', q.human ? 'Press Ⓐ as the ring closes to dodge and keep half!' : '', 900, true); if (await Board.qte(i)) n = Math.floor(n / 2); }
-      if (n) { const T = Board.tok[i]; Board.flyCoins({ x: T.x, y: T.y - 70 }, { x: (A.vx || T.x) + 46, y: (A.vy || T.y) - 30 }, n, { ding: false }); MGH.shake && MGH.shake(4); q.coins -= n; q.st.bad++; Sfx.bad(); await Board.banner(`👁️ The Ankar snatches ${n} coins from ${q.name}!`, A.anger >= 1 ? 'It is RED — it wants a star!' : 'It grows hungrier every round…', 1700); } }
+      if (n) { const T = Board.tok[i]; Board.flyCoins({ x: T.x, y: T.y - 70 }, { x: (A.vx || T.x) + 46, y: (A.vy || T.y) - 30 }, n, { ding: false }); MGH.shake && MGH.shake(4); q.coins -= n; q.st.bad++; q.st.ankar = (q.st.ankar || 0) + 1; Sfx.bad(); await Board.banner(`👁️ The Ankar snatches ${n} coins from ${q.name}!`, A.anger >= 1 ? 'It is RED — it wants a star!' : 'It grows hungrier every round…', 1700); } }
     Board.ui.ankarBite = null; Board.cam.target = camWas;
   },
   // ------------------------------------------------------------------ landing on a rival: bump for 3 coins, or duel for a star / coins
@@ -390,21 +406,24 @@ Object.assign(BoardGame.prototype, {
     await Board.banner(`🏆 ${W.name} wins the duel!`, prize === 'star' ? `${W.name} takes a ⭐ from ${Lp.name}!` : `${W.name} takes ${n} coins from ${Lp.name}!`, 2400);
   },
   // ------------------------------------------------------------------ stars and shops
+  wallet(i) { return this.P(i).coins + this.holds[i].coins; },
+  pay(i, n) { const p = this.P(i), H = this.holds[i], a = Math.min(p.coins, n); p.coins -= a; const b = Math.min(H.coins, n - a); H.coins -= b; return a + b; },
   async starOffer(i) {
     const p = this.P(i), price = this.starPrice(), half = Math.ceil(price / 2), bundle = p.items.includes('bundle'), coupon = p.items.includes('coupon') && !p.debt;
     this.n.offers = (this.n.offers || 0) + 1;
     const opts = [];
-    if (p.coins >= price) opts.push({ label: `⭐ Buy a star — ${price}🪙`, value: 1 });
-    if (bundle && p.coins >= price * 2) opts.push({ label: `🌟 Star Bundle: buy 2 stars — ${price * 2}🪙`, value: 2 });
-    if (coupon && p.coins >= half && p.coins < price + 10) opts.push({ label: `🎫 Coupon: ${half}🪙 now, ${price - half}🪙 at the next bank`, value: 'c' });
-    if (!opts.length) { if (p.human) await Board.banner(`The star is here, ${p.name}!`, `It costs ${price} coins — you have ${p.coins}.`, 1300, true); return; }
+    const W = this.wallet(i), stash = this.holds[i].coins ? ' (hand + Hold)' : '';
+    if (W >= price) opts.push({ label: `⭐ Buy a star — ${price}🪙${stash}`, value: 1 });
+    if (bundle && W >= price * 2) opts.push({ label: `🌟 Star Bundle: buy 2 stars — ${price * 2}🪙`, value: 2 });
+    if (coupon && W >= half && W < price + 10) opts.push({ label: `🎫 Coupon: ${half}🪙 now, ${price - half}🪙 at the next bank`, value: 'c' });
+    if (!opts.length) { if (p.human) await Board.banner(`The star is here, ${p.name}!`, `It costs ${price} coins — you have ${W} (hand + Hold).`, 1300, true); return; }
     opts.push({ label: 'No thanks', value: 0 });
     const k = await Board.ask(i, `⭐ The star costs ${price} coins (${BD.TOD[this.tod].name})`, opts, () => opts.find(o => o.value === 2) ? 2 : opts.find(o => o.value === 1) ? 1 : opts.find(o => o.value === 'c') ? 'c' : 0);
     if (!k) return;
     let n = 1;
-    if (k === 2) { n = 2; p.items.splice(p.items.indexOf('bundle'), 1); p.coins -= price * 2; }
-    else if (k === 'c') { p.items.splice(p.items.indexOf('coupon'), 1); p.coins -= half; p.debt = price - half; }
-    else p.coins -= price;
+    if (k === 2) { n = 2; p.items.splice(p.items.indexOf('bundle'), 1); this.pay(i, price * 2); }
+    else if (k === 'c') { p.items.splice(p.items.indexOf('coupon'), 1); this.pay(i, half); p.debt = price - half; }
+    else this.pay(i, price);
     p.stars += n; p.st.spent += price * n; this.n.stars += n; Sfx.star(); Board.ui.starGet = { i, t: 0 }; if (Board.flyStar) { const sb = BD.spaces[this.starBank * 10 + 5]; Board.flyStar({ x: sb.x, y: sb.y - 120 }, { x: Board.tok[i].x, y: Board.tok[i].y - 70 }); Board.confetti(Board.tok[i].x, Board.tok[i].y - 80, 50); Board.emote(i, '🤩'); }
     await Board.banner(`⭐ ${p.name} got ${n > 1 ? n + ' STARS' : 'a STAR'}! ⭐`, k === 'c' ? `Remember: ${p.debt} coins due at the next bank.` : '', 2200); Board.ui.starGet = null;
     this.starBank = R.pick([0, 1, 2, 3].filter(b => b !== this.starBank)); this.nextBank = this.starBank;
@@ -415,10 +434,10 @@ Object.assign(BoardGame.prototype, {
     const p = this.P(i); if (p.items.length >= BD.BAG) return;
     if (this.bought) { if (p.human) await Board.banner('One purchase per turn!', 'You already bought something this turn.', 1100, true); return; }
     const ids = pool || R.shuffle(Object.keys(BD.ITEMS).filter(id => !BD.ITEMS[id].zoo && (!BD.ITEMS[id].rare || Math.random() < 0.04))).slice(0, 4);
-    const opts = ids.map(id => { const it = BD.ITEMS[id], pr = this.price(id); return { label: `${it.icon} ${it.name} — ${pr}🪙`, value: id, desc: it.desc, off: p.coins < pr }; }).concat([{ label: 'Leave the shop', value: null }]);
+    const opts = ids.map(id => { const it = BD.ITEMS[id], pr = this.price(id); return { label: `${it.icon} ${it.name} — ${pr}🪙`, value: id, desc: it.desc, off: this.wallet(i) < pr }; }).concat([{ label: 'Leave the shop', value: null }]);
     const v = await Board.ask(i, title, opts, () => BoardAI.shopPick(this, i, ids));
-    if (!v) return; const pr = this.price(v); if (p.coins < pr) return;
-    p.coins -= pr; p.st.spent += pr; this.giveItem(i, v); this.bought = true;
+    if (!v) return; const pr = this.price(v); if (this.wallet(i) < pr) return;
+    this.pay(i, pr); p.st.spent += pr; this.giveItem(i, v); this.bought = true;
   },
   async nightMarket(i) {
     if (this.tod !== 'night') return;

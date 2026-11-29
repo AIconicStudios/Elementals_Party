@@ -28,8 +28,9 @@ MG.def({
       W.brace = (W.brace || 0) - dt; W.bcd = (W.bcd || 0) - dt;
       if (m.pressed(i, 'b') && !walking && Math.abs(W.bal) < 0.3 && W.bcd <= 0) { W.brace = 1.6; W.bcd = 3; Sfx.tone(500, 0.1, 'triangle', 0.04); }
       const braced = W.brace > 0 && !walking;
-      const gust = F.gust > 0 && F.gRope === W.rope && !braced ? F.dir * 6.2 : 0;
-      W.bv += (R.range(-1, 1) * (walking ? 3.2 : braced ? 0.3 : 1.4) + W.bal * (braced ? 0.6 : 2.4) + gust) * dt; W.bv += ((m.held(i, 'rb') || m.held(i, 'rt') ? 1 : 0) - (m.held(i, 'lb') || m.held(i, 'lt') ? 1 : 0)) * 6 * dt; // LB moves the bar left, RB right W.bal += W.bv * dt; W.bv *= Math.exp(-1.6 * dt);
+      const gust = F.gust > 0 && F.gRope === W.rope && !braced ? F.dir * 10 : 0;
+      W.bv += (R.range(-1, 1) * (walking ? 3.2 : braced ? 0.3 : 1.4) + W.bal * (braced ? 0.6 : 2.4) + gust) * dt; W.bv += ((m.held(i, 'rb') || m.held(i, 'rt') ? 1 : 0) - (m.held(i, 'lb') || m.held(i, 'lt') ? 1 : 0)) * 6 * dt; // LB moves the bar left, RB right
+      W.bal += W.bv * dt; W.bv *= Math.exp(-1.6 * dt);
       if (walking) W.x += (1 - Math.min(0.7, Math.abs(W.bal))) * 6.2 * dt;
       if (Math.abs(W.bal) > 1) { W.fall = 1.4; W.falls++; Sfx.bad(); MGH.burst(140 + W.x * 10, this.ROPE[W.rope] + 20, ['#fff', m.players[i].color], 12, { speed: 200, grav: 600 }); }
       if (W.x >= 100) { W.done = true; S.crossed++; Sfx.coin(); MGH.burst(1150, this.ROPE[W.rope], ['#ffe680', '#fff'], 20, { speed: 240 }); }
@@ -75,7 +76,7 @@ MG.def({
         g.fillStyle = '#c8a060'; g.fillRect(-70, -50, 140, 4);
         g.restore();
         if (W.brace > 0) { MGH.glow(g, x, y + sag - 42, 46, 'rgba(120,200,255,0.5)'); g.strokeStyle = 'rgba(160,220,255,0.9)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y + sag - 42, 40, 0, 7); g.stroke(); MGH.text(g, 'BRACED', x, y + sag - 92, 13, '#bfe6ff', 'center', 'bold'); }
-        if (!W.done) { g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, x - 40, y - 108, 80, 10, 5); g.fill(); g.fillStyle = 'rgba(120,230,120,0.5)'; g.fillRect(x - 14, y - 108, 28, 10); g.fillStyle = Math.abs(W.bal) > 0.7 ? '#ff6b6b' : '#fff'; g.fillRect(x - 3 + clamp(W.bal, -1, 1) * 38, y - 112, 6, 18); }
+        if (!W.done) { const bx = x - 80, by = y - 116, cl = clamp(W.bal, -1, 1); g.fillStyle = 'rgba(0,0,0,0.6)'; MGH.rr(g, bx - 4, by - 4, 168, 22, 11); g.fill(); g.fillStyle = 'rgba(255,90,90,0.55)'; g.fillRect(bx, by, 160, 14); g.fillStyle = 'rgba(110,230,110,0.9)'; g.fillRect(bx + 50, by, 60, 14); g.fillStyle = Math.abs(W.bal) > 0.7 ? '#ff3a3a' : '#fff'; g.fillRect(bx + 80 + cl * 78 - 3, by - 4, 6, 22); MGH.text(g, 'LB', bx - 16, by + 12, 12, '#fff', 'center', 'bold'); MGH.text(g, 'RB', bx + 176, by + 12, 12, '#fff', 'center', 'bold'); }
       }
     });
     // the fan on its lift at the right

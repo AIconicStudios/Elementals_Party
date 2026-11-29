@@ -3,19 +3,21 @@
 // corner Hold medallions, sticker-style landmarks, round colour chip tokens). Pick it in board setup;
 // the game rules, menus and effects are exactly the same as the classic look.
 (() => {
-  const NAVY = '#1e2a6e', RED = '#e8304a';
-  const ICON = { chest: '🧰', geyser: '⛲', mush: '🍄', lucky: '🍀', item: '🎁', swirl: '🌀', bounty: '📜', zoo: '🦖', pier: '🎣', market: '🛒', raffle: '🎟️', fountain: '⛲', bandit: '🦝', vane: '🌬️', bridge: '🌉', lantern: '🏮', comb: '🍯', balloon: '🎈', fog: '🌫️', snare: '🪤', midas: '👑', weather: '🌦️' };
+  let NAVY = '#1e2a6e', RED = '#e8304a';
+  const DEF = { key: 'crossing', title: 'THE CROSSING', ring: '#1e2a6e', inner: '#e8304a', bg: ['#fffbe0', '#ffe46a', '#ffb52a'], ray: ['rgba(255,255,255,0.18)', 'rgba(255,200,60,0.12)'], bub: ['#ffb8d8', '#a8d8ff', '#b8f0a8', '#ffe0a0', '#d8c0ff'], star: '#ffb8d0', logo: ['#fff27a', '#ffb52a', '#ff6a2a'] };
+  Board.printDefault = DEF;
+  const ICON = { ankarS: '👁️', ticket: '🎟️', prize: '🎡', spring: '♨️', lava: '🌋', dig: '🪣', gear: '⚙️', chest: '🧰', geyser: '⛲', mush: '🍄', lucky: '🍀', item: '🎁', swirl: '🌀', bounty: '📜', zoo: '🦖', pier: '🎣', market: '🛒', raffle: '🎟️', fountain: '⛲', bandit: '🦝', vane: '🌬️', bridge: '🌉', lantern: '🏮', comb: '🍯', balloon: '🎈', fog: '🌫️', snare: '🪤', midas: '👑', weather: '🌦️' };
   const PROP = { zoo: ['🦖', 'Zoo'], pier: ['🎣', 'Pier'], lantern: ['🏮', 'Lanterns'], bandit: ['🦝', 'Bandits'], market: ['🛒', 'Market'], fountain: ['⛲', 'Fountain'], vane: ['🌬️', 'Weather Vane'], raffle: ['🎟️', 'Raffle'], bounty: ['📜', 'Bounty'], balloon: ['🎈', 'Balloons'], comb: ['🍯', 'Honeycomb'], geyser: ['⛲', ''], mush: ['🍄', ''] };
-  let bgCache = null;
+  const bgCache = {};
   const star = (g, x, y, r, col) => { g.fillStyle = col; g.beginPath(); for (let a = 0; a < 10; a++) { const rr = a % 2 ? r * 0.45 : r, an = -Math.PI / 2 + a * Math.PI / 5; g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } g.closePath(); g.fill(); };
   const emo = (g, e, x, y, size) => { g.font = `${Math.round(size)}px "Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(e, x, y); g.textBaseline = 'alphabetic'; };
-  function background() { // screen-space sunburst, zigzag rings and a bubble border (baked once)
-    if (bgCache) return bgCache; const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'), cx = 640, cy = 360;
-    const gr = g.createRadialGradient(cx, cy, 30, cx, cy, 760); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.35, '#ffe46a'); gr.addColorStop(1, '#ffb52a'); g.fillStyle = gr; g.fillRect(0, 0, 1280, 720);
-    g.save(); g.translate(cx, cy); for (let k = 0; k < 36; k++) { g.rotate(Math.PI / 18); g.fillStyle = k % 2 ? 'rgba(255,255,255,0.18)' : 'rgba(255,200,60,0.12)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(900, -50); g.lineTo(900, 50); g.fill(); } g.restore();
+  function background(TH) { // screen-space sunburst, zigzag rings and a bubble border (baked once per theme)
+    if (bgCache[TH.key]) return bgCache[TH.key]; const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'), cx = 640, cy = 360;
+    const gr = g.createRadialGradient(cx, cy, 30, cx, cy, 760); gr.addColorStop(0, TH.bg[0]); gr.addColorStop(0.35, TH.bg[1]); gr.addColorStop(1, TH.bg[2]); g.fillStyle = gr; g.fillRect(0, 0, 1280, 720);
+    g.save(); g.translate(cx, cy); for (let k = 0; k < 36; k++) { g.rotate(Math.PI / 18); g.fillStyle = TH.ray[k % 2]; g.beginPath(); g.moveTo(0, 0); g.lineTo(900, -50); g.lineTo(900, 50); g.fill(); } g.restore();
     g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2.5; for (let R = 80; R < 760; R += 60) { g.beginPath(); for (let a = 0; a <= 72; a++) { const an = a / 72 * Math.PI * 2, rr = R + (a % 2 ? 10 : -10); g.lineTo(cx + Math.cos(an) * rr * 1.3, cy + Math.sin(an) * rr * 0.85); } g.stroke(); }
-    const bub = ['#ffb8d8', '#a8d8ff', '#b8f0a8', '#ffe0a0', '#d8c0ff']; for (let k = 0; k < 40; k++) { const side = k % 4, f = (k * 0.37) % 1, x = side === 0 ? f * 1280 : side === 1 ? 1268 : side === 2 ? f * 1280 : 12, y = side === 0 ? 8 : side === 2 ? 712 : f * 720; g.fillStyle = bub[k % 5]; g.beginPath(); g.arc(x, y, 40 + (k % 3) * 12, 0, 7); g.fill(); }
-    return (bgCache = c);
+    const bub = TH.bub; for (let k = 0; k < 40; k++) { const side = k % 4, f = (k * 0.37) % 1, x = side === 0 ? f * 1280 : side === 1 ? 1268 : side === 2 ? f * 1280 : 12, y = side === 0 ? 8 : side === 2 ? 712 : f * 720; g.fillStyle = bub[k % 5]; g.beginPath(); g.arc(x, y, 40 + (k % 3) * 12, 0, 7); g.fill(); }
+    return (bgCache[TH.key] = c);
   }
   const band = (g, a, b, w, c1, c2) => { g.lineCap = 'round'; g.strokeStyle = c1; g.lineWidth = w; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.strokeStyle = c2; g.lineWidth = w * 0.4; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); };
   function sticker(g, x, y, e, label, ring = NAVY, size = 52) {
@@ -65,26 +67,31 @@
     BoardArt.stepLight(G.tod, dt || 1 / 60);
     for (const k of ['guardHit', 'altStomp', 'zoo', 'balloonFly', 'cast', 'splash', 'bountyGet', 'bridgeSnap']) if (U[k]) U[k].t = (U[k].t || 0) + (dt || 1 / 60);
     if (G.zoo && G.zoo.anim > 0) G.zoo.anim = Math.max(0, G.zoo.anim - (dt || 1 / 60));
-    g.drawImage(background(), 0, 0);
+    const TH = (this.printTheme && this.printTheme(G)) || DEF; NAVY = TH.ring; RED = TH.inner;
+    g.drawImage(background(TH), 0, 0);
     g.save(); g.translate(640, 360); g.scale(this.camZ, this.camZ); g.translate(-this.cam.x, -this.cam.y);
     // centre: pink stars and the title
-    const cx = 1400, cy = 825; [[-230, -150, 80], [210, -130, 70], [-260, 170, 60], [240, 180, 74], [0, -230, 44]].forEach(([dx, dy, r]) => star(g, cx + dx, cy + dy, r, '#ffb8d0'));
+    const cx = 1400, cy = 825; if (!TH.centre) [[-230, -150, 80], [210, -130, 70], [-260, 170, 60], [240, 180, 74], [0, -230, 44]].forEach(([dx, dy, r]) => star(g, cx + dx, cy + dy, r, TH.star));
     for (let k = 0; k < 30; k++) star(g, cx - 600 + (k * 211) % 1200, cy - 300 + (k * 97) % 600, 9 + (k % 3) * 4, 'rgba(255,170,200,0.7)');
     const logo = (txt, y, size, fill) => { g.font = `900 ${size}px "Arial Black", Impact, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = NAVY; g.lineWidth = size * 0.28; g.strokeText(txt, cx, y); g.strokeStyle = '#fff'; g.lineWidth = size * 0.14; g.strokeText(txt, cx, y); const lg = g.createLinearGradient(0, y - size, 0, y); fill.forEach((c, k) => lg.addColorStop(k / (fill.length - 1), c)); g.fillStyle = lg; g.fillText(txt, cx, y); };
-    logo('THE CROSSING', cy + 20, 96, ['#fff27a', '#ffb52a', '#ff6a2a']);
+    if (TH.centre) TH.centre(g, G, t, cx, cy);
+    if (!TH.centre) logo(TH.title, cy + 20, 96, TH.logo);
     // roads: navy around the loop, red on the inner paths, navy out to the Holds
     BD.HOLDS.forEach((h, k) => band(g, BD.spaces[k * 10], h, 48, NAVY, '#5a6ab8'));
     BD.spaces.forEach(s => s.nx.forEach(n => { const b = BD.spaces[n], inner = s.branch !== undefined || b.branch !== undefined; band(g, s, b, inner ? 42 : 48, inner ? RED : NAVY, inner ? '#ff8a9a' : '#5a6ab8'); }));
     // landmark stickers beside their spaces
     { const seen = new Set(); BoardArt.props().forEach(P => { const d = PROP[P.kind]; if (!d || !d[1] || seen.has(P.kind) || (P.s && P.s.branch !== undefined)) return; seen.add(P.kind); sticker(g, P.x, P.y - 20, d[0], d[1], NAVY, 50); }); }
     if (G.guard) [0, 1, 2, 3].forEach(f => { const k = G.guard[f], d = GUARD[k]; if (!d) return; const sp = guardSpot(f), hit = U.guardHit && U.guardHit.f === f ? Math.sin(t * 30) * 4 : 0; sticker(g, sp.x + hit, sp.y, d[0], d[1], '#7a3aa8', 56); });
+    if (TH.under) TH.under(g, G, t);
     // spaces, Holds, the star
     BD.spaces.forEach(s => space(g, s, G));
+    if (TH.over) TH.over(g, G, t);
     BD.HOLDS.forEach((h, k) => hold(g, h, k, G, t));
+    if (TH.top) TH.top(g, G, t);
     const sb = BD.spaces[G.starBank * 10 + 5], hop = U.starHop ? Math.min(1, U.starHop.t / 1.4) : 1;
     g.save(); g.translate(sb.x, sb.y - 90 - (1 - hop) * 300 + Math.sin(t * 3) * 6); MGH.glow(g, 0, 0, 90, 'rgba(255,255,200,0.9)'); star(g, 0, 0, 46, '#ffd02a'); g.strokeStyle = NAVY; g.lineWidth = 5; g.beginPath(); for (let a = 0; a < 10; a++) { const rr = a % 2 ? 21 : 46, an = -Math.PI / 2 + a * Math.PI / 5; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); g.stroke(); g.restore();
     // the Ankar: a sticker that turns red as it gets angry
-    if (G.ankar) { const A = G.ankar, S = BD.spaces[A.pos]; if (A.vx === undefined) { A.vx = S.x; A.vy = S.y; } A.vx += (S.x - A.vx) * 0.18; A.vy += (S.y - A.vy) * 0.18; const red = A.anger >= 1; sticker(g, A.vx + 60, A.vy - 70, '👁️', red ? 'ANGRY!' : '', red ? '#ff2a3a' : '#5a3a8a', 50); g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, A.vx + 22, A.vy - 140, 76, 10, 5); g.fill(); g.fillStyle = red ? '#ff3a3a' : '#ff9a3a'; MGH.rr(g, A.vx + 22, A.vy - 140, 76 * Math.min(1, A.anger), 10, 5); g.fill(); }
+    if (G.ankar && G.ankar.out) { const A = G.ankar, S = BD.spaces[A.pos]; if (A.vx === undefined) { A.vx = S.x; A.vy = S.y; } A.vx += (S.x - A.vx) * 0.18; A.vy += (S.y - A.vy) * 0.18; const red = A.anger >= 1; sticker(g, A.vx + 60, A.vy - 70, '👁️', red ? 'ANGRY!' : '', red ? '#ff2a3a' : '#5a3a8a', 50); g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, A.vx + 22, A.vy - 140, 76, 10, 5); g.fill(); g.fillStyle = red ? '#ff3a3a' : '#ff9a3a'; MGH.rr(g, A.vx + 22, A.vy - 140, 76 * Math.min(1, A.anger), 10, 5); g.fill(); }
     // the fork choice: big arrows on the board
     if (U.fork) { const F = BD.spaces[U.fork.pos]; F.nx.forEach((n, k) => { const s2 = BD.spaces[n], a = Math.atan2(s2.y - F.y, s2.x - F.x), on = U.fork.sel === k, o = U.fork.opts && U.fork.opts[k], b = on ? (Math.sin(t * 8) + 1) * 8 : 0, ax = F.x + Math.cos(a) * (90 + b), ay = F.y + Math.sin(a) * (90 + b);
       g.save(); g.translate(ax, ay); g.rotate(a); g.globalAlpha = o && o.off ? 0.4 : on ? 1 : 0.65; g.fillStyle = on ? '#fff27a' : '#ffffff'; g.strokeStyle = NAVY; g.lineWidth = 6; g.beginPath(); g.moveTo(-26, -20); g.lineTo(10, -20); g.lineTo(10, -38); g.lineTo(48, 0); g.lineTo(10, 38); g.lineTo(10, 20); g.lineTo(-26, 20); g.closePath(); g.fill(); g.stroke(); g.restore(); }); }

@@ -59,7 +59,7 @@
     if (this.emo) for (const k in this.emo) { this.emo[k].t += dt; if (this.emo[k].t > 1.8) delete this.emo[k]; }
     if (this.ui.bandit) this.ui.bandit.t = (this.ui.bandit.t || 0) + dt;
     // emotes: any human may press Y (or the Y-button) while it is not a menu moment
-    this.game.players.forEach(p => { if (!p.human) return; const E = this.devOf(p.i); if (E.y) Board.emote(p.i, EMO[((this.emo && this.emo[p.i] ? EMO.indexOf(this.emo[p.i].e) : -1) + 1) % EMO.length]); });
+    this.game.players.forEach(p => { if (!p.human) return; const E = this.devOf(p.i); if (E.rb) Board.emote(p.i, EMO[((this.emo && this.emo[p.i] ? EMO.indexOf(this.emo[p.i].e) : -1) + 1) % EMO.length]); });
     // the timing ring
     const Q = this.ui.qte; if (Q) { Q.t += dt; const q = Q.t / Q.d;
       if (!Q.done) { const press = Q.human ? this.devOf(Q.i).a : q >= Q.botHit;

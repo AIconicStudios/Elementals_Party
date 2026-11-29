@@ -583,7 +583,12 @@ const Board = {
     if (U.dog) U.dog.t += dt; if (U.starGet) U.starGet.t += dt; if (U.starHop) U.starHop.t += dt; if (U.trapT) U.trapT = Math.max(0, U.trapT - dt);
     if (U.final) U.final.t += dt;
     // banner
-    if (U.banner) { const B = U.banner; B.t += dt; const skip = G.players.some(p => p.human && (this.devOf(p.i).a)) && B.t > 0.35; if (B.t * 1000 >= B.ms || skip) { U.banner = null; B.res(); } }
+    if (U.banner) { const B = U.banner; B.t += dt;
+      // messages wait for a human to read them: the player it's about (or the current player) presses A; everyone may when it's for all
+      const humans = G.players.filter(p => p.human).map(p => p.i), cur = this.current >= 0 && G.P(this.current) && G.P(this.current).human ? this.current : -1;
+      const who = !B.wait ? humans : B.who != null && G.P(B.who) && G.P(B.who).human ? [B.who] : B.all || cur < 0 ? humans : [cur];
+      const skip = who.some(i => this.devOf(i).a) && B.t > 0.35; B.whoList = who;
+      if ((!B.wait && B.t * 1000 >= B.ms) || skip) { U.banner = null; B.res(); } }
     // prompt
     if (U.prompt && !U.banner) {
       const P = U.prompt, n = P.options.length;
@@ -968,12 +973,13 @@ Object.assign(Shell, {
       { label: `Bonus stars: ◀ ${O.bonus ? 'ON' : 'OFF'} ▶`, sub: O.bonus ? `A secret 1–${O.rounds <= 12 ? 2 : 3} extra stars at the end` : 'No bonus stars', lr: () => { O.bonus = !O.bonus; }, col: '#ffcc33' },
       { label: `Show board info: ◀ ${O.info ? 'ON' : 'OFF'} ▶`, sub: O.info ? 'Shows where the star goes next, the Alternator\'s next move and the zoo\'s hunger' : 'Hidden — keep everyone guessing', lr: () => { O.info = !O.info; }, col: '#c8a0ff' },
       { label: `Board look: ◀ ${O.style === 'print' ? 'Party Print' : 'Classic'} ▶`, sub: O.style === 'print' ? 'Bright, flat board-game style with colour chip tokens' : 'The detailed 3D-style countryside', lr: () => { O.style = O.style === 'print' ? 'classic' : 'print'; }, col: '#ff9ad0' },
+      ...(O.style === 'print' ? [{ label: `Board: ◀ ${O.map && BD.MAPS && BD.MAPS[O.map] ? BD.MAPS[O.map].icon + ' ' + BD.MAPS[O.map].name : '🎲 The Crossing'} ▶`, sub: O.map && BD.MAPS[O.map] ? BD.MAPS[O.map].blurb : 'The original board: guardians, banks, Holds and raids', lr: d => { const L = [null, 'carnival', 'volcano', 'pirate', 'clock']; O.map = L[(L.indexOf(O.map || null) + d + L.length) % L.length]; }, col: '#ffcc33' }] : []),
       { label: '▶ Start the party!', sub: `${O.rounds} rounds · Final Frenzy in the last 5`, fn: () => Board.start(this.players(), Object.assign({}, O)), col: '#7cf06a' },
     ];
     if (this.any('left') && items[this.sel] && items[this.sel].lr) { items[this.sel].lr(-1); Sfx.click(); }
     if (this.any('right') && items[this.sel] && items[this.sel].lr) { items[this.sel].lr(1); Sfx.click(); }
     items.forEach(it => { if (!it.fn) it.fn = () => it.lr(1); });
-    this.menuList(g, items, 90, 240, 470, 70, 84);
+    this.menuList(g, items, 90, 228, 470, 62, items.length > 5 ? 72 : 84);
     this.panel(g, 620, 236, 600, 400);
     const lines = ['⭐ Buy stars at the bank where the star is — it moves after every sale.', '🏰 Stash coins and stars in your Hold (your Gate space) to keep them safe…', '🏴‍☠️ …but rivals can RAID it! Day: mostly nothing. Night: rich pickings. Golden hour: best for stars.', '🐕 Guard dogs, traps and padlocks protect Holds.', '🔥 The last 5 rounds: double spaces and DUELS when you land on a rival.', '🏡 A Hold can\'t be raided while its owner is within 5 spaces of home.'];
     lines.forEach((l, k) => this.wrap(g, l, 650, 276 + k * 60, 540, 22, 16, '#fff'));
