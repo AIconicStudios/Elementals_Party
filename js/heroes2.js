@@ -43,11 +43,16 @@
   const blob = (g, x, y, rr, fill, ink, lw) => { g.beginPath(); g.arc(x, y, rr, 0, 7); g.fillStyle = fill; g.fill(); if (ink) { g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); } };
 
   const HAIR = {
-    15(g, r) { // Gravo: violet hair with a long side-swept fringe
-      cap(g, r, lin(g, -r * 1.1, r * 0.4, ['#c8a8ff', '#8a5aef', '#4a2a9a']), '#2a1060', { vol: 0.1, locks: 0, strand: 'rgba(40,10,90,0.3)' });
-      g.beginPath(); g.moveTo(r * 0.3, -r * 0.98); g.bezierCurveTo(-r * 0.3, -r * 1.12, -r * 0.95, -r * 0.92, -r * 1.06, -r * 0.42); g.quadraticCurveTo(-r * 0.78, -r * 0.6, -r * 0.5, -r * 0.6); g.quadraticCurveTo(-r * 0.1, -r * 0.72, r * 0.3, -r * 0.98); g.closePath();
-      g.fillStyle = lin(g, -r * 1.1, -r * 0.4, ['#e0ccff', '#9a6aff']); g.strokeStyle = '#2a1060'; g.lineWidth = LW(r); g.fill(); g.stroke();
-      g.strokeStyle = 'rgba(60,20,120,0.35)'; g.lineWidth = Math.max(0.6, r * 0.02); for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(r * (0.2 - k * 0.08), -r * (0.95 - k * 0.04)); g.quadraticCurveTo(-r * (0.5 + k * 0.05), -r * (0.95 - k * 0.08), -r * (0.95 - k * 0.1), -r * (0.5 + k * 0.03)); g.stroke(); }
+    15(g, r) { // Gravo: a backwards skater cap over short violet hair
+      cap(g, r, lin(g, -r, r * 0.4, ['#a87aff', '#5a2ab8']), '#2a1060', { vol: 0.02, locks: 4, back: 0.05 });
+      // the cap crown hugs the head, the brim sticks out the BACK
+      g.beginPath(); g.moveTo(-r * 0.86, -r * 0.5); g.bezierCurveTo(-r * 0.92, -r * 0.98, -r * 0.4, -r * 1.12, r * 0.12, -r * 1.1); g.bezierCurveTo(r * 0.7, -r * 1.06, r * 0.98, -r * 0.7, r * 0.98, -r * 0.42); g.quadraticCurveTo(r * 0.1, -r * 0.62, -r * 0.86, -r * 0.5); g.closePath();
+      g.fillStyle = lin(g, -r * 1.1, -r * 0.4, ['#3a3a48', '#1a1a24']); g.strokeStyle = '#000'; g.lineWidth = LW(r); g.fill(); g.stroke();
+      g.fillStyle = '#1a1a24'; g.beginPath(); g.moveTo(r * 0.7, -r * 0.62); g.quadraticCurveTo(r * 1.35, -r * 0.6, r * 1.45, -r * 0.4); g.quadraticCurveTo(r * 1.2, -r * 0.34, r * 0.92, -r * 0.4); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#9a6aff'; g.lineWidth = Math.max(1, r * 0.06); g.beginPath(); g.moveTo(-r * 0.84, -r * 0.54); g.quadraticCurveTo(r * 0.1, -r * 0.66, r * 0.96, -r * 0.46); g.stroke(); // band
+      g.fillStyle = '#9a6aff'; g.beginPath(); g.arc(r * 0.6, -r * 0.6, r * 0.07, 0, 7); g.fill(); // snapback
+      g.fillStyle = '#ffd34d'; g.font = `bold ${Math.round(r * 0.28)}px Arial`; g.textAlign = 'center'; g.fillText('G', -r * 0.2, -r * 0.72);
+      g.fillStyle = 'rgba(255,255,255,0.2)'; g.beginPath(); g.ellipse(-r * 0.25, -r * 0.92, r * 0.25, r * 0.06, -0.2, 0, 7); g.fill();
     },
     16(g, r) { // Echo: a big round puff of lavender curls with a pink headband
       cap(g, r, '#a870e0', '#6a3a9a', { vol: 0.22, back: 0.05, locks: 0 });
@@ -60,24 +65,29 @@
       spikes(g, r, lin(g, -r * 1.6, -r * 0.5, ['#e8ff8a', '#9aff3a', '#4a9a10']), '#1a4a0a', -2.7, -0.15, 7, 0.55, 0.88);
       shine(g, r, -0.2, -1.05, 0.25);
     },
-    18(g, r, t) { // Mags: long straight hair dyed red at the roots fading to electric blue, with a side-swept bang
-      const sw = Math.sin(t * 1.6) * r * 0.03;
-      g.beginPath(); g.moveTo(-r * 0.9, -r * 0.46); g.bezierCurveTo(-r * 1.05, -r * 1.0, -r * 0.4, -r * 1.16, r * 0.15, -r * 1.1); g.bezierCurveTo(r * 0.85, -r * 1.0, r * 1.16, -r * 0.4, r * 1.13, r * 0.35); g.bezierCurveTo(r * 1.13 + sw, r * 0.8, r * 1.0 + sw, r * 1.1, r * 0.84 + sw, r * 1.32); g.lineTo(r * 0.6 + sw, r * 1.15); g.bezierCurveTo(r * 0.7, r * 0.7, r * 0.68, r * 0.2, r * 0.55, -r * 0.05); g.bezierCurveTo(r * 0.35, -r * 0.4, -r * 0.1, -r * 0.55, -r * 0.45, -r * 0.54); g.quadraticCurveTo(-r * 0.72, -r * 0.52, -r * 0.9, -r * 0.46); g.closePath();
-      g.fillStyle = lin(g, -r * 1.1, r * 1.3, ['#ff7a8a', '#e8324e', '#8a3ab8', '#3a6aff']); g.strokeStyle = '#2a0a3a'; g.lineWidth = LW(r); g.fill(); g.stroke();
-      strands(g, r, 'rgba(60,10,60,0.3)', 4); fringe(g, r, '#e8324e', '#2a0a3a', '#ff8a9a');
+    18(g, r) { // Mags: a big round afro, dyed red fading into electric blue
+      const gr = g.createLinearGradient(-r * 1.2, 0, r * 1.4, 0); gr.addColorStop(0, '#ff5a6a'); gr.addColorStop(0.5, '#c8326a'); gr.addColorStop(1, '#3a6aff');
+      cap(g, r, gr, '#2a0a3a', { vol: 0.25, back: 0.2, locks: 0 });
+      const cx = r * 0.12, cy = -r * 0.62, R = r * 0.98;
+      for (let k = 0; k < 18; k++) { const a = -Math.PI * 1.05 + k * (Math.PI * 1.35) / 17; blob(g, cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.85, r * 0.26, gr, '#2a0a3a', LW(r) * 0.7); }
+      blob(g, cx, cy, R * 0.98, gr);
+      for (let k = 0; k < 22; k++) { g.fillStyle = 'rgba(40,0,40,0.22)'; g.beginPath(); g.arc(cx + Math.cos(k * 2.4) * R * 0.75, cy + Math.sin(k * 1.7) * R * 0.6, r * 0.05, 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(255,255,255,0.28)'; g.beginPath(); g.ellipse(cx - R * 0.35, cy - R * 0.5, R * 0.35, R * 0.12, -0.4, 0, 7); g.fill();
+      for (let k = 0; k < 4; k++) blob(g, -r * (0.84 - k * 0.16), -r * (0.52 + (k % 2) * 0.05), r * 0.13, '#ff5a6a', '#2a0a3a', LW(r) * 0.6);
     },
-    19(g, r, t) { // Boo: long wavy white hair fading to icy blue tips
-      const sw = Math.sin(t * 1.6) * r * 0.05;
-      g.beginPath(); g.moveTo(-r * 0.88, -r * 0.47); g.bezierCurveTo(-r * 1.0, -r * 0.95, -r * 0.45, -r * 1.14, r * 0.05, -r * 1.12); g.bezierCurveTo(r * 0.8, -r * 1.05, r * 1.15, -r * 0.5, r * 1.12, r * 0.15);
-      for (let k = 0; k < 4; k++) g.quadraticCurveTo(r * (1.25 - (k % 2) * 0.2) + sw, r * (0.35 + k * 0.28), r * (1.05 - k * 0.05) + sw, r * (0.5 + k * 0.28));
-      g.lineTo(r * 0.65 + sw, r * 1.35); g.bezierCurveTo(r * 0.72, r * 0.8, r * 0.7, r * 0.3, r * 0.58, r * 0.02); g.bezierCurveTo(r * 0.4, -r * 0.35, r * 0.0, -r * 0.52, -r * 0.42, -r * 0.52); g.quadraticCurveTo(-r * 0.7, -r * 0.52, -r * 0.88, -r * 0.47); g.closePath();
-      g.fillStyle = lin(g, -r * 1.1, r * 1.4, ['#ffffff', '#f0f8ff', '#9ad8ff']); g.strokeStyle = '#6a8ab0'; g.lineWidth = LW(r); g.fill(); g.stroke(); strands(g, r, 'rgba(120,170,220,0.45)', 4); fringe(g, r, '#e8f4ff', '#6a8ab0', '#ffffff');
+    19(g, r, t) { // Boo: white dreadlocks tied back, ghost-blue tips
+      cap(g, r, lin(g, -r, r * 0.3, ['#ffffff', '#d8e8f8']), '#5a7aa0', { vol: 0.06, locks: 0, back: 0.05, strand: 'rgba(90,120,160,0.25)' });
+      const sw = Math.sin(t * 2) * 0.06;
+      for (let k = 0; k < 7; k++) { const a = -1.75 + k * 0.3, sx = Math.cos(a) * r * 0.92, sy = Math.sin(a) * r * 0.92, len = r * (0.85 + (k % 3) * 0.14), ang = 1.15 + k * 0.06 + sw;
+        g.save(); g.translate(sx, sy); g.rotate(ang); const lg = g.createLinearGradient(0, 0, len, 0); lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.75, '#e0ecf8'); lg.addColorStop(1, '#7ab8ff'); g.fillStyle = lg; g.strokeStyle = '#5a7aa0'; g.lineWidth = LW(r) * 0.7; MGH.rr(g, 0, -r * 0.075, len, r * 0.15, r * 0.075); g.fill(); g.stroke();
+        g.strokeStyle = 'rgba(90,120,160,0.45)'; for (let q = 1; q < 5; q++) { g.beginPath(); g.moveTo(len * q / 5, -r * 0.07); g.lineTo(len * q / 5 - r * 0.04, r * 0.07); g.stroke(); } g.restore(); }
+      g.fillStyle = '#5a7aa0'; g.beginPath(); g.ellipse(r * 0.82, -r * 0.42, r * 0.1, r * 0.13, 0.3, 0, 7); g.fill(); // hair tie
+      g.fillStyle = '#ffffff'; g.strokeStyle = '#5a7aa0'; g.lineWidth = LW(r); g.beginPath(); g.moveTo(-r * 0.9, -r * 0.48); for (let k = 0; k < 4; k++) g.lineTo(-r * (0.8 - k * 0.2), -r * (k % 2 ? 0.52 : 0.4)); g.lineTo(-r * 0.05, -r * 0.6); g.lineTo(-r * 0.4, -r * 0.8); g.closePath(); g.fill();
     },
-    20(g, r) { // Tick: a teal quiff swept up from the forehead, with a gold streak
-      cap(g, r, lin(g, -r * 1.1, r * 0.4, ['#7af0e0', '#2ab8a8', '#0a6a6a']), '#0a3a3a', { vol: 0.08, locks: 0 });
-      g.beginPath(); g.moveTo(-r * 0.94, -r * 0.5); g.bezierCurveTo(-r * 1.22, -r * 0.85, -r * 0.85, -r * 1.36, -r * 0.2, -r * 1.24); g.quadraticCurveTo(r * 0.25, -r * 1.16, r * 0.45, -r * 0.95); g.quadraticCurveTo(-r * 0.25, -r * 1.0, -r * 0.6, -r * 0.62); g.closePath();
-      g.fillStyle = lin(g, -r * 1.35, -r * 0.5, ['#c8fff4', '#3ad8c8']); g.strokeStyle = '#0a3a3a'; g.lineWidth = LW(r); g.fill(); g.stroke();
-      g.strokeStyle = '#ffd34d'; g.lineWidth = Math.max(1, r * 0.055); g.beginPath(); g.moveTo(-r * 0.8, -r * 0.6); g.bezierCurveTo(-r * 0.98, -r * 0.95, -r * 0.62, -r * 1.22, -r * 0.1, -r * 1.14); g.stroke();
+    20(g, r) { // Tick: a sharp slicked-back agent cut with a clean side parting
+      cap(g, r, lin(g, -r * 1.1, r * 0.3, ['#3a4a4a', '#1a2424']), '#0a1414', { vol: 0.05, locks: 0, back: -0.05, strand: 'rgba(255,255,255,0.12)' });
+      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = Math.max(0.8, r * 0.03); g.beginPath(); g.moveTo(-r * 0.3, -r * 0.98); g.quadraticCurveTo(r * 0.3, -r * 0.92, r * 0.9, -r * 0.4); g.stroke();
+      g.strokeStyle = '#0a1414'; g.lineWidth = Math.max(1, r * 0.04); g.beginPath(); g.moveTo(-r * 0.55, -r * 0.6); g.quadraticCurveTo(-r * 0.4, -r * 0.88, -r * 0.1, -r * 1.0); g.stroke(); // parting
     },
     21(g, r) { // Inky: shaggy black hair dripping into blue at the tips
       cap(g, r, lin(g, -r * 1.2, r * 0.3, ['#1a1a2a', '#14143a', '#3a4aff']), '#05051a', { vol: 0.16, back: 0.25 });
@@ -115,15 +125,18 @@
       for (let k = 0; k < 4; k++) blob(g, -r * (0.82 - k * 0.12), -r * (0.5 + (k % 2) * 0.05), r * 0.1, '#e0884a', '#5a2a10', LW(r) * 0.6);
       shine(g, r, -0.25, -1.08, 0.25);
     },
-    27(g, r) { // Origa: a soft white bob with a red folded-paper crane clip
-      cap(g, r, lin(g, -r * 1.1, r * 0.5, ['#ffffff', '#f0ebe0', '#d8d0c0']), '#9a8a78', { vol: 0.12, back: 0.2, locks: 5, strand: 'rgba(120,100,80,0.2)' });
-      g.save(); g.translate(r * 0.45, -r * 0.82); g.rotate(-0.3); g.fillStyle = '#e8324a'; g.strokeStyle = '#8a0a1a'; g.lineWidth = Math.max(0.7, r * 0.02);
-      g.beginPath(); g.moveTo(-r * 0.22, 0); g.lineTo(0, -r * 0.16); g.lineTo(r * 0.22, 0); g.lineTo(0, r * 0.05); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(r * 0.12, -r * 0.03); g.lineTo(r * 0.24, -r * 0.18); g.lineTo(r * 0.18, -r * 0.02); g.closePath(); g.fill(); g.restore();
+    27(g, r) { // Origa: a shaved monk's head with a gold crane mark and a faint stubble shadow
+      g.save(); g.beginPath(); g.arc(0, 0, r, 0, 7); g.clip(); g.fillStyle = 'rgba(80,50,30,0.12)'; g.beginPath(); g.arc(0, 0, r, Math.PI * 1.08, Math.PI * 1.95); g.lineTo(r * 0.3, r * 0.1); g.lineTo(-r * 0.1, -r * 0.45); g.closePath(); g.fill(); g.restore();
+      g.fillStyle = 'rgba(255,255,255,0.4)'; g.beginPath(); g.ellipse(-r * 0.15, -r * 0.82, r * 0.3, r * 0.1, -0.2, 0, 7); g.fill(); // head shine
+      // a gold folded-crane mark on the crown with three small dots
+      g.save(); g.translate(r * 0.05, -r * 0.72); g.fillStyle = '#ffc83a'; g.strokeStyle = '#a87800'; g.lineWidth = Math.max(0.8, r * 0.025); g.beginPath(); g.moveTo(-r * 0.22, 0); g.lineTo(0, -r * 0.14); g.lineTo(r * 0.22, 0); g.lineTo(0, r * 0.06); g.closePath(); g.fill(); g.stroke(); g.restore();
+      g.fillStyle = '#ffc83a'; for (const x of [-0.25, 0.05, 0.35]) { g.beginPath(); g.arc(r * x, -r * 0.5, r * 0.035, 0, 7); g.fill(); }
     },
-    28(g, r, t) { // Neon: a short hot-pink crop with glowing shaved lines on the side
-      cap(g, r, lin(g, -r * 1.05, r * 0.3, ['#ff9aec', '#ff3ad8', '#b81a98']), '#7a0a6a', { vol: 0.05, locks: 5, back: -0.08 });
-      const gl = 0.6 + 0.4 * Math.sin(t * 5); g.save(); g.strokeStyle = `rgba(58,255,232,${0.65 + 0.35 * gl})`; g.lineWidth = Math.max(1, r * 0.045); g.lineCap = 'round';
-      for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(r * (0.3 + k * 0.14), -r * (0.62 - k * 0.04)); g.lineTo(r * (0.5 + k * 0.14), -r * (0.3 - k * 0.04)); g.stroke(); } g.restore();
+    28(g, r, t) { // Neon: a sleek dark helmet-hood with a glowing visor band and neon trim
+      const gl = 0.6 + 0.4 * Math.sin(t * 5);
+      g.beginPath(); g.moveTo(-r * 0.9, -r * 0.42); g.bezierCurveTo(-r * 1.0, -r * 1.0, -r * 0.4, -r * 1.12, r * 0.1, -r * 1.1); g.bezierCurveTo(r * 0.8, -r * 1.05, r * 1.1, -r * 0.5, r * 1.04, r * 0.1); g.quadraticCurveTo(r * 0.95, r * 0.55, r * 0.6, r * 0.62); g.lineTo(r * 0.45, r * 0.15); g.quadraticCurveTo(r * 0.2, -r * 0.25, -r * 0.9, -r * 0.42); g.closePath();
+      g.fillStyle = lin(g, -r * 1.1, r * 0.6, ['#3a2a5a', '#14081e']); g.strokeStyle = '#000'; g.lineWidth = LW(r); g.fill(); g.stroke();
+      g.save(); g.shadowColor = '#ff3ad8'; g.shadowBlur = r * 0.3 * gl; g.strokeStyle = `rgba(255,58,216,${0.75 + 0.25 * gl})`; g.lineWidth = Math.max(1, r * 0.05); g.beginPath(); g.moveTo(-r * 0.4, -r * 1.0); g.quadraticCurveTo(r * 0.5, -r * 1.0, r * 0.9, -r * 0.3); g.stroke(); g.beginPath(); g.moveTo(r * 0.5, r * 0.5); g.quadraticCurveTo(r * 0.85, r * 0.2, r * 0.95, -r * 0.1); g.stroke(); g.restore();
     },
     29(g, r, t) { // Buzz: short spiky hair in honey-yellow with black stripes, and two little antennae
       cap(g, r, lin(g, -r * 1.1, r * 0.4, ['#ffe86a', '#ffd02a', '#c89a10']), '#3a2a0a', { vol: 0.06, locks: 4 });
@@ -149,7 +162,6 @@
     25(g, r) { g.strokeStyle = 'rgba(26,90,26,0.8)'; g.lineWidth = Math.max(0.7, r * 0.025); g.beginPath(); g.moveTo(-r * 0.62, r * 0.36); g.bezierCurveTo(-r * 0.5, r * 0.2, -r * 0.4, r * 0.38, -r * 0.3, r * 0.2); g.stroke(); g.fillStyle = 'rgba(232,50,74,0.9)'; g.beginPath(); g.arc(-r * 0.3, r * 0.2, r * 0.035, 0, 7); g.fill(); },
     26(g, r) { g.strokeStyle = 'rgba(90,58,42,0.8)'; g.lineWidth = Math.max(0.7, r * 0.03); g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.moveTo(-r * 0.48 + Math.cos(a) * r * 0.05, r * 0.27 + Math.sin(a) * r * 0.05); g.lineTo(-r * 0.48 + Math.cos(a) * r * 0.08, r * 0.27 + Math.sin(a) * r * 0.08); } g.stroke(); g.beginPath(); g.arc(-r * 0.48, r * 0.27, r * 0.05, 0, 7); g.stroke(); },
     27(g, r) { g.strokeStyle = 'rgba(232,50,74,0.85)'; g.lineWidth = Math.max(0.7, r * 0.025); g.beginPath(); g.moveTo(-r * 0.6, r * 0.3); g.lineTo(-r * 0.48, r * 0.22); g.lineTo(-r * 0.36, r * 0.3); g.lineTo(-r * 0.48, r * 0.27); g.closePath(); g.moveTo(-r * 0.48, r * 0.22); g.lineTo(-r * 0.44, r * 0.14); g.stroke(); },
-    28(g, r, t) { const gl = 0.6 + 0.4 * Math.sin(t * 5); g.strokeStyle = `rgba(58,255,232,${gl})`; g.lineWidth = Math.max(0.8, r * 0.035); g.beginPath(); g.moveTo(-r * 0.45, r * 0.12); g.lineTo(-r * 0.53, r * 0.25); g.lineTo(-r * 0.45, r * 0.25); g.lineTo(-r * 0.52, r * 0.38); g.stroke(); },
     29(g, r) { g.strokeStyle = 'rgba(200,154,16,0.9)'; g.lineWidth = Math.max(0.7, r * 0.025); for (const [cx, cy] of [[-0.5, 0.25], [-0.42, 0.3], [-0.42, 0.2]]) { g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.lineTo(r * cx + Math.cos(a) * r * 0.04, r * cy + Math.sin(a) * r * 0.04); } g.closePath(); g.stroke(); } },
   };
 
@@ -159,6 +171,21 @@
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     if (r > 9 && TAT[el]) TAT[el](g, r, t);
     if (HAIR[el]) HAIR[el](g, r, t);
+    if (el === 28) { // Neon's see-through glowing visor across the eyes
+      const gl = 0.6 + 0.4 * Math.sin(t * 5); g.save(); g.beginPath(); g.moveTo(-r * 1.02, -r * 0.34); g.quadraticCurveTo(-r * 0.4, -r * 0.42, r * 0.2, -r * 0.3); g.lineTo(r * 0.18, r * 0.06); g.quadraticCurveTo(-r * 0.4, r * 0.14, -r * 1.0, r * 0.06); g.closePath();
+      const vg = g.createLinearGradient(0, -r * 0.4, 0, r * 0.1); vg.addColorStop(0, 'rgba(58,255,232,0.55)'); vg.addColorStop(1, 'rgba(255,58,216,0.4)'); g.fillStyle = vg; g.shadowColor = '#3affe8'; g.shadowBlur = r * 0.35 * gl; g.fill(); g.shadowBlur = 0; g.strokeStyle = '#14081e'; g.lineWidth = Math.max(1, r * 0.05); g.stroke();
+      g.strokeStyle = `rgba(255,255,255,${0.5 + 0.3 * gl})`; g.lineWidth = Math.max(0.8, r * 0.025); g.beginPath(); g.moveTo(-r * 0.85, -r * 0.27); g.quadraticCurveTo(-r * 0.4, -r * 0.34, r * 0.05, -r * 0.25); g.stroke(); g.restore(); }
+    g.restore();
+  };
+
+  // outfits with extra flair: Neon's suit glows, Tick wears a sharp agent suit with a tie, Origa a monk's sash
+  const out0 = Char.outfit.bind(Char);
+  Char.outfit = function (g, r, el) {
+    out0(g, r, el); if (r < 6) return; const rx = r * 0.68, ry = r * 0.6, t = Char.T();
+    g.save(); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.clip();
+    if (el === 28) { const gl = 0.6 + 0.4 * Math.sin(t * 5); g.shadowColor = '#3affe8'; g.shadowBlur = r * 0.4 * gl; g.strokeStyle = `rgba(58,255,232,${0.7 + 0.3 * gl})`; g.lineWidth = Math.max(1, r * 0.06); g.beginPath(); g.moveTo(-rx, -ry * 0.1); g.lineTo(rx, -ry * 0.1); g.moveTo(0, -ry); g.lineTo(0, ry); g.stroke(); g.strokeStyle = `rgba(255,58,216,${0.7 + 0.3 * gl})`; g.shadowColor = '#ff3ad8'; g.beginPath(); g.moveTo(-rx * 0.7, ry * 0.4); g.lineTo(rx * 0.7, ry * 0.4); g.stroke(); }
+    if (el === 20) { g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-rx * 0.62, -ry); g.lineTo(-rx * 0.3, ry * 0.2); g.lineTo(-rx * 0.05, -ry); g.closePath(); g.fill(); g.fillStyle = '#c8202a'; g.beginPath(); g.moveTo(-rx * 0.4, -ry * 0.75); g.lineTo(-rx * 0.24, -ry * 0.75); g.lineTo(-rx * 0.28, ry * 0.05); g.lineTo(-rx * 0.36, ry * 0.05); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = Math.max(0.8, r * 0.025); g.beginPath(); g.moveTo(-rx * 0.62, -ry); g.lineTo(-rx * 0.3, ry * 0.2); g.lineTo(-rx * 0.05, -ry); g.stroke(); g.fillStyle = '#d8d8e0'; g.beginPath(); g.arc(rx * 0.1, ry * 0.15, r * 0.04, 0, 7); g.arc(rx * 0.1, ry * 0.45, r * 0.04, 0, 7); g.fill(); }
+    if (el === 27) { g.strokeStyle = '#c8302a'; g.lineWidth = r * 0.22; g.beginPath(); g.moveTo(-rx, -ry * 0.6); g.lineTo(rx, ry * 0.7); g.stroke(); g.fillStyle = '#8a4a1a'; for (let k = 0; k < 7; k++) { g.beginPath(); g.arc(-rx * 0.8 + k * rx * 0.22, -ry * 0.75 + k * ry * 0.12 + Math.sin(k) * 2, r * 0.05, 0, 7); g.fill(); } }
     g.restore();
   };
 })();

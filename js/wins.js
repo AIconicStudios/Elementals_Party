@@ -75,16 +75,11 @@ Object.assign(Char, {
       g.strokeStyle = '#5a3a20'; g.lineWidth = r * 0.05; g.beginPath(); g.moveTo(p.x, p.y + r * 0.3); g.lineTo(p.x, p.y - r * 0.9); g.stroke();
       g.save(); g.translate(p.x, p.y - r * 0.9); for (let q = 0; q < 6; q++) { g.fillStyle = q % 2 ? '#ffd23a' : '#4a6a8f'; g.beginPath(); g.moveTo(0, 0); g.arc(0, r * 0.05, r * 1.1, Math.PI + q * Math.PI / 6, Math.PI + (q + 1) * Math.PI / 6); g.closePath(); g.fill(); } g.restore();
     },
-    // Flint: hoists a huge boulder, hurls it away, then flexes
+    // Flint: hoists a huge boulder overhead and holds it there, steady as a rock
     6(g, x, y, r, k, t, draw, H) {
-      if (k < 0.55) {
-        const lift = this.ease(k / 0.35); draw({ mood: 'effort', hands: { n: H(-0.6, 0.2 - lift * 1.9, -95), f: H(0.4, 0.2 - lift * 1.9, -85) } });
-        MGH.rock(g, x, y - r * (0.2 + lift * 1.9), r * 0.95, 3, '#8a8478');
-      } else {
-        const q = (k - 0.55) / 0.45; if (q < 0.4) MGH.rock(g, x - q * r * 12, y - r * 2.1 - q * r * 4, r * 0.95 * (1 - q), 3, '#8a8478', q * 6);
-        draw({ mood: 'stoic', hands: { n: H(-1.14, -0.78, -78), f: H(1.04, -0.78, -102) } });
-        if (q > 0.3) MGH.text(g, '💪', x + r * 1.2, y - r * 1.2, r * 0.6, '#fff');
-      }
+      const lift = this.ease(Math.min(1, k / 0.35)), wob = k > 0.35 ? Math.sin(t * 3) * 0.04 : 0;
+      draw({ mood: k < 0.35 ? 'effort' : 'stoic', hands: { n: H(-0.6, 0.2 - lift * 1.9 + wob, -95), f: H(0.4, 0.2 - lift * 1.9 + wob, -85) } });
+      MGH.rock(g, x, y - r * (0.2 + lift * 1.9 - wob), r * 0.95, 3, '#8a8478');
     },
     // Blossom: blows a kiss under a shower of petals and hearts
     7(g, x, y, r, k, t, draw, H, at) {
