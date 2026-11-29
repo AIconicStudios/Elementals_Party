@@ -34,10 +34,10 @@
       [{ x: 280, y: 825 }, { x: 1400, y: 170 }, { x: 2520, y: 825 }, { x: 1400, y: 1480 }].forEach((p, k) => { BD.HOLDS[k].x = p.x; BD.HOLDS[k].y = p.y; }); BD.islands = IS; },
   };
   const MIX = {
-    carnival: { loop: { blue: 11, red: 6, item: 3, ankarS: 2, ticket: 2, prize: 2, dunk: 2, ringtoss: 2, mirror: 1, candy: 1 }, branch: { candy: 4, ringtoss: 3, red: 3, prize: 2, mirror: 2, blue: 3, dunk: 3 } },
-    volcano: { loop: { blue: 11, red: 7, item: 3, ankarS: 2, spring: 2, obsidian: 2, lavarun: 2, ash: 2, ember: 1 }, branch: { geyser: 4, red: 4, spring: 2, lavarun: 3, obsidian: 2, ember: 2, ash: 3 } },
-    pirate: { loop: { blue: 11, red: 6, item: 3, ankarS: 2, dig: 2, parrot: 2, kraken: 2, bottle: 2, plank: 2 }, branch: { dig: 3, bottle: 3, kraken: 3, parrot: 3, red: 3, blue: 3, plank: 2 } },
-    clock: { loop: { blue: 11, red: 6, item: 3, ankarS: 2, gear: 2, rewind: 2, cuckoo: 2, pendulum: 2, hourglass: 2 }, branch: { gear: 3, pendulum: 4, hourglass: 3, rewind: 3, cuckoo: 2, red: 3, blue: 2 } },
+    carnival: { loop: { blue: 12, red: 6, item: 3, ankarS: 1, ticket: 2, prize: 2, dunk: 2, ringtoss: 2, mirror: 1, candy: 1 }, branch: { candy: 4, ringtoss: 3, red: 3, prize: 2, mirror: 2, blue: 3, dunk: 3 } },
+    volcano: { loop: { blue: 12, red: 7, item: 3, ankarS: 1, spring: 2, obsidian: 2, lavarun: 2, ash: 2, ember: 1 }, branch: { geyser: 4, red: 4, spring: 2, lavarun: 3, obsidian: 2, ember: 2, ash: 3 } },
+    pirate: { loop: { blue: 12, red: 6, item: 3, ankarS: 1, dig: 2, parrot: 2, kraken: 2, bottle: 2, plank: 2 }, branch: { dig: 3, bottle: 3, kraken: 3, parrot: 3, red: 3, blue: 3, plank: 2 } },
+    clock: { loop: { blue: 12, red: 6, item: 3, ankarS: 1, gear: 2, rewind: 2, cuckoo: 2, pendulum: 2, hourglass: 2 }, branch: { gear: 3, pendulum: 4, hourglass: 3, rewind: 3, cuckoo: 2, red: 3, blue: 2 } },
   };
   const bag = o => R.shuffle(Object.entries(o).flatMap(([k, n]) => Array(n).fill(k)));
   function assign(map) {

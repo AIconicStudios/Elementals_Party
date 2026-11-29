@@ -5,7 +5,7 @@
 // =====================================================================================================
 (() => {
   const held = k => { for (let i = 0; i < 4; i++) { const st = Input.state(i); if (st && st[k]) return true; } return false; };
-  const TABS = [['spaces', '🎲 Spaces'], ['items', '🎒 Items'], ['forks', '🔀 Forks & guardians'], ['dice', '🎲 Dice'], ['rules', '📖 Rules']];
+  const TABS = [['board', '🗺️ This board'], ['spaces', '🎲 Spaces'], ['items', '🎒 Items'], ['forks', '🔀 Forks & guardians'], ['dice', '🎲 Dice'], ['rules', '📖 Rules']];
 
   Board.openOverlay = function (kind) {
     return new Promise(res => {
@@ -98,7 +98,7 @@
     g.fillStyle = 'rgba(8,4,24,0.88)'; g.fillRect(0, 0, 1280, 720);
     g.fillStyle = 'rgba(40,26,80,0.95)'; Shell.rr(g, 60, 30, 1160, 660, 24); g.fill(); g.strokeStyle = '#ffe680'; g.lineWidth = 3; g.stroke();
     // tabs
-    TABS.forEach(([k, label], n) => { const x = 90 + n * 222, on = n === H.tab; g.fillStyle = on ? '#ffe680' : 'rgba(255,255,255,0.1)'; Shell.rr(g, x, 46, 212, 40, 14); g.fill(); Shell.text(g, label, x + 106, 72, 16, on ? '#2a1a4a' : '#fff'); Shell.hit(x, 46, 212, 40, () => { H.tab = n; H.scroll = 0; }); });
+    TABS.forEach(([k, label], n) => { const x = 84 + n * 186, on = n === H.tab; g.fillStyle = on ? '#ffe680' : 'rgba(255,255,255,0.1)'; Shell.rr(g, x, 46, 178, 40, 14); g.fill(); Shell.text(g, label, x + 89, 72, 15, on ? '#2a1a4a' : '#fff'); Shell.hit(x, 46, 178, 40, () => { H.tab = n; H.scroll = 0; }); });
     Shell.text(g, '◀ ▶ / LB RB: change page · ▲▼: scroll · Ⓑ: back to the game', 640, 676, 14, '#b6a9e0');
     g.save(); g.beginPath(); g.rect(80, 100, 1120, 560); g.clip(); g.translate(0, -H.scroll);
     let y = 130; const line = (icon, col, dark, title, sub, desc) => {
@@ -108,6 +108,7 @@
       Shell.text(g, title, 166, y, 18, '#ffe680', 'left'); if (sub) Shell.text(g, sub, 1170, y, 14, '#9fd8ff', 'right');
       Shell.text(g, desc, 166, y + 22, 14, '#fff', 'left'); y += 66; };
     const head = t => { Shell.text(g, t, 100, y, 20, '#9fd8ff', 'left'); y += 38; };
+    if (tab === 'board') { head('How this board works:'); Board.guidePages(G).forEach(([ic, t, d]) => { g.fillStyle = 'rgba(255,255,255,0.05)'; Shell.rr(g, 96, y - 24, 1088, 74, 14); g.fill(); MGH.emoji(g, ic, 130, y + 10, 30); Shell.text(g, t, 166, y, 18, '#ffe680', 'left'); Shell.wrap(g, d, 166, y + 22, 1000, 18, 14, '#fff', 'left'); y += 84; }); }
     if (tab === 'spaces') Object.entries(BD.SPACE).forEach(([k, T]) => line(T.icon, T.col, T.dark, T.name, '', T.desc));
     if (tab === 'items') { head('Buy these at banks (one purchase per turn). Use one item per turn.');
       Object.entries(BD.ITEMS).forEach(([k, it]) => line(it.icon, '#5a3a8a', '#ffe680', it.name, `${G.price ? G.price(k) : it.price} coins · ${({ play: 'use on your turn', target: 'use on a rival', raid: 'used when you raid', install: 'install at your Hold', pass: 'used automatically', snare: 'set on your space' })[it.kind] || ''}${it.zoo ? ' · sold at the Zoo' : it.rare ? ' · rare' : ''}`, it.desc)); }
@@ -126,7 +127,7 @@
         ['⭐', 'Stars win', `Buy the star at the glowing bank (${G.starPrice ? G.starPrice() : BD.STAR} coins now: cheaper at golden hour, dearer at night). It then flies to another bank.`],
         ['🔁', 'A turn', 'Use one item if you like, pick a dice block, move. Passing a bank lets you buy the star; passing the Zoo lets you feed the beast.'],
         ['🤝', 'Meeting a rival', 'Land on a rival and choose: punch (take 3 coins), duel for a star, or duel for coins. Rivals only risk what they carry — you may stake your banked coins or stars.'],
-        ['👁️', 'The Ankar', 'Roams 3 spaces after every turn and snatches 1–15 coins from anyone it passes. It gets angrier every round; once RED it swallows a carried star, then calms down. It only takes what you carry — bank it!'],
+        ['👁️', 'The Ankar', 'Sleeps until someone lands on the one Ankar\'s Altar (or rings an Ankar Bell). Then it roams 1–5 spaces after every round and snatches coins from anyone it passes. Once RED it swallows a carried star. It only takes what you carry — bank it!'],
         ['🐦', 'Golden-hour thieves', 'Magpies peck 5 coins from anyone carrying 20+, and Bandit Camps rob harder at golden hour (and may take a star at night).'],
         ['😄', 'Emotes & dodges', 'Press RB any time to pop an emote · Ⓨ map · Ⓧ item bag. When a thief lunges, press Ⓐ just as the closing ring meets the circle to dodge and keep half.'],
         ['🛒', 'Shopping', 'One item purchase per turn. Buying the star does not count as an item.'],

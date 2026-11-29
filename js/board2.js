@@ -34,7 +34,7 @@ Object.assign(BD.ITEMS, {
 });
 
 // ---------------------------------------------------------------- layout: types are shuffled every game
-BD.MAINMIX = ['ankarS', 'ankarS', 'bounty', 'pier', 'market', 'vane', 'zoo', 'fountain', 'raffle', 'lucky', 'lucky', 'item', 'item', 'item', 'swirl',
+BD.MAINMIX = ['ankarS', 'blue', 'bounty', 'pier', 'market', 'vane', 'zoo', 'fountain', 'raffle', 'lucky', 'lucky', 'item', 'item', 'item', 'swirl',
   'red', 'red', 'red', 'red', 'red', 'red', 'bandit', 'bandit', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue', 'blue'];
 BD.BRANCHMIX = [['chest', 'comb', 'red', 'mush', 'blue'], ['bridge', 'chest', 'geyser', 'red', 'blue'], ['comb', 'chest', 'geyser', 'mush', 'red'], ['lantern', 'chest', 'lantern', 'balloon', 'lantern']];
 BD.BRANCHES.forEach((B, k) => { B.types = BD.BRANCHMIX[k].slice(); });
