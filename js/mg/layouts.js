@@ -1,19 +1,16 @@
 'use strict';
 // Arena layouts that change how a game PLAYS, not just how it looks. Arena games built on the shared top-down
 // physics (MGH.steer / MGH.integrate) pick a layout each time they start: stone pillars to dodge around,
-// slippery ice, sticky mud, springy bumpers, gusting wind lanes, sliding blocks or conveyor belts.
+// springy bumpers or sliding blocks.
 // Everything that moves in the arena — players, balls, ghosts, sheep — feels the terrain.
 (() => {
   const GAMES = ['chase', 'hill', 'ember', 'dodgeball', 'pillow', 'ghosthunt', 'glowbugs', 'magnets', 'fetch', 'mice', 'conga', 'beach', 'shade', 'gauntlet'];
+  // only solid pieces that sit in the arena like real props (no floor patches drawn over the ground)
   const KINDS = {
     pillars: { name: 'STONE PILLARS', icon: '🗿', parts: ['pillar', 'pillar', 'pillar', 'pillar', 'pillar'] },
-    ice: { name: 'ICE RINK', icon: '🧊', parts: ['ice', 'ice', 'pillar', 'pillar'] },
-    mud: { name: 'MUD BOG', icon: '🟤', parts: ['mud', 'mud', 'mud', 'pillar'] },
     bumpers: { name: 'BUMPER PARK', icon: '🔴', parts: ['bumper', 'bumper', 'bumper', 'bumper'] },
-    wind: { name: 'WINDY DAY', icon: '🌬️', parts: ['wind', 'wind', 'pillar', 'pillar'] },
     sliders: { name: 'SLIDING BLOCKS', icon: '🧱', parts: ['slider', 'slider', 'slider'] },
-    belts: { name: 'CONVEYORS', icon: '⏩', parts: ['belt', 'belt', 'bumper', 'bumper'] },
-    mixed: { name: 'WILD MIX', icon: '🎲', parts: ['ice', 'mud', 'bumper', 'pillar', 'wind'] },
+    mixed: { name: 'OBSTACLE MIX', icon: '🎲', parts: ['pillar', 'pillar', 'bumper', 'bumper', 'slider'] },
   };
   const L = MG.layout = { kind: null, terrain: null, box: null, calls: 0, seen: [], t: 0, show: 0 };
   MG.setLayout = k => { L.kind = k; L.terrain = null; L.box = null; L.calls = 0; L.seen = []; L.show = k ? 3 : 0; };
