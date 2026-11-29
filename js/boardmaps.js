@@ -28,7 +28,7 @@
     carnival: {
       name: 'Carnival Carousel', icon: '🎡', blurb: 'The carousel turns each round, carrying anyone on an inner path to the next one!',
       theme: { key: 'carnival', title: 'CARNIVAL CAROUSEL', ring: '#5a1a8a', inner: '#ff3a8a', bg: ['#fff0fa', '#ffb8e8', '#c86aff'], ray: ['rgba(255,255,255,0.22)', 'rgba(255,90,200,0.14)'], bub: ['#ffd84a', '#5ad8ff', '#ff8ab8', '#8aff9a', '#ffffff'], star: '#ffffff', logo: ['#fff6a0', '#ff8ad8', '#c83aff'] },
-      setup(G) { swapIn('ticket', 2); swapIn('prize', 2); G.carousel = { ang: 0, to: 0 }; },
+      setup(G) { G.carousel = { ang: 0, to: 0 }; },
       async roundEnd(G) {
         G.carousel.to += Math.PI / 2; Sfx.tone(523, 0.2, 'triangle', 0.06); Sfx.tone(659, 0.2, 'triangle', 0.06, 0, 0.15); Sfx.tone(784, 0.3, 'triangle', 0.06, 0, 0.3);
         const riders = G.players.filter(p => BD.spaces[p.pos].branch !== undefined);
@@ -65,7 +65,7 @@
     volcano: {
       name: 'Volcano Rumble', icon: '🌋', blurb: 'The fuse grows each round — when the volcano blows, lava floods a side of the loop!',
       theme: { key: 'volcano', title: 'VOLCANO RUMBLE', ring: '#3a1a10', inner: '#ff6a1a', bg: ['#ffe8c0', '#ff9a4a', '#a8301a'], ray: ['rgba(255,240,200,0.16)', 'rgba(140,30,10,0.14)'], bub: ['#4a2a1a', '#6a3a2a', '#ff8a3a', '#3a2a2a', '#8a4a2a'], star: '#ffd0a0', logo: ['#fff0a0', '#ff8a2a', '#c8201a'] },
-      setup(G) { swapIn('spring', 2); G.volc = { heat: 0, lava: null }; },
+      setup(G) { G.volc = { heat: 0, lava: null }; },
       async roundEnd(G) {
         const V = G.volc; if (V.lava && G.round >= V.lava.until) { V.lava = null; await say('🌋 The lava cools…', 'That side of the loop is safe again.', 1600); }
         V.heat++; Board.cam.target = { x: 1400, y: 825 };
@@ -124,7 +124,7 @@
     pirate: {
       name: 'Pirate Cove', icon: '🏴‍☠️', blurb: 'The pirate ship fires at a side every round, and every third round the tide floods the inner paths!',
       theme: { key: 'pirate', title: 'PIRATE COVE', ring: '#5a3a1a', inner: '#2a8ab8', bg: ['#e0fbff', '#7ad8f0', '#1a6aa8'], ray: ['rgba(255,255,255,0.16)', 'rgba(20,90,150,0.12)'], bub: ['#ffe8a0', '#ffffff', '#8ae0ff', '#f0d090', '#c8f0ff'], star: '#ffffff', logo: ['#fff6c0', '#ffb84a', '#a8501a'] },
-      setup(G) { swapIn('dig', 2); G.pirate = { pot: 5, aim: R.int(0, 3), tide: false, boom: 0 }; },
+      setup(G) { G.pirate = { pot: 5, aim: R.int(0, 3), tide: false, boom: 0 }; },
       async roundEnd(G) {
         const P = G.pirate, k = P.aim; Board.cam.target = { x: 1400, y: 825 }; P.boom = 1.2; Sfx.boom(); MGH.shake && MGH.shake(10);
         const hit = G.players.filter(p => side(k).some(s => s.i === p.pos) || BD.spaces[p.pos].i === k * 10 + 5);
@@ -197,7 +197,7 @@
     clock: {
       name: 'Clocktower Night', icon: '🕰️', blurb: 'The clock hand lights up a new side every round (triple payouts) — and the Midnight Chime flips blue and red!',
       theme: { key: 'clock', title: 'CLOCKTOWER NIGHT', ring: '#1a1a4a', inner: '#d8a020', bg: ['#e8e0ff', '#8a7ae8', '#1a1450'], ray: ['rgba(255,255,255,0.12)', 'rgba(255,220,120,0.08)'], bub: ['#ffe8a0', '#a8a0ff', '#ffffff', '#d8c0ff', '#ffd060'], star: '#fff6c0', logo: ['#fff6c0', '#ffd060', '#c8901a'] },
-      setup(G) { swapIn('gear', 2); G.clock = { side: R.int(0, 3), ang: 0, flip: false }; G.clock.ang = SIDEA[G.clock.side]; },
+      setup(G) { G.clock = { side: R.int(0, 3), ang: 0, flip: false }; G.clock.ang = SIDEA[G.clock.side]; },
       async roundEnd(G) {
         const C = G.clock; C.side = (C.side + 1) % 4; Sfx.tone(880, 0.3, 'sine', 0.05);
         const chime = (G.round + 1) % 4 === 0; C.flip = chime;
@@ -230,7 +230,7 @@
     G.map = G.style === 'print' && MAPS[opts.map] ? opts.map : null;
     if (G.map) { MAPS[G.map].setup(G); BoardArt._props = null; }
   };
-  Board.printTheme = function (G) { const M = G && G.map && MAPS[G.map]; return M ? Object.assign({}, Board.printDefault, M.theme, { centre: M.centre, under: M.under, over: M.over, top: M.top }) : null; };
+  Board.printTheme = function (G) { const M = G && G.map && MAPS[G.map]; return M ? Object.assign({}, Board.printDefault, M.theme, { centre: M.centre, under: M.under, over: M.over, top: M.top, props: M.props, guardSpot: M.guardSpot }) : null; };
   const P2 = BoardGame.prototype;
   P2.mapRoundEnd = async function () { const M = this.map && MAPS[this.map]; if (M && M.roundEnd) { this.chk(); await M.roundEnd(this); } };
   const fly0 = P2.flyover;

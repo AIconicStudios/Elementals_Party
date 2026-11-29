@@ -80,8 +80,9 @@
     BD.HOLDS.forEach((h, k) => band(g, BD.spaces[k * 10], h, 48, NAVY, '#5a6ab8'));
     BD.spaces.forEach(s => s.nx.forEach(n => { const b = BD.spaces[n], inner = s.branch !== undefined || b.branch !== undefined; band(g, s, b, inner ? 42 : 48, inner ? RED : NAVY, inner ? '#ff8a9a' : '#5a6ab8'); }));
     // landmark stickers beside their spaces
-    { const seen = new Set(); BoardArt.props().forEach(P => { const d = PROP[P.kind]; if (!d || !d[1] || seen.has(P.kind) || (P.s && P.s.branch !== undefined)) return; seen.add(P.kind); sticker(g, P.x, P.y - 20, d[0], d[1], NAVY, 50); }); }
-    if (G.guard) [0, 1, 2, 3].forEach(f => { const k = G.guard[f], d = GUARD[k]; if (!d) return; const sp = guardSpot(f), hit = U.guardHit && U.guardHit.f === f ? Math.sin(t * 30) * 4 : 0; sticker(g, sp.x + hit, sp.y, d[0], d[1], '#7a3aa8', 56); });
+    if (TH.props) TH.props.forEach(([e, lab, x, y]) => sticker(g, x, y, e, lab, NAVY, 56));
+    else { const seen = new Set(); BoardArt.props().forEach(P => { const d = PROP[P.kind]; if (!d || !d[1] || seen.has(P.kind) || (P.s && P.s.branch !== undefined)) return; seen.add(P.kind); sticker(g, P.x, P.y - 20, d[0], d[1], NAVY, 50); }); }
+    if (G.guard) [0, 1, 2, 3].forEach(f => { const k = G.guard[f], d = GUARD[k]; if (!d) return; const sp = TH.guardSpot ? TH.guardSpot(f) : guardSpot(f), hit = U.guardHit && U.guardHit.f === f ? Math.sin(t * 30) * 4 : 0; sticker(g, sp.x + hit, sp.y, d[0], d[1], '#7a3aa8', 56); });
     if (TH.under) TH.under(g, G, t);
     // spaces, Holds, the star
     BD.spaces.forEach(s => space(g, s, G));

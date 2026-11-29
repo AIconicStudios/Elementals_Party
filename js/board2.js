@@ -118,7 +118,7 @@ Object.assign(BoardGame.prototype, {
     return clamp(base + tod + (this.weatherNow === 'sun' ? -3 : 0), 15, 30);
   },
   price(id) { return Math.max(1, BD.ITEMS[id].price - (this.rule && this.rule.id === 'sale' ? 2 : 0)); },
-  randItem(rareOK = 0.04) { const ids = Object.keys(BD.ITEMS).filter(id => !BD.ITEMS[id].zoo && (!BD.ITEMS[id].rare || Math.random() < rareOK)); return R.pick(ids); },
+  randItem(rareOK = 0.04) { const ids = Object.keys(BD.ITEMS).filter(id => !BD.ITEMS[id].zoo && (!BD.ITEMS[id].map || BD.ITEMS[id].map === this.map) && (!BD.ITEMS[id].rare || Math.random() < rareOK)); return R.pick(ids); },
 
   // ------------------------------------------------------------------ the whole game
   async run() {
@@ -433,7 +433,7 @@ Object.assign(BoardGame.prototype, {
   async shop(i, title = '🏦 Bank shop', pool = null) {
     const p = this.P(i); if (p.items.length >= BD.BAG) return;
     if (this.bought) { if (p.human) await Board.banner('One purchase per turn!', 'You already bought something this turn.', 1100, true); return; }
-    const ids = pool || R.shuffle(Object.keys(BD.ITEMS).filter(id => !BD.ITEMS[id].zoo && (!BD.ITEMS[id].rare || Math.random() < 0.04))).slice(0, 4);
+    const ids = pool || R.shuffle(Object.keys(BD.ITEMS).filter(id => !BD.ITEMS[id].zoo && (!BD.ITEMS[id].map || BD.ITEMS[id].map === this.map) && (!BD.ITEMS[id].rare || Math.random() < 0.04))).slice(0, 4);
     const opts = ids.map(id => { const it = BD.ITEMS[id], pr = this.price(id); return { label: `${it.icon} ${it.name} — ${pr}🪙`, value: id, desc: it.desc, off: this.wallet(i) < pr }; }).concat([{ label: 'Leave the shop', value: null }]);
     const v = await Board.ask(i, title, opts, () => BoardAI.shopPick(this, i, ids));
     if (!v) return; const pr = this.price(v); if (this.wallet(i) < pr) return;
