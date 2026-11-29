@@ -1,6 +1,9 @@
 'use strict';
 // Games taken out of the collection: replaced by better versions, merged into another game, or removed on request.
 MG.retire([
+  'ghosthunt',   // removed on request
+  'numclimb',    // removed on request (duel)
+  'numclimb4',   // removed on request (4-player)
   'archery',     // removed
   'curling',     // removed
   'beeline',     // replaced by Ice Cream Cone
