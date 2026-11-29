@@ -1,5 +1,5 @@
 'use strict';
-// Heroes 30-32: Rook (spec-ops), Orbit (astronaut), Aurelion (sky god).
+// Heroes 30-32: Rook (spec-ops), Sable (vampire), Aurelion (sky god).
 // The helper NPCs that used slots 30-34 move to 40-44 (they are only ever reached through Char.NPC).
 // Head frame: circle of radius r at the origin, face to the LEFT, eye at (-0.42r,-0.11r), mouth at (-0.8r,0.3r).
 // Torso frame (outfit): ellipse rx = 0.68r, ry = 0.6r at the origin.
@@ -12,17 +12,17 @@
   // ---------------------------------------------------------------- the new heroes' data
   window.HEROES3 = [
     { id: 30, key: 'specops', mascot: 'Rook', name: 'Spec Ops', color: '#8a9a3e', dark: '#2a3018', glyph: '🎖️' },
-    { id: 31, key: 'astro', mascot: 'Orbit', name: 'Astronaut', color: '#bcd4ff', dark: '#2a4a8a', glyph: '🚀' },
+    { id: 31, key: 'vampire', mascot: 'Sable', name: 'Vampire', color: '#d0243e', dark: '#1a0a14', glyph: '🦇' },
     { id: 32, key: 'sky', mascot: 'Aurelion', name: 'Sky God', color: '#ffd34d', dark: '#8a6a1a', glyph: '⚡' },
   ];
   CLAN[30] = { wrap: '#4a5a2a', wrap2: '#2a3018', hem: '#2a3018', pattern: 'none', orn: null, glove: '#1e1e1e', cuff: '#4a5a2a', shoe: '#8a6a40', sole: '#2a2018', lace: '#2a2018', boot: true };
-  CLAN[31] = { wrap: '#ffffff', wrap2: '#c8d4e8', hem: '#c8d4e8', pattern: 'none', orn: null, glove: '#f4f6fa', cuff: '#3a6aff', shoe: '#f4f6fa', sole: '#8a94a8', lace: '#e8323e', boot: true };
+  CLAN[31] = { wrap: '#14101a', wrap2: '#d0243e', hem: '#d0243e', pattern: 'none', orn: null, glove: '#f4f0f8', cuff: '#d0243e', shoe: '#14101a', sole: '#3a2a3a', lace: '#d0243e', boot: true };
   CLAN[32] = { wrap: '#ffffff', wrap2: '#ffd34d', hem: '#ffd34d', pattern: 'none', orn: null, glove: '#ffe9c0', cuff: '#ffd34d', shoe: '#a8703a', sole: '#5a3a1a', lace: '#ffd34d' };
-  PERSONA[30] = 3; PERSONA[31] = 0; PERSONA[32] = 1;
-  Object.assign(Char.IRIS, { 30: '#4a6a3a', 31: '#3a7aff', 32: '#ffcf2a' });
+  PERSONA[30] = 3; PERSONA[31] = 2; PERSONA[32] = 1;
+  Object.assign(Char.IRIS, { 30: '#4a6a3a', 31: '#e0102e', 32: '#ffcf2a' });
   // the elemental clan each draws on (for clan powers and effects): Rook earth, Orbit air, Aurelion air
   EL_BASE[40] = EL_BASE[30]; EL_BASE[41] = EL_BASE[31]; EL_BASE[42] = EL_BASE[32]; EL_BASE[43] = EL_BASE[33]; EL_BASE[44] = EL_BASE[34];
-  EL_BASE[30] = 3; EL_BASE[31] = 0; EL_BASE[32] = 0; EL_BASE.length = 45;
+  EL_BASE[30] = 3; EL_BASE[31] = 2; EL_BASE[32] = 0; EL_BASE.length = 45;
   for (let k = 33; k < 40; k++) if (EL_BASE[k] === undefined) EL_BASE[k] = 0;
   // playable now: they join the roster
   window.HEROES3.forEach(h => { if (!ELEMENTS.some(e => e.id === h.id)) ELEMENTS.push(h); });
@@ -39,6 +39,11 @@
   // ---------------------------------------------------------------- BEFORE the face (skin layer): bandages, pale skin
   const wrap0 = Char.wrap.bind(Char);
   Char.wrap = function (g, r, C, el, t, seed) {
+    if (el === 31 && r > 4) { // vampire: moon-pale skin with a cool lilac shade
+      g.save(); headClip(g, r); const pg = g.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r * 1.05); pg.addColorStop(0, 'rgba(250,246,255,0.92)'); pg.addColorStop(0.6, 'rgba(226,218,240,0.9)'); pg.addColorStop(1, 'rgba(176,160,206,0.92)'); g.fillStyle = pg; g.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+      g.fillStyle = 'rgba(120,80,160,0.18)'; g.beginPath(); g.ellipse(-r * 0.42, r * 0.05, r * 0.2, r * 0.07, 0, 0, 7); g.fill(); g.restore(); // under-eye shadow
+      nose(g, r, '#fbf8ff', '#e2daf0', '#b0a0ce', '#6a5a8a'); return;
+    }
     if (el === 32 && r > 4) { g.save(); headClip(g, r); g.fillStyle = 'rgba(255,220,140,0.18)'; g.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4); g.restore(); } // a warm golden glow on the skin
     return wrap0(g, r, C, el, t, seed);
   };
@@ -65,23 +70,17 @@
       g.fillStyle = '#1e1e1e'; g.beginPath(); g.ellipse(r * 0.18, r * 0.02, r * 0.16, r * 0.2, 0, 0, 7); g.fill(); g.strokeStyle = '#555'; g.lineWidth = Math.max(0.6, r * 0.02); g.stroke();
       g.strokeStyle = '#1e1e1e'; g.lineWidth = Math.max(1, r * 0.04); g.beginPath(); g.moveTo(r * 0.08, r * 0.14); g.quadraticCurveTo(-r * 0.3, r * 0.5, -r * 0.62, r * 0.42); g.stroke(); g.fillStyle = '#2a2a2a'; g.beginPath(); g.ellipse(-r * 0.64, r * 0.42, r * 0.06, r * 0.045, 0, 0, 7); g.fill();
     },
-    31(g, r, t) { // Orbit: comms cap under a big glass dome helmet with a gold-tinted reflection and a blinking antenna
-      const ink = '#2a3448', lw = LW(r);
-      // comms cap
-      g.beginPath(); g.moveTo(-r * 0.95, -r * 0.45); g.bezierCurveTo(-r * 1.0, -r * 1.0, r * 0.4, -r * 1.2, r * 0.95, -r * 0.6); g.quadraticCurveTo(r * 1.05, -r * 0.2, r * 0.9, r * 0.2); g.lineTo(r * 0.45, r * 0.1); g.quadraticCurveTo(r * 0.2, -r * 0.4, -r * 0.95, -r * 0.45); g.closePath();
-      fillInk(g, lin(g, 0, -r * 1.1, 0, r * 0.2, ['#ffffff', '#e8ecf4', '#b8c0d0']), ink, lw);
-      g.fillStyle = '#1e2430'; g.beginPath(); g.ellipse(r * 0.22, r * 0.0, r * 0.17, r * 0.21, 0, 0, 7); g.fill();
-      // glass dome
-      const R = r * 1.34, cy = -r * 0.06;
-      g.save(); g.beginPath(); g.arc(0, cy, R, 0, 7); g.fillStyle = 'rgba(170,215,255,0.14)'; g.fill();
-      g.clip(); g.fillStyle = 'rgba(255,200,90,0.12)'; g.beginPath(); g.ellipse(r * 0.6, cy - r * 0.2, R * 0.55, R * 0.9, 0.3, 0, 7); g.fill(); g.restore();
-      g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = Math.max(1.2, r * 0.07); g.beginPath(); g.arc(0, cy, R, 0, 7); g.stroke();
-      g.strokeStyle = 'rgba(120,140,170,0.9)'; g.lineWidth = Math.max(0.8, r * 0.03); g.beginPath(); g.arc(0, cy, R + r * 0.035, 0, 7); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = Math.max(1, r * 0.07); g.lineCap = 'round'; g.beginPath(); g.arc(0, cy, R * 0.84, Math.PI * 1.08, Math.PI * 1.36); g.stroke();
-      g.lineWidth = Math.max(0.8, r * 0.04); g.beginPath(); g.arc(0, cy, R * 0.84, Math.PI * 1.42, Math.PI * 1.48); g.stroke();
-      // antenna with a blinking light
-      g.strokeStyle = '#8a94a8'; g.lineWidth = Math.max(1, r * 0.04); g.beginPath(); g.moveTo(r * 0.55, cy - R * 0.84); g.lineTo(r * 0.72, cy - R * 1.12); g.stroke();
-      const on = Math.sin(t * 5) > 0; g.fillStyle = on ? '#ff3a4a' : '#7a2a30'; g.beginPath(); g.arc(r * 0.72, cy - R * 1.12, r * 0.07, 0, 7); g.fill(); if (on) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,60,80,0.35)'; g.beginPath(); g.arc(r * 0.72, cy - R * 1.12, r * 0.18, 0, 7); g.fill(); g.restore(); }
+    31(g, r, t) { // Sable: slicked-back raven hair with a sharp widow's peak, tiny fang, red glint
+      const ink = '#0a0610', lw = LW(r);
+      g.beginPath(); g.moveTo(-r * 0.96, -r * 0.42); g.quadraticCurveTo(-r * 0.78, -r * 0.5, -r * 0.62, -r * 0.4); g.lineTo(-r * 0.5, -r * 0.62);
+      g.quadraticCurveTo(-r * 0.25, -r * 0.5, r * 0.0, -r * 0.46); g.quadraticCurveTo(r * 0.12, -r * 0.2, r * 0.12, r * 0.06); g.quadraticCurveTo(r * 0.5, r * 0.05, r * 0.82, r * 0.42);
+      g.quadraticCurveTo(r * 1.08, r * 0.0, r * 1.02, -r * 0.4); g.bezierCurveTo(r * 0.9, -r * 0.98, r * 0.0, -r * 1.16, -r * 0.62, -r * 0.92); g.quadraticCurveTo(-r * 0.92, -r * 0.75, -r * 0.96, -r * 0.42); g.closePath();
+      fillInk(g, lin(g, 0, -r * 1.1, 0, r * 0.4, ['#3a3448', '#16121e', '#08060c']), ink, lw);
+      g.save(); g.clip(); g.strokeStyle = 'rgba(160,150,200,0.45)'; g.lineWidth = Math.max(0.8, r * 0.035); for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(-r * (0.6 - k * 0.12), -r * (0.68 + k * 0.07)); g.quadraticCurveTo(r * (0.1 + k * 0.08), -r * (1.05 - k * 0.05), r * (0.95 - k * 0.05), r * (0.2 - k * 0.12)); g.stroke(); } g.restore();
+      // fang peeking from the mouth corner
+      g.fillStyle = '#ffffff'; g.strokeStyle = '#6a5a7a'; g.lineWidth = Math.max(0.6, r * 0.02); g.beginPath(); g.moveTo(-r * 0.7, r * 0.33); g.lineTo(-r * 0.63, r * 0.33); g.lineTo(-r * 0.665, r * 0.44); g.closePath(); g.fill(); g.stroke();
+      // a red glint in the eye
+      const gl = 0.5 + 0.5 * Math.sin(t * 2.2); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,40,70,${0.25 + 0.2 * gl})`; g.beginPath(); g.arc(-r * 0.42, -r * 0.11, r * 0.2, 0, 7); g.fill(); g.restore();
     },
     32(g, r, t) { // Aurelion: sun-gold curls, a golden laurel wreath, shining eyes and a crackle of lightning
       const ink = '#7a5210', lw = LW(r);
@@ -119,16 +118,13 @@
       g.fillStyle = '#c8a050'; g.beginPath(); g.moveTo(-rx * 0.62, -ry * 0.42); g.lineTo(-rx * 0.46, -ry * 0.3); g.lineTo(-rx * 0.3, -ry * 0.42); g.lineTo(-rx * 0.3, -ry * 0.3); g.lineTo(-rx * 0.46, -ry * 0.18); g.lineTo(-rx * 0.62, -ry * 0.3); g.closePath(); g.fill(); // chevron patch
       g.fillStyle = '#2a2e24'; g.fillRect(-rx * 1.2, ry * 0.65, rx * 2.4, ry);
     },
-    31(g, r, rx, ry, t) { // white suit with a chest control unit and a mission patch
-      g.fillStyle = lin(g, -rx, -ry, rx, ry, ['#ffffff', '#e8ecf4', '#b8c2d4']); g.fillRect(-rx * 1.2, -ry * 1.2, rx * 2.4, ry * 2.4);
-      g.strokeStyle = 'rgba(120,130,150,0.4)'; g.lineWidth = Math.max(0.6, r * 0.025); for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(0, ry * (0.2 + k * 0.25), rx * 1.1, ry * 0.15, 0, 0, Math.PI); g.stroke(); }
-      g.fillStyle = lin(g, 0, -ry * 0.5, 0, ry * 0.15, ['#e0e4ec', '#9aa4b8']); g.beginPath(); g.rect(-rx * 0.62, -ry * 0.48, rx * 0.62, ry * 0.5); g.fill(); g.strokeStyle = '#5a6478'; g.lineWidth = Math.max(0.7, r * 0.025); g.stroke();
-      const lights = ['#ff3a4a', '#3aff8a', '#3a8aff', '#ffd34d']; lights.forEach((c, k) => { const on = Math.sin(t * 3 + k * 1.7) > -0.2; g.fillStyle = on ? c : '#4a4e5a'; g.beginPath(); g.arc(-rx * (0.5 - k * 0.13), -ry * 0.3, r * 0.04, 0, 7); g.fill(); });
-      g.fillStyle = '#2a3448'; g.fillRect(-rx * 0.52, -ry * 0.16, rx * 0.42, ry * 0.08);
-      g.fillStyle = '#1a2a6a'; g.beginPath(); g.arc(rx * 0.35, -ry * 0.25, r * 0.15, 0, 7); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(0.6, r * 0.02); g.stroke();
-      g.fillStyle = '#ff8a3a'; g.beginPath(); g.arc(rx * 0.35, -ry * 0.25, r * 0.06, 0, 7); g.fill(); g.strokeStyle = '#ffd34d'; g.beginPath(); g.ellipse(rx * 0.35, -ry * 0.25, r * 0.11, r * 0.035, -0.4, 0, 7); g.stroke();
-      // metal neck ring the dome locks onto
-      g.fillStyle = lin(g, 0, -ry * 1.2, 0, -ry * 0.8, ['#e8ecf4', '#8a94a8']); g.beginPath(); g.ellipse(0, -ry * 1.0, rx * 0.8, ry * 0.28, 0, 0, 7); g.fill(); g.strokeStyle = '#5a6478'; g.stroke();
+    31(g, r, rx, ry, t) { // black tailcoat, crimson waistcoat, white cravat with a ruby pin
+      g.fillStyle = lin(g, -rx, -ry, rx, ry, ['#3a2a44', '#16101e', '#08060c']); g.fillRect(-rx * 1.2, -ry * 1.2, rx * 2.4, ry * 2.4);
+      g.fillStyle = lin(g, 0, -ry, 0, ry, ['#ff4a5e', '#c01a32', '#7a0a1e']); g.beginPath(); g.moveTo(-rx * 0.55, -ry); g.lineTo(-rx * 0.05, -ry); g.lineTo(rx * 0.05, ry * 0.7); g.lineTo(-rx * 0.6, ry * 0.7); g.closePath(); g.fill();
+      g.fillStyle = '#ffd34d'; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(-rx * 0.3, -ry * 0.25 + k * ry * 0.28, r * 0.035, 0, 7); g.fill(); }
+      g.fillStyle = '#f8f4ff'; g.beginPath(); g.moveTo(-rx * 0.5, -ry * 1.0); g.quadraticCurveTo(-rx * 0.3, -ry * 0.55, -rx * 0.42, -ry * 0.2); g.lineTo(-rx * 0.22, -ry * 0.5); g.lineTo(-rx * 0.1, -ry * 1.0); g.closePath(); g.fill();
+      g.fillStyle = '#e0102e'; g.beginPath(); g.arc(-rx * 0.3, -ry * 0.62, r * 0.06, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(-rx * 0.32, -ry * 0.65, r * 0.02, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = r * 0.04; g.beginPath(); g.moveTo(-rx * 0.62, -ry * 0.9); g.lineTo(-rx * 0.66, ry * 0.8); g.stroke();
     },
     32(g, r, rx, ry, t) { // draped white chiton with a gold Greek-key trim across the chest and a gold belt
       g.fillStyle = lin(g, -rx, -ry, rx, ry, ['#ffffff', '#f2eee4', '#cfc6b0']); g.fillRect(-rx * 1.2, -ry * 1.2, rx * 2.4, ry * 2.4);
@@ -144,6 +140,10 @@
     if (el < 30 || el > 32) return out0(g, r, el);
     const rx = r * 0.68, ry = r * 0.6, t = Char.T ? Char.T() : 0;
     // behind the body: the vampire's cape and tall collar, the sky god's flowing back drape
+    if (el === 31 && r > 5) { this.cape(g, r, 0, 0, t, 3, ['#1a1220', '#7a0a1e', '#0a0610']);
+      g.fillStyle = lin(g, 0, -ry * 2.2, 0, -ry * 0.6, ['#d0243e', '#5a0816']); g.strokeStyle = '#0a0610'; g.lineWidth = LW(r);
+      g.beginPath(); g.moveTo(-rx * 0.1, -ry * 0.8); g.lineTo(rx * 0.55, -ry * 2.9); g.quadraticCurveTo(rx * 1.2, -ry * 2.2, rx * 1.85, -ry * 2.75); g.quadraticCurveTo(rx * 1.55, -ry * 1.3, rx * 0.8, -ry * 0.55); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(255,120,140,0.5)'; g.lineWidth = Math.max(0.6, r * 0.02); g.beginPath(); g.moveTo(rx * 0.2, -ry * 1.0); g.lineTo(rx * 0.6, -ry * 2.6); g.moveTo(rx * 0.7, -ry * 0.9); g.lineTo(rx * 1.5, -ry * 2.4); g.stroke(); }
     if (el === 32 && r > 5) this.cape(g, r, 0, 0, t, 5, ['#9a6aff', '#4a1a9a', '#2a0a5a']);
     g.save(); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.clip(); BODY[el].call(this, g, r, rx, ry, t);
     // soft volume
