@@ -259,13 +259,13 @@ Object.assign(BoardGame.prototype, {
       if (sp.type === 'bridge') { const broke = await this.bridgeCross(i, from); if (broke) { Board.ui.steps = null; return; } }
       if (this.midas) { const q = this.players.find(q2 => q2.i !== i && q2.pos === p.pos && q2.stars > 0); if (q) { this.midas = false; q.stars--; p.stars++; q.st.bad += 2; Sfx.star(); await Board.banner(`👑 ${p.name}'s golden touch!`, `${q.name} hands over a ⭐!`, 1800); } }
       if (left === 0) break; // landing events happen in land()
-      if (sp.type === 'bank') { await this.payDebt(i); if (sp.bank === this.starBank) await this.starOffer(i); }
+      if (sp.type === 'bank') { await this.payDebt(i); if (sp.bank === this.starBank && !this.noBankStar) await this.starOffer(i); }
       if (sp.type === 'gate') { if (sp.owner === i) await this.holdVisit(i); else await this.raidOffer(i, sp.owner); }
       if (sp.type === 'zoo') await this.zooPass(i);
     }
     Board.ui.steps = null; this.midas = false;
     const sp = BD.spaces[p.pos];
-    if (sp.type === 'bank') { await this.payDebt(i); if (sp.bank === this.starBank) await this.starOffer(i); }
+    if (sp.type === 'bank') { await this.payDebt(i); if (sp.bank === this.starBank && !this.noBankStar) await this.starOffer(i); }
     if (sp.type === 'gate') { if (sp.owner === i) await this.holdVisit(i); else await this.raidOffer(i, sp.owner); }
     await this.land(i);
   },

@@ -35,7 +35,7 @@
     const rg = g.createRadialGradient(s.x - 12, s.y - 16, 3, s.x, s.y, r); rg.addColorStop(0, fill[0]); rg.addColorStop(1, fill[1]); g.fillStyle = rg; g.beginPath(); g.arc(s.x, s.y, r - 1, 0, 7); g.fill();
     g.strokeStyle = ty === 'blue' || ty === 'red' ? 'rgba(255,255,255,0.5)' : '#5ab84a'; g.lineWidth = 4; g.beginPath(); g.arc(s.x, s.y, r - 8, 0, 7); g.stroke();
     if (ty === 'blue' || ty === 'red') { g.font = '900 34px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,40,0.4)'; const tx = (BD.SPACE[ty] && BD.SPACE[ty].icon) || (ty === 'blue' ? '+3' : '−3'); g.strokeText(tx, s.x, s.y + 2); g.fillStyle = '#fff'; g.fillText(tx, s.x, s.y + 2); g.textBaseline = 'alphabetic'; }
-    else emo(g, ICON[ty] || (BD.SPACE[ty] && BD.SPACE[ty].icon) || '⭐', s.x, s.y + 3, 40);
+    else emo(g, Board.hideSpace && Board.hideSpace(s) ? '❔' : (ICON[ty] || (BD.SPACE[ty] && BD.SPACE[ty].icon) || '⭐'), s.x, s.y + 3, 40);
   }
   function hold(g, h, k, G, t) {
     const p = G.P(k), H = G.holds[k], col = p.color, R = 105;
@@ -78,7 +78,7 @@
     if (!TH.centre) logo(TH.title, cy + 20, 96, TH.logo);
     // roads: navy around the loop, red on the inner paths, navy out to the Holds
     BD.HOLDS.forEach((h, k) => band(g, BD.spaces[k * 10], h, 48, NAVY, '#5a6ab8'));
-    BD.spaces.forEach(s => !s.hidden && s.nx.forEach(n => { const b = BD.spaces[n]; if (b.hidden) return; const inner = s.branch !== undefined || b.branch !== undefined; band(g, s, b, inner ? 42 : 48, inner ? RED : NAVY, inner ? '#ff8a9a' : '#5a6ab8'); }));
+    BD.spaces.forEach(s => !s.hidden && !s.bridge && s.nx.forEach(n => { const b = BD.spaces[n]; if (b.hidden) return; const inner = s.branch !== undefined || b.branch !== undefined; band(g, s, b, inner ? 42 : 48, inner ? RED : NAVY, inner ? '#ff8a9a' : '#5a6ab8'); }));
     // landmark stickers beside their spaces
     if (TH.props) TH.props.forEach(([e, lab, x, y]) => sticker(g, x, y, e, lab, NAVY, 56));
     else { const seen = new Set(); BoardArt.props().forEach(P => { const d = PROP[P.kind]; if (!d || !d[1] || seen.has(P.kind) || (P.s && P.s.branch !== undefined)) return; seen.add(P.kind); sticker(g, P.x, P.y - 20, d[0], d[1], NAVY, 50); }); }
@@ -89,7 +89,7 @@
     if (TH.over) TH.over(g, G, t);
     BD.HOLDS.forEach((h, k) => hold(g, h, k, G, t));
     if (TH.top) TH.top(g, G, t);
-    const sb = BD.spaces[G.starBank * 10 + 5], hop = U.starHop ? Math.min(1, U.starHop.t / 1.4) : 1;
+    const sb = BD.spaces[G.map === 'star' && G.fall !== undefined ? G.fall : G.starBank * 10 + 5], hop = U.starHop ? Math.min(1, U.starHop.t / 1.4) : 1;
     g.save(); g.translate(sb.x, sb.y - 90 - (1 - hop) * 300 + Math.sin(t * 3) * 6); MGH.glow(g, 0, 0, 90, 'rgba(255,255,200,0.9)'); star(g, 0, 0, 46, '#ffd02a'); g.strokeStyle = NAVY; g.lineWidth = 5; g.beginPath(); for (let a = 0; a < 10; a++) { const rr = a % 2 ? 21 : 46, an = -Math.PI / 2 + a * Math.PI / 5; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); g.stroke(); g.restore();
     // the Ankar: a sticker that turns red as it gets angry
     if (G.ankar && G.ankar.out) { const A = G.ankar, S = BD.spaces[A.pos]; if (A.vx === undefined) { A.vx = S.x; A.vy = S.y; } A.vx += (S.x - A.vx) * 0.18; A.vy += (S.y - A.vy) * 0.18; const red = A.anger >= 1; sticker(g, A.vx + 60, A.vy - 70, '👁️', red ? 'ANGRY!' : '', red ? '#ff2a3a' : '#5a3a8a', 50); g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, A.vx + 22, A.vy - 140, 76, 10, 5); g.fill(); g.fillStyle = red ? '#ff3a3a' : '#ff9a3a'; MGH.rr(g, A.vx + 22, A.vy - 140, 76 * Math.min(1, A.anger), 10, 5); g.fill(); }
