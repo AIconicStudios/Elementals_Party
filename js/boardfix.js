@@ -3,6 +3,12 @@
 //  • Team minigames rotate partners (2v2) and the solo player (1v3), so it's never the same split twice in a row.
 //  • New items: 🔃 Reverse Shroom (send yourself or a rival BACK by a dice roll) and 🖐️ Sticky Hand (steal a rival's item).
 (() => {
+  // ---------------------------------------------------------------- the 3 newest heroes: bios and their own dice
+  if (typeof BIO !== 'undefined' && BIO.length < 33) BIO.push('Elite commando. Calm under fire, silent on the move, never misses a mission.', 'Space explorer who has floated past every moon. Loves zero-g somersaults.', 'A cheerful god of the sky. Throws lightning for fun and never loses his laurels.');
+  if (BD.CDICE.length < 33) { while (BD.CDICE.length < 30) BD.CDICE.push(BD.CDICE[BD.CDICE.length % 30]);
+    BD.CDICE.push({ name: 'Recon', faces: [3, 4, 5, 6, 7, '🎁'], desc: 'Spec Ops: steady moves, or pick up gear' },
+      { name: 'Zero-G', faces: [1, 2, 9, 10, 10, '🪙+3'], desc: 'Astronaut: tiny hops or huge floats' },
+      { name: 'Thunder', faces: [4, 6, 8, 10, '🪙+5', '🧲4'], desc: 'Sky God: big strides, or strike a rival for 4 coins' }); }
   // ---------------------------------------------------------------- team rotation
   const PAIRS = [[0, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0]];
   const run0 = Board.runMG;

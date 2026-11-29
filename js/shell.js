@@ -225,7 +225,7 @@ const Shell = {
   toSelect() { Sfx.tone(660, 0.15, 'triangle', 0.08); Sfx.tone(990, 0.2, 'triangle', 0.07, 0, 0.08); this.go('select'); },
 
   // ------------------------------------------------------------------ HERO SELECT
-  gridPos(c) { const col = c % 10, row = Math.floor(c / 10); return { x: 52 + col * 118, y: 82 + row * 138, w: 110, h: 128 }; },
+  gridPos(c) { const col = c % 11, row = Math.floor(c / 11); return { x: 50 + col * 107, y: 76 + row * 128, w: 101, h: 118 }; },
   takenBy(c, except) { return this.seats.findIndex((s, i) => i !== except && s.picked && s.char === c); },
   scr_select(g) {
     this.text(g, 'Select your avatar!', 640, 60, 42, '#ffe680');
@@ -244,7 +244,7 @@ const Shell = {
       const s = this.seats[si];
       if (!s.picked) {
         const NC = ELEMENTS.length; if (e.left) s.cur = (s.cur + NC - 1) % NC; if (e.right) s.cur = (s.cur + 1) % NC;
-        if (e.up) s.cur = (s.cur + NC - 10) % NC; if (e.down) s.cur = (s.cur + 10) % NC;
+        if (e.up) s.cur = (s.cur + NC - 11) % NC; if (e.down) s.cur = (s.cur + 11) % NC;
         if (e.left || e.right || e.up || e.down) Sfx.tone(880, 0.03, 'triangle', 0.03);
         if (e.a) { if (this.takenBy(s.cur, si) >= 0) Sfx.bad(); else { s.char = s.cur; s.picked = true; Sfx.select(s.char); } }
         if (e.b) { s.dev = null; s.char = null; Sfx.tone(300, 0.1, 'triangle', 0.06); }
@@ -293,8 +293,8 @@ const Shell = {
       if (s.picked) this.text(g, '✔ READY', x + 190, y + h - 14, 22, '#7f7', 'center', 'bold');
       else this.text(g, this.takenBy(c, i) >= 0 ? 'Taken!' : 'Ⓐ pick  Ⓑ leave', x + 190, y + h - 14, 16, this.takenBy(c, i) >= 0 ? '#ff8a8a' : '#fff', 'center', 'bold', null);
     });
-    if (this.allReady()) { const k = 1 + 0.05 * Math.sin(this.t * 6); g.save(); g.translate(640, 467); g.scale(k, k); g.fillStyle = '#ffcc33'; this.rr(g, -230, -24, 460, 44, 22); g.fill(); this.text(g, 'Press START or A — let’s go!', 0, 7, 24, '#2a1450', 'center', 'bold', null); g.restore(); this.hit(410, 443, 460, 44, () => this.finishSelect()); }
-    else if (!this.seats.some(s => s.dev)) this.text(g, 'Each player presses A on their own gamepad (or keys) to join', 640, 478, 18, '#ffe680', 'center', 'bold');
+    if (this.allReady()) { const k = 1 + 0.05 * Math.sin(this.t * 6); g.save(); g.translate(640, 476); g.scale(k, k); g.fillStyle = '#ffcc33'; this.rr(g, -230, -24, 460, 44, 22); g.fill(); this.text(g, 'Press START or A — let’s go!', 0, 7, 24, '#2a1450', 'center', 'bold', null); g.restore(); this.hit(410, 443, 460, 44, () => this.finishSelect()); }
+    else if (!this.seats.some(s => s.dev)) this.text(g, 'Each player presses A on their own gamepad (or keys) to join', 640, 482, 17, '#ffe680', 'center', 'bold');
   },
   mousePick(c) {
     // mouse plays as P1 on the keyboard
