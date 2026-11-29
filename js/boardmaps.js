@@ -82,16 +82,41 @@
       },
       onHop(G, i) { const V = G.volc, s = BD.spaces[G.P(i).pos]; if (V.lava && s.i < 40 && s.side === V.lava.side && s.type !== 'gate' && s.type !== 'bank' && G.P(i).coins > 0) { G.P(i).coins--; Board.float(i, '🔥−1', '#ff8a3a'); } },
       centre(g, G, t, cx, cy) { const V = G.volc; V.blast = Math.max(0, (V.blast || 0) - 1 / 60);
-        g.save(); g.translate(cx, cy + 80); const shake = V.heat === 2 ? Math.sin(t * 40) * 3 : 0; g.translate(shake, 0);
-        g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.ellipse(10, 60, 300, 60, 0, 0, 7); g.fill();
-        const gr = g.createLinearGradient(0, -260, 0, 60); gr.addColorStop(0, '#6a3a2a'); gr.addColorStop(1, '#3a1a10'); g.fillStyle = gr; g.beginPath(); g.moveTo(-300, 50); g.lineTo(-70, -240); g.lineTo(70, -240); g.lineTo(300, 50); g.closePath(); g.fill(); ol(g, 7, '#1e0a04');
-        for (let k = -2; k <= 2; k++) { g.strokeStyle = 'rgba(255,120,40,0.7)'; g.lineWidth = 8; g.beginPath(); g.moveTo(k * 22, -236); g.quadraticCurveTo(k * 50 + Math.sin(t + k) * 10, -120, k * 90, 40); g.stroke(); }
-        const glow = 0.5 + 0.5 * Math.sin(t * 3) + V.heat * 0.3; MGH.glow(g, 0, -250, 120 + V.heat * 30, `rgba(255,140,40,${Math.min(0.9, 0.4 + glow * 0.2)})`);
-        g.fillStyle = '#ff8a1a'; g.beginPath(); g.ellipse(0, -240, 70, 18, 0, 0, 7); g.fill(); ol(g, 5, '#1e0a04');
-        for (let k = 0; k < 6; k++) { const q = (t * 0.4 + k / 6) % 1; g.fillStyle = `rgba(90,80,80,${0.5 * (1 - q)})`; g.beginPath(); g.arc(Math.sin(k * 2 + t) * 30 * q, -270 - q * 220, 30 + q * 50, 0, 7); g.fill(); }
-        if (V.blast > 0) for (let k = 0; k < 14; k++) { const an = -Math.PI / 2 + (k - 7) * 0.15, d = (1.5 - V.blast) * 500; g.fillStyle = k % 2 ? '#ffd34d' : '#ff5a1a'; g.beginPath(); g.arc(Math.cos(an) * d, -250 + Math.sin(an) * d + (1.5 - V.blast) ** 2 * 200, 16, 0, 7); g.fill(); }
-        // fuse meter
-        g.fillStyle = '#1e0a04'; MGH.rr(g, -110, 80, 220, 30, 15); g.fill(); g.fillStyle = V.heat === 2 ? '#ff3a1a' : '#ffb02a'; MGH.rr(g, -104, 86, 208 * (V.heat / 3 + 0.02), 18, 9); g.fill(); emo(g, '💣', -136, 96, 34);
+        g.save(); g.translate(cx, cy + 150); g.scale(0.78, 0.78); const shake = V.heat === 2 ? Math.sin(t * 40) * 3 : 0; g.translate(shake, 0);
+        const INK = '#2a0e06', lw = 6;
+        // ground: a dark rocky base with a glowing lava pool
+        g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.ellipse(14, 40, 340, 70, 0, 0, 7); g.fill();
+        g.fillStyle = '#5a3022'; g.beginPath(); g.ellipse(0, 26, 330, 64, 0, 0, 7); g.fill(); ol(g, lw, INK);
+        const pool = g.createRadialGradient(150, 30, 4, 150, 30, 90); pool.addColorStop(0, '#fff2a0'); pool.addColorStop(0.5, '#ffa02a'); pool.addColorStop(1, '#d8401a'); g.fillStyle = pool; g.beginPath(); g.ellipse(150, 32, 90, 24, 0, 0, 7); g.fill(); ol(g, 4, INK);
+        for (let k = 0; k < 4; k++) { const q = (t * 0.6 + k / 4) % 1; g.fillStyle = `rgba(255,240,160,${1 - q})`; g.beginPath(); g.arc(120 + k * 20, 30 - q * 14, 4 + q * 4, 0, 7); g.fill(); }
+        // the mountain: a curved cone with lit and shaded faces
+        const cone = () => { g.beginPath(); g.moveTo(-290, 28); g.bezierCurveTo(-200, 10, -120, -150, -78, -268); g.quadraticCurveTo(0, -292, 78, -268); g.bezierCurveTo(120, -150, 200, 10, 290, 28); g.closePath(); };
+        const cg = g.createLinearGradient(-290, 0, 290, 0); cg.addColorStop(0, '#8a5038'); cg.addColorStop(0.45, '#6a3828'); cg.addColorStop(1, '#3a1c12'); g.fillStyle = cg; cone(); g.fill();
+        g.save(); cone(); g.clip();
+        // rock strata and a lit left face
+        g.fillStyle = 'rgba(255,200,150,0.14)'; g.beginPath(); g.moveTo(-290, 28); g.bezierCurveTo(-200, 10, -120, -150, -78, -268); g.lineTo(-30, -270); g.bezierCurveTo(-80, -150, -150, 0, -170, 30); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(40,14,6,0.35)'; g.lineWidth = 4; for (let k = 0; k < 5; k++) { const y = -220 + k * 52; g.beginPath(); g.moveTo(-300, y + 30); g.quadraticCurveTo(0, y - 10, 300, y + 30); g.stroke(); }
+        // lava rivers with a hot core and bright edges
+        const river = (pts, w) => { for (const [ww, col] of [[w + 10, 'rgba(255,90,20,0.35)'], [w, '#ff5a1a'], [w * 0.55, '#ffb02a'], [w * 0.2, '#fff2a0']]) { g.strokeStyle = col; g.lineWidth = ww; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0] + Math.sin(t * 2 + k) * 2, pts[k][1]); g.stroke(); } };
+        river([[-20, -270], [-40, -200], [-30, -140], [-70, -80], [-60, -20], [-100, 30]], 18); river([[30, -268], [50, -190], [90, -130], [80, -70], [130, 0], [150, 30]], 15); river([[0, -272], [10, -210], [-6, -150]], 10);
+        g.restore(); cone(); ol(g, lw, INK);
+        // crater rim with a glowing mouth
+        const glow = Math.min(1, 0.5 + 0.25 * Math.sin(t * 3) + V.heat * 0.2); MGH.glow(g, 0, -278, 140 + V.heat * 40, `rgba(255,150,40,${0.45 + glow * 0.3})`);
+        g.fillStyle = '#4a2418'; g.beginPath(); g.ellipse(0, -270, 84, 22, 0, 0, 7); g.fill(); ol(g, lw, INK);
+        const mouth = g.createRadialGradient(0, -272, 4, 0, -272, 70); mouth.addColorStop(0, '#fff6b0'); mouth.addColorStop(0.5, '#ffa02a'); mouth.addColorStop(1, '#e8401a'); g.fillStyle = mouth; g.beginPath(); g.ellipse(0, -272, 66, 14, 0, 0, 7); g.fill();
+        for (let k = 0; k < 5; k++) { const q = (t * 1.3 + k / 5) % 1; g.fillStyle = `rgba(255,230,120,${1 - q})`; g.beginPath(); g.arc(Math.sin(k * 3) * 40, -276 - q * 40, 6 * (1 - q) + 2, 0, 7); g.fill(); }
+        // smoke: soft rounded clouds drifting up
+        for (let k = 0; k < 7; k++) { const q = (t * 0.25 + k / 7) % 1, x = Math.sin(k * 2.1 + t * 0.6) * 40 * q + q * 60, y = -300 - q * 260, r = 34 + q * 60; g.fillStyle = `rgba(${110 - q * 30},${95 - q * 30},${95 - q * 30},${0.75 * (1 - q)})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.arc(x + r * 0.6, y + r * 0.2, r * 0.7, 0, 7); g.arc(x - r * 0.6, y + r * 0.25, r * 0.65, 0, 7); g.fill(); }
+        // eruption: lava bombs arcing out
+        if (V.blast > 0) for (let k = 0; k < 16; k++) { const an = -Math.PI / 2 + (k - 7.5) * 0.14, tt = 1.5 - V.blast, d = tt * 520; g.fillStyle = k % 2 ? '#ffd34d' : '#ff5a1a'; g.beginPath(); g.arc(Math.cos(an) * d, -280 + Math.sin(an) * d + tt * tt * 240, 15, 0, 7); g.fill(); ol(g, 3, INK); }
+        // boulders at the foot
+        for (const [x, y, r] of [[-250, 30, 24], [-210, 44, 16], [240, 40, 20]]) { g.fillStyle = '#6a3a2a'; g.beginPath(); g.ellipse(x, y, r, r * 0.75, 0, 0, 7); g.fill(); ol(g, 4, INK); g.fillStyle = 'rgba(255,220,180,0.2)'; g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.3, r * 0.4, r * 0.2, -0.3, 0, 7); g.fill(); }
+        // the fuse meter with a ticking bomb, standing beside the mountain
+        g.translate(330, -230); g.scale(0.85, 0.85);
+        g.fillStyle = INK; MGH.rr(g, -130, 80, 260, 34, 17); g.fill(); g.fillStyle = '#3a1810'; MGH.rr(g, -122, 87, 244, 20, 10); g.fill();
+        const f = V.heat / 3 + 0.02, fg = g.createLinearGradient(-122, 0, 122, 0); fg.addColorStop(0, '#ffd34d'); fg.addColorStop(1, '#ff3a1a'); g.fillStyle = fg; MGH.rr(g, -122, 87, 244 * f, 20, 10); g.fill();
+        if (V.heat === 2) { MGH.glow(g, -122 + 244 * f, 97, 30, 'rgba(255,240,140,0.8)'); }
+        emo(g, '💣', -160, 98, 38); g.font = '900 18px "Arial Black", Arial'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(`${V.heat}/3`, 0, 104);
         g.restore(); },
       under(g, G, t) { const V = G.volc; if (!V.lava) return; for (const s of side(V.lava.side)) { const w = 60 + Math.sin(t * 3 + s.i) * 6; g.fillStyle = 'rgba(255,90,20,0.85)'; g.beginPath(); g.ellipse(s.x, s.y + 6, w + 30, w * 0.7 + 20, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,200,60,0.7)'; g.beginPath(); g.ellipse(s.x - 10, s.y, w * 0.6, w * 0.35, 0, 0, 7); g.fill(); } },
       top(g, G, t) { const V = G.volc; if (!V.lava) return; for (const s of side(V.lava.side)) { emo(g, '🔥', s.x + 40, s.y - 50 + Math.sin(t * 6 + s.i) * 4, 38); } },
@@ -115,20 +140,55 @@
         if (s.type === 'dig') { const n = Math.max(5, P.pot); P.pot = 5; G.gain(i, n); Sfx.coin(); Board.confetti && Board.confetti(s.x, s.y - 60, 40); await say('🪣 TREASURE!', `${p.name} digs up ${n} coins!`, 2000); } },
       pathBlocked(G) { return G.pirate.tide; },
       centre(g, G, t, cx, cy) { const P = G.pirate; P.boom = Math.max(0, (P.boom || 0) - 1 / 60);
-        g.save(); g.translate(cx, cy + 40);
-        g.fillStyle = '#f0d890'; g.beginPath(); g.ellipse(0, 70, 280, 80, 0, 0, 7); g.fill(); ol(g, 6, '#a8803a'); emo(g, '🌴', -200, 10, 90); emo(g, '🌴', 210, 30, 70);
-        const bob = Math.sin(t * 1.5) * 8, rock = Math.sin(t * 1.2) * 0.04; g.save(); g.translate(0, -20 + bob); g.rotate(rock + (P.boom > 0 ? -0.05 : 0));
-        g.fillStyle = '#7a4a24'; g.beginPath(); g.moveTo(-170, 0); g.lineTo(170, 0); g.lineTo(130, 70); g.lineTo(-140, 70); g.closePath(); g.fill(); ol(g, 6, '#3a2010');
-        g.fillStyle = '#5a3418'; g.fillRect(-170, -10, 340, 14); for (let k = 0; k < 4; k++) { g.fillStyle = '#2a1a0a'; g.beginPath(); g.arc(-90 + k * 60, 34, 10, 0, 7); g.fill(); }
-        g.strokeStyle = '#3a2010'; g.lineWidth = 10; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -230); g.stroke();
-        g.fillStyle = '#f8f0e0'; g.beginPath(); g.moveTo(6, -220); g.quadraticCurveTo(110, -150, 6, -60); g.closePath(); g.fill(); ol(g, 4, '#3a2010'); g.beginPath(); g.moveTo(-6, -200); g.quadraticCurveTo(-90, -140, -6, -70); g.closePath(); g.fill(); ol(g, 4, '#3a2010');
-        g.fillStyle = '#1a1a1a'; g.fillRect(4, -250, 50, 30); emo(g, '☠️', 29, -234, 22);
-        // the cannon swings toward the aimed side
-        g.save(); g.translate(120, 20); g.rotate(SIDEA[P.aim] * 0.3); g.fillStyle = '#2a2a2a'; MGH.rr(g, 0, -10, 70, 20, 8); g.fill(); g.restore();
-        if (P.boom > 0) { MGH.glow(g, 200, 20, 80 * P.boom, 'rgba(255,200,90,0.8)'); for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(200,200,200,${0.6 * P.boom})`; g.beginPath(); g.arc(200 + k * 20, 10 - k * 8, 20 + k * 6, 0, 7); g.fill(); } }
+        const INK = '#2a1608';
+        g.save(); g.translate(cx, cy + 90); g.scale(0.85, 0.85);
+        // the cove: a lagoon ring with foam, then a sandy island
+        { const wg = g.createRadialGradient(40, 40, 20, 40, 40, 340); wg.addColorStop(0, '#5ad0f0'); wg.addColorStop(1, '#1a7ab8'); g.fillStyle = wg; g.beginPath(); g.ellipse(40, 40, 330, 105, 0, 0, 7); g.fill(); g.strokeStyle = '#0e5a90'; g.lineWidth = 5; g.stroke(); }
+        g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 4; for (let k = 0; k < 3; k++) { const q = (t * 0.3 + k / 3) % 1; g.globalAlpha = 1 - q; g.beginPath(); g.ellipse(0, 40, 300 + q * 50, 96 + q * 18, 0, 0, 7); g.stroke(); } g.globalAlpha = 1;
+        const sand = g.createLinearGradient(0, 0, 0, 100); sand.addColorStop(0, '#fff0b8'); sand.addColorStop(1, '#e0b868'); g.fillStyle = sand; g.beginPath(); g.ellipse(-250, 66, 120, 46, 0, 0, 7); g.fill(); ol(g, 6, '#a8803a');
+        // palms
+        const palm = (x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = '#8a5a2a'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(14, -60, -6, -130); g.stroke(); g.strokeStyle = INK; g.lineWidth = 2;
+          for (let k = 0; k < 6; k++) { const a = -Math.PI + k * Math.PI / 5 + Math.sin(t * 1.5 + k) * 0.05; g.fillStyle = k % 2 ? '#3ab84a' : '#2a9a3a'; g.beginPath(); g.moveTo(-6, -130); g.quadraticCurveTo(-6 + Math.cos(a) * 50, -150 + Math.sin(a) * 30, -6 + Math.cos(a) * 90, -120 + Math.sin(a) * 30 + 30); g.quadraticCurveTo(-6 + Math.cos(a) * 40, -125 + Math.sin(a) * 20, -6, -130); g.fill(); g.stroke(); }
+          g.fillStyle = '#6a3a1a'; for (const [dx, dy] of [[-12, -128], [0, -124], [-4, -134]]) { g.beginPath(); g.arc(dx, dy, 7, 0, 7); g.fill(); } g.restore(); };
+        palm(-300, 70, 0.8); palm(-215, 62, 0.65);
+        // treasure chest on the beach shows the buried pot
+        g.save(); g.translate(-250, 86); g.scale(0.85, 0.85); g.fillStyle = '#8a4a1a'; MGH.rr(g, -36, -26, 72, 44, 6); g.fill(); ol(g, 4, INK); g.fillStyle = '#a8602a'; g.beginPath(); g.moveTo(-36, -26); g.quadraticCurveTo(0, -56, 36, -26); g.closePath(); g.fill(); ol(g, 4, INK); g.fillStyle = '#ffd34d'; g.fillRect(-4, -34, 8, 20); g.fillRect(-36, -8, 72, 6);
+        MGH.glow(g, 0, -30, 40, 'rgba(255,220,90,0.5)'); g.font = '900 24px "Arial Black", Arial'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = INK; g.strokeText(`${P.pot}🪙`, 0, -62); g.fillStyle = '#ffd34d'; g.fillText(`${P.pot}🪙`, 0, -62); g.restore();
+        // the galleon, rocking on the water
+        const bob = Math.sin(t * 1.5) * 7, rock = Math.sin(t * 1.2) * 0.035 - (P.boom > 0 ? 0.04 * P.boom : 0);
+        g.save(); g.translate(90, -10 + bob); g.rotate(rock); g.scale(0.92, 0.92);
+        // hull with a raised stern castle
+        const hull = () => { g.beginPath(); g.moveTo(-200, -30); g.lineTo(-150, -30); g.lineTo(-150, -70); g.lineTo(-80, -70); g.lineTo(-80, -30); g.lineTo(170, -30); g.quadraticCurveTo(220, -40, 230, -70); g.quadraticCurveTo(210, 20, 150, 50); g.lineTo(-150, 50); g.quadraticCurveTo(-205, 30, -200, -30); g.closePath(); };
+        const hg = g.createLinearGradient(0, -70, 0, 50); hg.addColorStop(0, '#a8682e'); hg.addColorStop(1, '#5a3014'); g.fillStyle = hg; hull(); g.fill();
+        g.save(); hull(); g.clip(); g.strokeStyle = 'rgba(40,20,6,0.45)'; g.lineWidth = 3; for (let y = -60; y < 50; y += 14) { g.beginPath(); g.moveTo(-210, y); g.lineTo(240, y + 4); g.stroke(); }
+        g.fillStyle = '#e8c040'; g.fillRect(-210, -36, 450, 7); g.fillStyle = '#c82a2a'; g.fillRect(-210, 8, 450, 6); g.restore();
+        hull(); ol(g, 6, INK);
+        // gunports with cannons poking out
+        for (let k = 0; k < 4; k++) { const x = -60 + k * 55; g.fillStyle = '#2a1608'; MGH.rr(g, x - 12, -14, 24, 20, 4); g.fill(); g.fillStyle = '#3a3a44'; MGH.rr(g, x - 6, -8, 22, 9, 4); g.fill(); }
+        g.fillStyle = '#ffe8a0'; g.beginPath(); g.arc(-125, -50, 7, 0, 7); g.arc(-105, -50, 7, 0, 7); g.fill(); // stern windows
+        // bowsprit
+        g.strokeStyle = '#6a3a14'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(215, -60); g.lineTo(290, -110); g.stroke();
+        // masts, yards and billowing striped sails
+        const mast = (x, h) => { g.strokeStyle = '#5a3010'; g.lineWidth = 11; g.beginPath(); g.moveTo(x, -30); g.lineTo(x, -30 - h); g.stroke(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 5, -30); g.lineTo(x - 5, -30 - h); g.stroke(); };
+        const sail = (x, top, w, h) => { const puff = 18 + Math.sin(t * 2 + x) * 4; g.beginPath(); g.moveTo(x - w / 2, top); g.lineTo(x + w / 2, top); g.quadraticCurveTo(x + w / 2 + puff, top + h / 2, x + w / 2 - 4, top + h); g.lineTo(x - w / 2 + 4, top + h); g.quadraticCurveTo(x - w / 2 + puff, top + h / 2, x - w / 2, top); g.closePath();
+          g.save(); g.clip(); g.fillStyle = '#fbf4e0'; g.fillRect(x - w, top - 10, w * 2, h + 20); g.fillStyle = '#e83a3a'; for (let k = 0; k < 3; k++) g.fillRect(x - w / 2 - 20 + k * w / 3 + w / 9, top - 10, w / 9, h + 20); g.fillStyle = 'rgba(0,0,0,0.08)'; g.fillRect(x + w / 6, top - 10, w, h + 20); g.restore(); ol(g, 4, INK);
+          g.strokeStyle = '#5a3010'; g.lineWidth = 7; g.beginPath(); g.moveTo(x - w / 2 - 10, top); g.lineTo(x + w / 2 + 10, top); g.stroke(); };
+        // rigging
+        g.strokeStyle = 'rgba(42,22,8,0.6)'; g.lineWidth = 2; for (const [x0, y0, x1, y1] of [[-140, -70, -40, -300], [190, -40, 60, -260], [-40, -300, 60, -260], [290, -110, 60, -260]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+        mast(-40, 280); mast(60, 240); sail(-40, -280, 130, 100); sail(-40, -168, 160, 110); sail(60, -236, 110, 86); sail(60, -140, 140, 96);
+        // jolly roger
+        const wv = Math.sin(t * 4) * 6; g.fillStyle = '#1a1a1a'; g.beginPath(); g.moveTo(-40, -330); g.quadraticCurveTo(0, -330 + wv, 34, -326); g.lineTo(34, -292); g.quadraticCurveTo(0, -296 + wv, -40, -296); g.closePath(); g.fill(); ol(g, 3, INK);
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(-4, -314, 8, 0, 7); g.fill(); g.fillRect(-9, -308, 10, 4); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(-18, -302); g.lineTo(10, -320); g.moveTo(-18, -320); g.lineTo(10, -302); g.stroke(); g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(-7, -315, 2, 0, 7); g.arc(-1, -315, 2, 0, 7); g.fill();
+        // crow's nest
+        g.fillStyle = '#7a4a1a'; MGH.rr(g, -60, -306, 40, 16, 4); g.fill(); ol(g, 3, INK);
+        // the deck cannon swings toward the aimed side
+        g.save(); g.translate(150, -40); g.rotate(-0.25 + Math.sin(SIDEA[P.aim]) * 0.15); g.fillStyle = '#3a3a44'; MGH.rr(g, 0, -10, 64, 20, 9); g.fill(); ol(g, 3, '#14141a'); g.fillStyle = '#5a5a66'; g.fillRect(4, -7, 50, 4); g.restore();
+        g.fillStyle = '#6a3a14'; g.beginPath(); g.arc(150, -34, 12, 0, 7); g.fill(); ol(g, 3, INK);
+        if (P.boom > 0) { MGH.glow(g, 225, -55, 90 * P.boom, 'rgba(255,210,100,0.85)'); for (let k = 0; k < 7; k++) { g.fillStyle = `rgba(230,230,230,${0.7 * P.boom})`; g.beginPath(); g.arc(230 + k * 22, -60 - k * 9, 18 + k * 7, 0, 7); g.fill(); } }
         g.restore();
-        // treasure pot display
-        g.fillStyle = '#5a3418'; MGH.rr(g, -70, 100, 140, 50, 12); g.fill(); ol(g, 4, '#2a1a0a'); emo(g, '💰', -40, 126, 30); g.font = '900 26px "Arial Black", Arial'; g.textAlign = 'center'; g.fillStyle = '#ffd34d'; g.fillText(String(P.pot), 22, 136);
+        // bow wave and sparkles on the water
+        g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 5; g.lineCap = 'round'; for (let k = 0; k < 4; k++) { const x = -60 + k * 110 + Math.sin(t * 2 + k) * 8; g.beginPath(); g.arc(x, 66 + bob * 0.3, 22, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+        g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(90, 52 + bob, 200, 14, 0, 0, 7); g.fill(); // waterline
         g.restore(); },
       under(g, G, t) { const P = G.pirate;
         if (P.tide) BD.BRANCHES.forEach(B => B.ids.forEach(id => { const s = BD.spaces[id]; g.fillStyle = 'rgba(40,140,220,0.6)'; g.beginPath(); g.ellipse(s.x, s.y, 90, 60, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 4; g.beginPath(); g.arc(s.x + Math.sin(t * 2 + id) * 10, s.y - 10, 30, 3.6, 5.8); g.stroke(); }));
