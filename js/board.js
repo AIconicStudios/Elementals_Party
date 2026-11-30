@@ -671,7 +671,7 @@ const Board = {
     g.save(); g.fillStyle = 'rgba(20,12,44,0.62)'; Shell.rr(g, 380, 8, 520, 46, 23); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2; g.stroke(); g.restore();
     Shell.text(g, `Round ${Math.max(1, G.round)}/${G.rounds}`, 455, 39, 19, '#fff');
     Shell.text(g, `${tod.icon} ${tod.name}`, 590, 39, 17, tod.col);
-    Shell.text(g, `⭐ ${BD.BANK_NAMES[G.starBank].split(' ')[0]} · ${G.starPrice ? G.starPrice() : BD.STAR}🪙`, 740, 39, 16, '#ffe680');
+    Shell.text(g, `⭐ ${BD.AREA_SHORT ? BD.AREA_SHORT[G.starBank] : BD.BANK_NAMES[G.starBank].split(' ')[0]} · ${G.starPrice ? G.starPrice() : BD.STAR}🪙`, 740, 39, 16, '#ffe680');
     if (G.rule) Shell.text(g, G.rule.icon + (G.weatherNow ? ' ' + BD.WEATHER[G.weatherNow].icon : ''), 860, 39, 18, '#fff');
     if (G.info) { // icon chips instead of a sentence: where the 🗿 Alternator stands next, and the zoo beast's hunger
       const alt = G.guard.indexOf('alternator'), nextIcon = alt >= 0 ? (G.alt[alt] === 'main' ? BD.BRANCHES[alt].icon : '🛣️') : null, k = Math.min(1, G.zoo.size / BD.ZOOSTAR);

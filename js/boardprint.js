@@ -89,6 +89,7 @@
     if (TH.over) TH.over(g, G, t);
     BD.HOLDS.forEach((h, k) => hold(g, h, k, G, t));
     if (TH.top) TH.top(g, G, t);
+    if (G.map && Board.drawAreas) Board.drawAreas(g, G, t);
     const sb = BD.spaces[G.map === 'star' && G.fall !== undefined ? G.fall : G.starBank * 10 + 5], hop = U.starHop ? Math.min(1, U.starHop.t / 1.4) : 1;
     g.save(); g.translate(sb.x, sb.y - 90 - (1 - hop) * 300 + Math.sin(t * 3) * 6); MGH.glow(g, 0, 0, 90, 'rgba(255,255,200,0.9)'); star(g, 0, 0, 46, '#ffd02a'); g.strokeStyle = NAVY; g.lineWidth = 5; g.beginPath(); for (let a = 0; a < 10; a++) { const rr = a % 2 ? 21 : 46, an = -Math.PI / 2 + a * Math.PI / 5; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); g.stroke(); g.restore();
     // the Ankar: a sticker that turns red as it gets angry

@@ -68,7 +68,7 @@
     if (Board.flyStar) { const s = BD.spaces[G.fall]; Board.flyStar({ x: s.x, y: s.y - 120 }, { x: Board.tok[i].x, y: Board.tok[i].y - 70 }); Board.confetti(Board.tok[i].x, Board.tok[i].y - 80, 50); Board.emote(i, '🤩'); }
     await say(`⭐ ${p.name} caught the falling star! ⭐`, '', 2000); Board.ui.starGet = null;
     const from = G.fall; dropStar(G, from); Board.ui.starHop = { t: 0 }; Sfx.whoosh();
-    await say('🌠 Another star falls…', `…somewhere on the ${SIDES[G.starBank]} side!`, 1800); Board.ui.starHop = null;
+    await say('🌠 Another star falls…', `…somewhere around ${Board.area(G.starBank)}!`, 1800); Board.ui.starHop = null;
   }
 
   // ---------------------------------------------------------------- the map
@@ -80,7 +80,7 @@
     guardSpot(f) { const B = BD.BRANCHES[f], A = BD.spaces[B.a], Z = BD.spaces[B.ids[0]]; return { x: (A.x + Z.x) / 2 + (Z.y - A.y) * 0.7, y: (A.y + Z.y) / 2 - (Z.x - A.x) * 0.7 }; },
     setup(G) {
       geometry(); types(); constellations(G);
-      G.sky = { rot: 0, comet: null, turnT: 0 }; G.moon = 1; G.noBankStar = true; G.banks = [0, 1, 2, 3];
+      G.sky = { rot: 0, comet: null, turnT: 0, cometNext: R.int(0, 3) }; G.moon = 1; G.noBankStar = true; G.banks = [0, 1, 2, 3];
       exits(G); dropStar(G);
       G.guard = [null, null, null, null]; G.guard[R.int(0, 3)] = 'collector';
       BoardArt._props = null;
@@ -97,14 +97,14 @@
       for (const gr of G.cst.groups) { const o = owns(G, gr); if (o >= 0) { G.gain(o, 4); await say(`✨ ${gr.name} shines for ${G.P(o).name}`, '+4 coins from the constellation.', 1300); } }
       // every third round a comet sweeps a side
       if ((G.round + 1) % 3 === 0) {
-        const k = R.int(0, 3), riders = G.players.filter(p => { const s = BD.spaces[p.pos]; return (s.i < 40 && Math.floor(s.i / 10) === k) || s.branch === k; });
+        const k = G.sky.cometNext !== undefined ? G.sky.cometNext : R.int(0, 3), riders = G.players.filter(p => { const s = BD.spaces[p.pos]; return (s.i < 40 && Math.floor(s.i / 10) === k) || s.branch === k; });
         G.sky.comet = { side: k, t: 0 }; Sfx.whoosh(true);
-        await say('☄️ A COMET!', `It streaks across the ${SIDES[k]} side${riders.length ? ' — anyone there can hop on!' : '… nobody is there to catch it.'}`, 2000);
+        await say('☄️ A COMET!', `It streaks across ${Board.area(k)}${riders.length ? ' — anyone there can hop on!' : '… nobody is there to catch it.'}`, 2000);
         for (const p of riders) {
           const go = await Board.ask(p.i, `☄️ ${p.name}: ride the comet to the falling star?`, [{ label: '☄️ Hop on!', value: 1 }, { label: 'Stay here', value: 0 }], () => BD.dist(p.pos, G.fall) > 6 ? 1 : 0);
           if (go) { p.pos = back(G.fall); Board.snap(p.i); Sfx.whoosh(true); await say(`☄️ Wheee! ${p.name} rides the comet`, 'right up beside the falling star!', 1600); }
         }
-        G.sky.comet = null;
+        G.sky.comet = null; G.sky.cometNext = R.int(0, 3);
       }
     },
     remap() { return null; },

@@ -107,7 +107,7 @@
   // ---- each board's own structure: how many inner paths, how many guardians, how many banks (the 4 Holds always stay)
   const STRUCT = {
     carnival: { forks: [0, 1, 2, 3], kinds: ['collector', 'competitor'], banks: [0, 1, 2, 3], sub: 'prize', desc: '4 ride paths · 2 guardians (Collector & Competitor) · the star visits all 4 banks.' },
-    volcano: { forks: [0, 2], kinds: ['competitor'], banks: [0, 2], sub: 'spring', desc: 'Only 2 switchback trails (north & south) · 1 guardian · just 2 banks — the star swaps between them.' },
+    volcano: { forks: [0, 2], kinds: ['competitor'], banks: [0, 2], sub: 'spring', desc: 'Only 2 switchback trails (by Dino Nest & Hot Springs) · 1 guardian · just 2 banks — the star swaps between them.' },
     pirate: { forks: [0, 1, 3], kinds: ['gate', 'alternator'], banks: [0, 2, 3], sub: 'dig', desc: '3 island trails · 2 guardians (Locked Gate & Alternator) · 3 island banks.' },
     clock: { forks: [0, 1, 2, 3], kinds: [], banks: [0, 1, 2, 3], sub: 'gear', desc: '4 gear stairs with NO guardians · the star follows the clock hand to a new bank every round.' },
   };

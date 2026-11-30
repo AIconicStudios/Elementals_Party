@@ -65,13 +65,13 @@
     volcano: {
       name: 'Volcano Rumble', icon: '🌋', blurb: 'The fuse grows each round — when the volcano blows, lava floods a side of the loop!',
       theme: { key: 'volcano', title: 'VOLCANO RUMBLE', ring: '#3a1a10', inner: '#ff6a1a', bg: ['#ffe8c0', '#ff9a4a', '#a8301a'], ray: ['rgba(255,240,200,0.16)', 'rgba(140,30,10,0.14)'], bub: ['#4a2a1a', '#6a3a2a', '#ff8a3a', '#3a2a2a', '#8a4a2a'], star: '#ffd0a0', logo: ['#fff0a0', '#ff8a2a', '#c8201a'] },
-      setup(G) { G.volc = { heat: 0, lava: null }; },
+      setup(G) { G.volc = { heat: 0, lava: null, next: R.int(0, 3) }; },
       async roundEnd(G) {
         const V = G.volc; if (V.lava && G.round >= V.lava.until) { V.lava = null; await say('🌋 The lava cools…', 'That side of the loop is safe again.', 1600); }
         V.heat++; Board.cam.target = { x: 1400, y: 825 };
-        if (V.heat < 3) { MGH.shake && MGH.shake(4); Sfx.tone(60, 0.5, 'sawtooth', 0.05); await say(`🌋 Rumble… (${V.heat}/3)`, V.heat === 2 ? 'It will ERUPT next round!' : 'The fuse is getting shorter.', 1700); Board.cam.target = null; return; }
-        V.heat = 0; const k = R.int(0, 3); V.lava = { side: k, until: G.round + 2 }; V.blast = 1.5; MGH.shake && MGH.shake(14); Sfx.boom(); Sfx.boom();
-        await say('🌋 ERUPTION!', `Lava pours down the ${['north', 'east', 'south', 'west'][k]} road for two rounds — walking through it singes your coins!`, 2600);
+        if (V.heat < 3) { MGH.shake && MGH.shake(4); Sfx.tone(60, 0.5, 'sawtooth', 0.05); await say(`🌋 Rumble… (${V.heat}/3)`, V.heat === 2 ? `It will ERUPT next round — onto ${Board.area(V.next)}!` : `The fuse is getting shorter. Lava is heading for ${Board.area(V.next)}.`, 1700); Board.cam.target = null; return; }
+        V.heat = 0; const k = V.next !== undefined ? V.next : R.int(0, 3); V.next = R.int(0, 3); V.lava = { side: k, until: G.round + 2 }; V.blast = 1.5; MGH.shake && MGH.shake(14); Sfx.boom(); Sfx.boom();
+        await say('🌋 ERUPTION!', `Lava pours over ${Board.area(k)} for two rounds — walking through it singes your coins!`, 2600);
         for (const p of G.players) if (side(k).some(s => s.i === p.pos)) { G.gain(p.i, -5); await say(`🔥 ${p.name} is caught in the lava!`, 'Ouch — 5 coins burned.', 1500); }
         Board.cam.target = null;
       },
@@ -129,8 +129,8 @@
         const P = G.pirate, k = P.aim; Board.cam.target = { x: 1400, y: 825 }; P.boom = 1.2; Sfx.boom(); MGH.shake && MGH.shake(10);
         const hit = G.players.filter(p => side(k).some(s => s.i === p.pos) || BD.spaces[p.pos].i === k * 10 + 5);
         let lost = 0; for (const p of hit) { const n = Math.min(4, p.coins); p.coins -= n; lost += n; Board.float(p.i, `💥−${n}🪙`, '#ff8a8a'); } P.pot += lost;
-        await say('💥 CANNON FIRE!', hit.length ? `The ship blasts the ${['north', 'east', 'south', 'west'][k]} road — ${hit.map(p => p.name).join(', ')} lose${hit.length > 1 ? '' : 's'} coins into the buried treasure (now ${P.pot}🪙)!` : `A splash on the ${['north', 'east', 'south', 'west'][k]} road — nobody hit. Treasure: ${P.pot}🪙.`, 2400);
-        P.aim = R.int(0, 3); await say('🎯 The crew aims at the next side…', `Watch out, ${['north', 'east', 'south', 'west'][P.aim]} road!`, 1500);
+        await say('💥 CANNON FIRE!', hit.length ? `The ship blasts ${Board.area(k)} — ${hit.map(p => p.name).join(', ')} lose${hit.length > 1 ? '' : 's'} coins into the buried treasure (now ${P.pot}🪙)!` : `A splash on the ${Board.area(k)} road — nobody hit. Treasure: ${P.pot}🪙.`, 2400);
+        P.aim = R.int(0, 3); await say('🎯 The crew swings the cannon…', `Next shot: ${Board.area(P.aim)}! Look for the red crosshair.`, 1700);
         const tideNow = G.round % 3 === 2; if (tideNow !== P.tide) { P.tide = tideNow;
           if (tideNow) { for (const p of G.players) { const s = BD.spaces[p.pos]; if (s.branch !== undefined) { p.pos = BD.BRANCHES[s.branch].a; Board.snap(p.i); } } await say('🌊 HIGH TIDE!', 'The inner paths are flooded for a round — everyone must take the main road (anyone out there washes back to the fork).', 2600); }
           else await say('🏝️ The tide goes out.', 'The inner paths are dry again.', 1500); }
@@ -201,7 +201,7 @@
       async roundEnd(G) {
         const C = G.clock; C.side = (C.side + 1) % 4; Sfx.tone(880, 0.3, 'sine', 0.05);
         const chime = (G.round + 1) % 4 === 0; C.flip = chime;
-        await say(`🕰️ Tick… the hand points ${['north', 'east', 'south', 'west'][C.side]}!`, 'Spaces on that side pay TRIPLE next round.', 1700);
+        await say(`🕰️ Tick… the hand points at ${Board.area(C.side)}!`, 'Blue spaces there pay TRIPLE next round.', 1700);
         if (chime) { for (let k = 0; k < 3; k++) Sfx.tone(392, 0.6, 'sine', 0.06, 0, k * 0.4); await say('🔔 MIDNIGHT CHIME!', 'For one round blue spaces COST coins and red spaces GIVE coins!', 2600); }
       },
       remap(G, s) { const C = G.clock; if (C.flip && (s.type === 'blue' || s.type === 'red')) return s.type === 'blue' ? 'red' : 'blue'; return null; },
