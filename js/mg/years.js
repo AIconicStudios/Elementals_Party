@@ -3,10 +3,10 @@
 //   Ride (hold →) and your tank drains. Roadside fuel stations refill a tank in the same 3 s however
 //   empty it is — and you can't refill a full tank — so: stop now, or gamble on the next one?
 //   Run dry and you must push the bike at a crawl… or hop off (B), jog to a station for a can of fuel and
-//   jog back. Shuffling about on foot attracts ZOMBIES (the more you walk, the more of them); bonk one with
-//   your can (A at the right moment) — but every bonk dents the can and it holds a little less.
+//   jog back. ROADBLOCKS: smash through (fast, but your tank shrinks for good) or hop off and clear them by hand —
+//   slower, but you find a fuel stash under the debris: a full tank and a bigger tank (+1).
 (() => {
-  const L = 34000, RIDE = 300, PUSH = 75, FOOT = 100, TANK = 10, BURN = 2.0, REFILL = 3, CANFILL = 1.0, CLEAR = 2.0, LANE = 170;
+  const L = 34000, RIDE = 300, PUSH = 75, FOOT = 100, TANK = 10, BURN = 2.0, REFILL = 3, CANFILL = 1.0, CLEAR = 1.6, LANE = 170;
   const SEASON = [
     { n: '🌸 Spring', sky: ['#9ad8ff', '#e8f6ff'], hill: '#7cc86a', hill2: '#5aa850', tree: '#ffb8d8', trunk: '#7a5a3a', ground: '#8ad070' },
     { n: '☀️ Summer', sky: ['#4ab0f0', '#c8ecff'], hill: '#5ab84a', hill2: '#3a9a3a', tree: '#3aa040', trunk: '#6a4a2a', ground: '#6ac050' },
@@ -49,8 +49,8 @@
 
   MG.def({
     id: 'yearspassed', name: 'Years Passed', type: 'Race', controls: 'Move + A & B buttons', dur: 240,
-    rows: [['lr', 'Ride (← to roll back)'], ['a', 'Refuel at a station · HOLD to clear a roadblock · bonk zombies'], ['b', 'Hop off to clear a roadblock']],
-    how: 'Ride with →; riding burns fuel and stations refill your tank (A). Out of fuel? Push the bike — slowly. ROADBLOCKS: smash through at speed (fast, but your tank shrinks by 1 for good) or hop off (B) and HOLD A to clear it — slower, and a zombie may jump you (A as it lunges).',
+    rows: [['lr', 'Ride (← to roll back)'], ['a', 'Refuel at a station · HOLD to clear a roadblock'], ['b', 'Hop off to clear a roadblock']],
+    how: 'Ride with →; riding burns fuel and stations refill your tank (A). Out of fuel? Push the bike — slowly. ROADBLOCKS: smash through at speed (fast, but your tank shrinks by 1 for good) or hop off (B) and HOLD A to clear it — slower, but you find a FUEL STASH under the debris (full tank AND a bigger tank +1). Clearing is worth it!',
     wins: 'First to the finish line (or furthest when time runs out).',
     init(m, S) {
       S.st = []; for (let x = 2600; x < L - 1500; x += R.range(2000, 3600)) S.st.push(x);
@@ -68,7 +68,7 @@
         P.msgT -= dt; if (P.fin) return;
         const a = m.axis(i), me = !m.bot(i);
         if (P.busy > 0) { P.busy -= dt; P.v = 0; if (P.busy <= 0 && P.busyK === 'refill') { P.fuel = P.tank; P.mode = 'ride'; if (me) Sfx.coin(); } return; }
-        // clearing a roadblock on foot: hold A; a zombie may jump out of the bushes
+        // clearing a roadblock on foot: hold A; you find a fuel stash under it
         if (P.mode === 'clear') {
           if (P.z) { const Z = P.z; Z.t += dt;
             if (!Z.res && Z.t > 1.0 && Z.t < 1.55 && m.pressed(i, 'a')) { Z.res = 'bonk'; Z.rt = 0; this.say(P, 'BONK!'); Sfx.thud(); MGH.shake(3); }
@@ -76,7 +76,7 @@
             if (Z.res) { Z.rt += dt; if ((Z.res === 'bonk' && Z.rt > 0.6) || (Z.res === 'grab' && Z.rt > 2.2)) P.z = null; }
             return; }
           if (m.held(i, 'a')) { P.clr += dt; P.wob += dt * 6; if (P.zNext !== undefined && P.clr > P.zNext) { P.zNext = undefined; P.z = { t: 0, k: R.range(0, 9) }; this.say(P, '🧟 Zombie!'); if (me) Sfx.tone(120, 0.4, 'sawtooth', 0.04); } }
-          if (P.clr >= CLEAR) { P.done.add(P.rbX); P.mode = P.fuel > 0 ? 'ride' : 'push'; this.say(P, 'Road clear!'); if (me) Sfx.tone(700, 0.1, 'triangle', 0.05); }
+          if (P.clr >= CLEAR) { P.done.add(P.rbX); P.tank = Math.min(TANK + 3, P.tank + 1); P.fuel = P.tank; P.mode = 'ride'; P.clears = (P.clears || 0) + 1; this.say(P, `Road clear! ⛽ Fuel stash: full tank (${P.tank})`); if (me) Sfx.tone(700, 0.1, 'triangle', 0.05); }
           if (m.pressed(i, 'b') && P.clr < 0.2) { P.mode = P.fuel > 0 ? 'ride' : 'push'; }
           return;
         }
@@ -93,7 +93,7 @@
         P.x = nx;
         if (P.mode === 'ride') { P.fuel -= (Math.abs(P.v) / RIDE) * dt / BURN; if (P.fuel <= 0) { P.fuel = 0; P.mode = 'push'; P.v = Math.min(P.v, PUSH); this.say(P, '⛽ Out of fuel — push to a station!'); if (me) Sfx.tone(200, 0.4, 'square', 0.03, -60); } }
         if (m.pressed(i, 'a') && atSt) { if (P.fuel >= P.tank - 0.05) { this.say(P, 'Tank is full!'); if (me) Sfx.tone(240, 0.08, 'square', 0.03); } else { P.busy = REFILL; P.busyK = 'refill'; P.v = 0; } }
-        if (m.pressed(i, 'b')) { if (rb !== undefined) { P.mode = 'clear'; P.rbX = rb; P.x = Math.min(P.x, rb - 120); P.v = 0; P.clr = 0; P.blkMsg = false; P.zNext = Math.random() < 0.45 ? R.range(0.3, CLEAR - 0.4) : undefined; } else this.say(P, 'No roadblock here'); }
+        if (m.pressed(i, 'b')) { if (rb !== undefined) { P.mode = 'clear'; P.rbX = rb; P.x = Math.min(P.x, rb - 120); P.v = 0; P.clr = 0; P.blkMsg = false; P.zNext = undefined; } else this.say(P, 'No roadblock here'); }
         if (P.x >= L) { P.fin = m.t; S.order.push(i); this.say(P, S.order.length === 1 ? '🏁 WINNER!' : '🏁 Finished!'); Sfx.star(); MGH.burst(640, LANE * i + 120, ['#ffe680', '#fff', m.players[i].color], 24, { speed: 260 }); }
       });
       if (S.order.length && S.endT === undefined) S.endT = 30; if (S.order.length >= 4 && S.endT > 2) S.endT = 2;
@@ -105,7 +105,7 @@
       if (P.mode === 'clear') { if (P.z) { if (!P.z.res && P.z.t > (P.z.bt || (P.z.bt = Math.random() < 0.72 ? R.range(1.05, 1.45) : 9))) tap('a'); return; } v.a = true; return; }
       const atSt = this.stAt(S, P.x), rb = this.rbAhead(S, P, 260);
       // a roadblock ahead: smash it (if the tank can spare it) or stop and clear it
-      if (rb !== undefined) { if (P.plan === undefined || P.planX !== rb) { P.planX = rb; P.plan = P.mode === 'ride' && P.tank > 7 && Math.random() < 0.55 ? 'smash' : 'clear'; }
+      if (rb !== undefined) { if (P.plan === undefined || P.planX !== rb) { P.planX = rb; P.plan = P.mode === 'ride' && P.tank > 7 && Math.random() < 0.35 ? 'smash' : 'clear'; }
         if (P.plan === 'clear' || P.mode === 'push') { if (rb - P.x < 190) { tap('b'); return; } v.ax = 0.6; return; }
         if (P.v < 160 && rb - P.x < 60) { v.ax = -1; P.plan = 'clear'; return; } v.ax = 1; return; }
       if (P.mode === 'ride') {

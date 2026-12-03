@@ -169,7 +169,7 @@
     hoopduel: 'A = jump, B = shoot. Defence: B swipes on the ground, A jumps to steal. Guess wrong and you get tired. First to 5.',
     boxing: 'A = jab, toward + A = hook. Hold B to guard — guard right before a punch to parry. Three knockdowns wins.',
     treasuredig: 'Sweep your detector — faster beeps mean closer. Press A to dig. First to find the chest wins.',
-    yearspassed: 'Hold → to ride (← to ride back). Refill at stations with A. Out of fuel? B to walk with your can — A bonks zombies.',
+    yearspassed: 'Hold → to ride. Refill at stations with A. Roadblock? Smash through (tank shrinks) or B to hop off and hold A to clear it — you find a fuel stash: full and bigger tank!',
     clockduel: 'A = jump, B = power (UP+B recover). Ride the clock hands. Knock your rival out 3 times.',
   };
   Object.entries(H).forEach(([id, s]) => { const g = MG.byId[id]; if (g) { g.howLong = g.how; g.how = s; } });

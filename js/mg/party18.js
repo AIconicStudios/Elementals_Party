@@ -168,11 +168,11 @@ MG.def({
 MG.def({
   id: 'beach', name: 'Beach Sweep', type: 'Coins', controls: 'Move + button', dur: 45,
   rows: [['stick', 'Walk the beach'], ['a', 'Drop your bag in your bin']],
-  how: 'Tidy the beach! Walk over litter to pick it up (you can carry six pieces), then bring it to YOUR bin and it counts. Now and then a sparkling GOLDEN bottle washes up — it\'s worth 3, but it fades away fast! Grumpy crabs scuttle sideways — touch one and you drop everything. Waves wash up now and then and push you back up the sand. Cleanest helper wins!',
+  how: 'Tidy the beach! Walk over litter to pick it up (it goes in a trash bag on your back — up to six pieces, and the fuller the bag the SLOWER you walk), then bring it to YOUR bin and it counts. Now and then a sparkling GOLDEN bottle washes up — it\'s worth 3, but it fades away fast! Grumpy crabs scuttle sideways — touch one and you drop everything. Waves wash up now and then and push you back up the sand. Cleanest helper wins!',
   wins: 'Most litter binned.',
   BIN: [[120, 200], [1160, 200], [120, 560], [1160, 560]],
   init(m, S) { S.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(this.BIN[i][0] + (i % 2 ? -80 : 80), this.BIN[i][1], 20), { carry: 0, val: 0, bank: 0, stun: 0 })); S.gold = 6; S.lit = []; for (let k = 0; k < 14; k++) S.lit.push(this.litter()); S.crabs = [0, 1, 2].map(() => ({ x: R.range(300, 980), y: R.range(220, 620), vx: R.pick([-1, 1]) * R.range(90, 150), t: 0 })); S.wave = { t: R.range(5, 8), on: 0 }; },
-  litter() { return { x: R.range(230, 1050), y: R.range(170, 660), k: R.int(0, 3) }; },
+  litter() { return { x: R.range(230, 1050), y: R.range(170, 660), k: R.int(0, 4), rot: R.range(-1.4, 1.4) }; },
   update(m, S, dt) {
     S.gold -= dt; if (S.gold <= 0) { S.gold = R.range(6, 10); S.lit.push(Object.assign(this.litter(), { k: 9, v: 3, life: 7 })); Sfx.tone(1400, 0.1, 'triangle', 0.04); }
     S.lit.forEach(l => { if (l.life !== undefined) { l.life -= dt; if (l.life <= 0) l.got = true; } });
@@ -180,7 +180,7 @@ MG.def({
     S.crabs.forEach(c => { c.t += dt; c.x += c.vx * dt; if (c.x < 220 || c.x > 1060) c.vx *= -1; c.y += Math.sin(c.t * 2) * 20 * dt; });
     S.b.forEach((b, i) => {
       b.stun -= dt; const a = m.axis(i);
-      if (b.stun > 0) { b.vx *= 0.9; b.vy *= 0.9; } else MGH.steer(b, a.x, a.y, dt, 1800, 280 - b.carry * 12, 7);
+      if (b.stun > 0) { b.vx *= 0.9; b.vy *= 0.9; } else MGH.steer(b, a.x, a.y, dt, 1800, 300 - b.carry * 27, 7); if (Math.abs(b.vx) > 20) b.face = Math.sign(b.vx);
       if (S.wave.on > 0 && b.y > 360) b.vy -= 900 * dt;
       MGH.integrate(b, dt, 40, 150, 1240, 700);
       S.lit.forEach(l => { if (!l.got && b.carry < 6 && dist(l.x, l.y, b.x, b.y) < (l.k === 9 ? 38 : 30)) { l.got = true; b.carry++; b.val += l.v || 1; if (l.k === 9) { Sfx.coin(); MGH.pop('+3 GOLDEN!', l.x, l.y - 30, '#ffe680', 18); } else Sfx.pop(); } });
@@ -204,10 +204,28 @@ MG.def({
     g.fillStyle = MGH.grad(g, 0, 720, ['#f4e0a8', '#e8c880']); g.fillRect(0, 0, 1280, 720);
     g.fillStyle = MGH.grad(g, 0, 150, ['#5ab8f0', '#8ad0f8']); g.fillRect(0, 40, 1280, 110);
     const wv = S.wave.on > 0 ? Math.sin((1 - S.wave.on / 1.6) * Math.PI) : 0; g.fillStyle = 'rgba(120,200,255,0.55)'; g.beginPath(); g.moveTo(0, 720); for (let x = 0; x <= 1280; x += 40) g.lineTo(x, 720 - wv * 360 + Math.sin(x * 0.03 + m.t * 3) * 10); g.lineTo(1280, 720); g.fill();
-    this.BIN.forEach(([x, y], i) => { g.fillStyle = m.players[i].color; MGH.rr(g, x - 26, y - 36, 52, 66, 8); g.fill(); g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(x - 26, y - 36, 52, 10); MGH.text(g, `${S.b[i].bank}`, x, y + 12, 20, '#fff', 'center', 'bold'); });
-    S.lit.forEach(l => { if (l.k === 9) { const a = Math.min(1, l.life / 1.5); g.globalAlpha = a; MGH.glow(g, l.x, l.y, 34, 'rgba(255,220,80,0.7)'); g.fillStyle = '#ffc83a'; MGH.rr(g, l.x - 8, l.y - 18, 16, 32, 6); g.fill(); g.fillStyle = '#fff6b0'; g.fillRect(l.x - 4, l.y - 24, 8, 8); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(l.x - 5, l.y - 12, 3, 18); if ((m.t * 3) % 1 < 0.3) MGH.star(g, l.x + 10, l.y - 18, 5, '#fff', m.t, false); g.globalAlpha = 1; return; } if (l.k === 0) { g.fillStyle = '#7ab8e8'; MGH.rr(g, l.x - 6, l.y - 14, 12, 26, 4); g.fill(); } else if (l.k === 1) { g.fillStyle = '#c8c8d0'; g.beginPath(); g.ellipse(l.x, l.y, 10, 7, 0.4, 0, 7); g.fill(); } else if (l.k === 2) { g.fillStyle = '#e84a4a'; g.fillRect(l.x - 10, l.y - 6, 20, 12); } else { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(l.x - 10, l.y + 8); g.lineTo(l.x, l.y - 10); g.lineTo(l.x + 10, l.y + 8); g.fill(); } });
+    this.BIN.forEach(([x, y], i) => { const c = m.players[i].color; g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(x + 4, y + 34, 34, 9, 0, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(x - 28, y - 30); g.lineTo(x + 28, y - 30); g.lineTo(x + 23, y + 32); g.lineTo(x - 23, y + 32); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; g.stroke(); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x - 20, y - 26, 6, 52); g.fillStyle = Char.shade(c, -0.25); MGH.rr(g, x - 32, y - 40, 64, 12, 4); g.fill(); g.fillStyle = '#222'; for (const dx of [-16, 16]) { g.beginPath(); g.arc(x + dx, y + 33, 6, 0, 7); g.fill(); } MGH.text(g, '♻', x, y + 2, 20, 'rgba(255,255,255,0.85)', 'center', 'bold'); MGH.text(g, `${S.b[i].bank}`, x, y + 24, 16, '#fff', 'center', 'bold'); });
+    const LIT = (l) => { g.save(); g.translate(l.x, l.y); g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.ellipse(2, 8, 18, 6, 0, 0, 7); g.fill(); g.rotate(l.rot || 0);
+      if (l.k === 0) { g.fillStyle = '#d8302a'; MGH.rr(g, -14, -7, 28, 14, 5); g.fill(); g.fillStyle = '#c8ccd4'; g.fillRect(-14, -7, 4, 14); g.fillRect(10, -7, 4, 14); g.fillStyle = '#fff'; g.fillRect(-4, -4, 8, 8); g.strokeStyle = '#8a1a1a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-6, -7); g.lineTo(-2, 7); g.stroke(); }
+      else if (l.k === 1) { g.fillStyle = 'rgba(160,220,255,0.75)'; MGH.rr(g, -16, -6, 26, 12, 6); g.fill(); g.strokeStyle = 'rgba(60,120,170,0.8)'; g.lineWidth = 1.5; g.stroke(); g.fillRect(10, -3, 6, 6); g.fillStyle = '#3a8aff'; g.fillRect(14, -4, 4, 8); g.fillStyle = '#e8f6ff'; g.fillRect(-8, -6, 8, 12); }
+      else if (l.k === 2) { g.fillStyle = '#ffb02a'; g.beginPath(); g.moveTo(-14, -9); g.lineTo(12, -11); g.lineTo(14, 9); g.lineTo(-12, 11); g.closePath(); g.fill(); g.strokeStyle = '#a8601a'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#e8323e'; g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.moveTo(-10, -6); g.lineTo(-4, -2); g.moveTo(6, 4); g.lineTo(10, 7); g.stroke(); }
+      else if (l.k === 3) { g.fillStyle = '#ffe04a'; for (const a2 of [-0.9, 0, 0.9]) { g.save(); g.rotate(a2); g.beginPath(); g.ellipse(0, 7, 4, 10, 0, 0, 7); g.fill(); g.restore(); } g.fillStyle = '#8a6a1a'; g.beginPath(); g.arc(0, 0, 3, 0, 7); g.fill(); }
+      else { g.fillStyle = '#f0ece0'; g.beginPath(); g.moveTo(-15, -9); g.lineTo(13, -10); g.lineTo(15, 8); g.lineTo(-13, 10); g.closePath(); g.fill(); g.strokeStyle = 'rgba(80,80,80,0.6)'; g.lineWidth = 1; for (let q = -5; q <= 5; q += 3) { g.beginPath(); g.moveTo(-10, q); g.lineTo(10, q); g.stroke(); } }
+      g.restore(); };
+    S.lit.forEach(l => { if (l.k !== 9) { LIT(l); return; }  const a = Math.min(1, l.life / 1.5); g.globalAlpha = a; MGH.glow(g, l.x, l.y, 34, 'rgba(255,220,80,0.7)'); g.fillStyle = '#ffc83a'; MGH.rr(g, l.x - 8, l.y - 18, 16, 32, 6); g.fill(); g.fillStyle = '#fff6b0'; g.fillRect(l.x - 4, l.y - 24, 8, 8); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(l.x - 5, l.y - 12, 3, 18); if ((m.t * 3) % 1 < 0.3) MGH.star(g, l.x + 10, l.y - 18, 5, '#fff', m.t, false); g.globalAlpha = 1; });
     S.crabs.forEach(c => { const cl = Math.sin(m.t * 10) * 3; g.fillStyle = '#e8503a'; g.beginPath(); g.ellipse(c.x, c.y, 22, 14, 0, 0, 7); g.fill(); g.beginPath(); g.arc(c.x - 26, c.y - 8 + cl, 8, 0, 7); g.arc(c.x + 26, c.y - 8 - cl, 8, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(c.x - 6, c.y - 14, 4, 0, 7); g.arc(c.x + 6, c.y - 14, 4, 0, 7); g.fill(); g.fillStyle = '#222'; g.beginPath(); g.arc(c.x - 6, c.y - 14, 2, 0, 7); g.arc(c.x + 6, c.y - 14, 2, 0, 7); g.fill(); });
-    S.b.forEach((b, i) => { MGH.drawBody(g, b, m.players[i], '', b.stun > 0 ? 'hurt' : b.carry >= 6 ? 'effort' : 'happy'); if (b.carry) { g.fillStyle = '#5a8a3a'; g.beginPath(); g.arc(b.x + 22, b.y + 6, 6 + b.carry * 1.5, 0, 7); g.fill(); } });
+    const ents = S.b.map((b, i) => ({ y: b.y, f: () => { const bag = () => { if (!b.carry) return; const f = b.face || 1, R2 = 10 + b.carry * 3.2, bx = b.x - f * (12 + R2 * 0.45), by = b.y - 22 + Math.sin(m.t * 8 + i) * 1.5;
+        g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.ellipse(bx, b.y + 20, R2 * 0.9, R2 * 0.28, 0, 0, 7); g.fill();
+        g.save(); g.translate(bx, by); g.rotate(-f * 0.18);
+        const gr = g.createLinearGradient(-R2, -R2, R2, R2); gr.addColorStop(0, '#4a4a56'); gr.addColorStop(1, '#101014'); g.fillStyle = gr;
+        g.beginPath(); g.moveTo(-R2 * 0.25, -R2 * 0.9); g.bezierCurveTo(-R2 * 1.1, -R2 * 0.6, -R2 * 1.25, R2 * 0.7, -R2 * 0.7, R2 * 0.95); g.quadraticCurveTo(0, R2 * 1.15, R2 * 0.7, R2 * 0.95); g.bezierCurveTo(R2 * 1.25, R2 * 0.7, R2 * 1.1, -R2 * 0.6, R2 * 0.25, -R2 * 0.9); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 2; for (const dx of [-0.4, 0.15]) { g.beginPath(); g.moveTo(R2 * dx, -R2 * 0.5); g.quadraticCurveTo(R2 * (dx + 0.15), R2 * 0.1, R2 * (dx - 0.05), R2 * 0.7); g.stroke(); }
+        g.fillStyle = '#101014'; g.beginPath(); g.moveTo(-R2 * 0.25, -R2 * 0.85); g.lineTo(-R2 * 0.12, -R2 * 1.05); g.lineTo(R2 * 0.12, -R2 * 1.05); g.lineTo(R2 * 0.25, -R2 * 0.85); g.fill();
+        g.beginPath(); g.ellipse(-R2 * 0.22, -R2 * 1.18, R2 * 0.18, R2 * 0.1, -0.6, 0, 7); g.ellipse(R2 * 0.22, -R2 * 1.18, R2 * 0.18, R2 * 0.1, 0.6, 0, 7); g.fill();
+        g.fillStyle = '#ffd34d'; g.fillRect(-R2 * 0.16, -R2 * 1.02, R2 * 0.32, 3); g.restore(); };
+      if ((b.face || 1) > 0) bag(); MGH.drawBody(g, b, m.players[i], '', b.stun > 0 ? 'hurt' : b.carry >= 5 ? 'effort' : 'happy'); if ((b.face || 1) < 0) bag();
+      if (b.carry >= 5) MGH.text(g, 'heavy!', b.x, b.y - 96, 13, '#ffffff', 'center', 'bold'); } }));
+    S.crabs.forEach(c => ents.push({ y: c.y, f: () => {} })); ents.sort((p, q) => p.y - q.y).forEach(e => e.f());
   },
 });
 
