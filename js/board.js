@@ -972,12 +972,13 @@ Object.assign(Shell, {
     this.logo(g, 640, 70, 0.42);
     this.text(g, '🎲 The Crossing', 640, 196, 36, '#ffe680');
     const O = this.boardOpts, R_ = [10, 12, 15, 20];
+    O.style = 'print'; if (O.map === 'star') O.map = null;
     const items = [
       { label: `Rounds: ◀ ${O.rounds} ▶`, sub: 'Left / Right to change', lr: d => { O.rounds = R_[(R_.indexOf(O.rounds) + d + R_.length) % R_.length]; }, col: '#8fd8ff' },
       { label: `Bonus stars: ◀ ${O.bonus ? 'ON' : 'OFF'} ▶`, sub: O.bonus ? `A secret 1–${O.rounds <= 12 ? 2 : 3} extra stars at the end` : 'No bonus stars', lr: () => { O.bonus = !O.bonus; }, col: '#ffcc33' },
       { label: `Show board info: ◀ ${O.info ? 'ON' : 'OFF'} ▶`, sub: O.info ? 'Shows where the star goes next, the Alternator\'s next move and the zoo\'s hunger' : 'Hidden — keep everyone guessing', lr: () => { O.info = !O.info; }, col: '#c8a0ff' },
-      { label: `Board look: ◀ ${O.style === 'print' ? 'Party Print' : 'Classic'} ▶`, sub: O.style === 'print' ? 'Bright, flat board-game style with colour chip tokens' : 'The detailed 3D-style countryside', lr: () => { O.style = O.style === 'print' ? 'classic' : 'print'; }, col: '#ff9ad0' },
-      ...(O.style === 'print' ? [{ label: `Board: ◀ ${O.map && BD.MAPS && BD.MAPS[O.map] ? BD.MAPS[O.map].icon + ' ' + BD.MAPS[O.map].name : '🎲 The Crossing'} ▶`, sub: O.map && BD.MAPS[O.map] ? BD.MAPS[O.map].blurb : 'The original board: guardians, banks, Holds and raids', lr: d => { const L = [null, 'carnival', 'volcano', 'pirate', 'clock', 'star']; O.map = L[(L.indexOf(O.map || null) + d + L.length) % L.length]; }, col: '#ffcc33' }] : []),
+      // (the classic look is retired: every board uses the Party Print style)
+      ...(O.style === 'print' ? [{ label: `Board: ◀ ${O.map && BD.MAPS && BD.MAPS[O.map] ? BD.MAPS[O.map].icon + ' ' + BD.MAPS[O.map].name : '🎲 The Crossing'} ▶`, sub: O.map && BD.MAPS[O.map] ? BD.MAPS[O.map].blurb : 'The original board: guardians, banks, Holds and raids', lr: d => { const L = [null, 'pirate', 'volcano', 'clock', 'jungle', 'carnival']; O.map = L[(L.indexOf(O.map || null) + d + L.length) % L.length]; }, col: '#ffcc33' }] : []),
       { label: '▶ Start the party!', sub: `${O.rounds} rounds · Final Frenzy in the last 5`, fn: () => Board.start(this.players(), Object.assign({}, O)), col: '#7cf06a' },
     ];
     if (this.any('left') && items[this.sel] && items[this.sel].lr) { items[this.sel].lr(-1); Sfx.click(); }

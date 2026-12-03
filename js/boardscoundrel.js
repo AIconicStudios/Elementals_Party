@@ -1,10 +1,11 @@
 'use strict';
-// 🐒 The Scoundrel Monkey lives just behind every Locked Gate. Pass over (or land on) his space and he offers a job:
+// 🐒 The Scoundrel Monkey lives just behind the Locked Gate (one per board). LAND on his space and he offers a job:
 //   • steal coins: pick a rival — he snatches a random 1–10 coins for you (free);
 //   • steal a STAR: pay him 40 coins and pick a rival with a star… but 1 time in 3 he runs off with your money!
 (() => {
-  BD.SPACE.scoundrel = { name: 'Scoundrel Monkey', col: '#a8703a', dark: '#5a3418', icon: '🐒', desc: 'Behind Locked Gates. Pass or land here: the monkey steals 1–10 coins from a rival you pick (free), or a STAR for 40 coins — but 1 time in 3 he runs off with your money!' };
-  const place = G => { if (!G || !G.guard) return; BD.BRANCHES.forEach((B, f) => { if (G.guard[f] === 'gate' && !B.off) BD.spaces[B.ids[0]].type = 'scoundrel'; }); };
+  BD.SPACE.scoundrel = { name: 'Scoundrel Monkey', col: '#a8703a', dark: '#5a3418', icon: '🐒', desc: 'Behind the Locked Gate. Land here: the monkey steals 1–10 coins from a rival you pick (free), or a STAR for 40 coins — but 1 time in 3 he runs off with your money!' };
+  // only ONE monkey on a board: just behind the first Locked Gate
+  const place = G => { if (!G || !G.guard) return; const f = BD.BRANCHES.findIndex((B, k) => G.guard[k] === 'gate' && !B.off); if (f >= 0) BD.spaces[BD.BRANCHES[f].ids[0]].type = 'scoundrel'; };
   const start0 = Board.start;
   Board.start = function (players, opts = {}) { const r = start0.call(this, players, opts); place(this.game); return r; };
 
@@ -31,12 +32,10 @@
     if (Board.flyStar && Board.tok[o] && Board.tok[i]) Board.flyStar({ x: Board.tok[o].x, y: Board.tok[o].y - 70 }, { x: Board.tok[i].x, y: Board.tok[i].y - 70 });
     await Board.banner(`🐒⭐ The monkey steals a STAR from ${q.name}!`, `${p.name} gets it.`, 2000, false, { who: i });
   }
-  // passing counts as well as landing — once per turn
-  const hop0 = Board.hop.bind(Board);
-  Board.hop = function (i) { const pr = hop0(i), G = this.game; if (!G) return pr; return pr.then(() => { const p = G.P(i), s = BD.spaces[p.pos]; if (s && s.type === 'scoundrel' && p._scTurn !== G.turnNo) { p._scTurn = G.turnNo; return job(G, i); } }); };
-  const P2 = BoardGame.prototype, turn0 = P2.turn;
-  P2.turn = async function (i) { this.turnNo = (this.turnNo || 0) + 1; return turn0.call(this, i); };
+  // you have to LAND on his space
+  const P2 = BoardGame.prototype, land0 = P2.land;
+  P2.land = async function (i) { const s = BD.spaces[this.P(i).pos]; if (s && s.type === 'scoundrel') { await job(this, i); return; } return land0.call(this, i); };
   // the guide mentions him whenever he is on the board
   const gp0 = Board.guidePages;
-  Board.guidePages = G => { const P = gp0(G); if (BD.spaces.some(s => s.type === 'scoundrel' && !s.hidden)) P.splice(Math.min(2, P.length), 0, ['🐒', 'The Scoundrel Monkey', 'Behind every Locked Gate (you need a Gate Key). Pass him and he steals 1–10 coins from a rival you choose for free — or a STAR for 40 coins, but 1 time in 3 he runs off with your money!']); return P; };
+  Board.guidePages = G => { const P = gp0(G); if (BD.spaces.some(s => s.type === 'scoundrel' && !s.hidden)) P.splice(Math.min(2, P.length), 0, ['🐒', 'The Scoundrel Monkey', 'Behind the Locked Gate (you need a Gate Key). Land on his space and he steals 1–10 coins from a rival you choose for free — or a STAR for 40 coins, but 1 time in 3 he runs off with your money!']); return P; };
 })();
