@@ -12,9 +12,25 @@
   const E = (a, rx, ry, k = 1) => ({ x: CX + Math.cos(a) * rx * k, y: CY + Math.sin(a) * ry * k });
   const S = id => BD.spaces[id], place = (id, p) => { S(id).x = p.x; S(id).y = p.y; };
   const ORIG = BD.BRANCHES.map(B => ({ a: B.a, b: B.b }));
-  const reset = () => { BD.spaces.forEach(s => { delete s.fork; s.junction = false; }); BD.BRANCHES.forEach((B, k) => { B.a = ORIG[k].a; B.b = ORIG[k].b; S(B.a).fork = k; }); };
+  const reset = () => { BD.spaces.forEach(s => { delete s.fork; s.junction = false; delete s.backTo; delete s.pathLabel; delete s.hour; }); BD.BRANCHES.forEach((B, k) => { B.a = ORIG[k].a; B.b = ORIG[k].b; S(B.a).fork = k; }); };
   const start0 = Board.start;
-  Board.start = function (players, opts = {}) { reset(); return start0.call(this, players, opts); };
+  // spread every board out so it breathes (Pirate's islands are already spaced), then fit the camera to it
+  const SPREAD = { crossing: 1.14, volcano: 1.16, clock: 1.14, carnival: 1.16, jungle: 1.16, pirate: 1 };
+  BD.SPREAD = 1;
+  const spread = G => {
+    const key = (G && G.map) || 'crossing', f = SPREAD[key] || 1; BD.SPREAD = f;
+    if (f !== 1) { BD.spaces.forEach(s => { s.x = CX + (s.x - CX) * f; s.y = CY + (s.y - CY) * f; }); BD.HOLDS.forEach(h => { h.x = CX + (h.x - CX) * (f * 0.96); h.y = CY + (h.y - CY) * (f * 0.96); });
+      BD.BRANCHES.forEach(B => { if (B.ctrl) { B.ctrl.x = CX + (B.ctrl.x - CX) * f; B.ctrl.y = CY + (B.ctrl.y - CY) * f; } });
+      const M = G && G.map && BD.MAPS[G.map]; if (M && M.props) { M._props0 = M._props0 || M.props.map(a => a.slice()); M.props = M._props0.map(([e, l, x, y]) => [e, l, CX + (x - CX) * f, CY + (y - CY) * f]); } }
+    else { const M = G && G.map && BD.MAPS[G.map]; if (M && M._props0) M.props = M._props0.map(a => a.slice()); }
+    const pts = BD.spaces.filter(s => !s.hidden).concat(BD.HOLDS); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    pts.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
+    x0 = Math.min(x0 - 180, 0); x1 = Math.max(x1 + 180, BD.W); y0 = Math.min(y0 - 200, 0); y1 = Math.max(y1 + 160, BD.H);
+    const hx = Math.max(CX - x0, x1 - CX), hy = Math.max(CY - y0, y1 - CY); BD.BX = { x0: CX - hx, x1: CX + hx, y0: CY - hy, y1: CY + hy };
+    BD.ZFAR = Math.min(0.4, 1280 / (hx * 2), 720 / (hy * 2));
+    BoardArt._props = null;
+  };
+  Board.start = function (players, opts = {}) { reset(); const r = start0.call(this, players, opts); spread(this.game); if (this.game) { this.tok.forEach((T, i) => Board.snap(i)); Board.cam.z = BD.ZFAR; this.camZ = BD.ZFAR; } return r; };
 
   // no guardians on these boards
   if (BD.STRUCT) {
@@ -25,9 +41,9 @@
 
   const TOPO = {
     volcano() {
-      const rx = 880, ry = 400, wav = a => 1 + 0.06 * Math.sin(8 * (a - A0));
+      const rx = 900, ry = 470, wav = a => 1 + 0.06 * Math.sin(8 * (a - A0));
       for (let i = 0; i < 40; i++) { const a = loopA(i); place(i, E(a, rx, ry, wav(a))); }
-      BD.BRANCHES.forEach((B, k) => { const a1 = loopA(k * 10 + 2), a2 = loopA(k * 10 + 8); B.ids.forEach((id, q) => { const f = (q + 1) / 6, bul = 1 + (k % 2 ? 0.34 : 0.42) * Math.sin(Math.PI * f); place(id, E(a1 + (a2 - a1) * f + (q % 2 ? 0.035 : -0.035), rx, ry, bul)); }); });
+      BD.BRANCHES.forEach((B, k) => { const a1 = loopA(k * 10 + 2), a2 = loopA(k * 10 + 8); B.ids.forEach((id, q) => { const f = (q + 1) / 6, bul = 1 + (k % 2 ? 0.34 : 0.45) * Math.sin(Math.PI * f); place(id, E(a1 + (a2 - a1) * f + (q % 2 ? 0.035 : -0.035), rx, ry, bul)); }); });
       BD.HOLDS.forEach((h, k) => { const p = E(loopA(k * 10), rx + 340, ry + 290); h.x = p.x; h.y = p.y; });
     },
     clock() {
@@ -73,7 +89,7 @@
     const sp = S(pos); if (sp.i < 40 && sp.fork !== undefined) return pp0.call(this, i, pos, steps);
     const target = this.starBank * 10 + 5;
     const opts = sp.nx.map(n => { const s = S(n), L = s.branch !== undefined ? BD.BRANCHES[s.branch] : null, end = leadsTo(n), area = Board.area ? Board.area(Math.floor(end / 10)) : 'the main road';
-      return { label: `${L ? L.icon + ' ' + L.name : '🛣️ Main road'} → ${area}`, value: n, desc: `${BD.dist(n, target) + 1} spaces to the ⭐ from here.` }; });
+      return { label: s.pathLabel || `${L ? L.icon + ' ' + L.name : '🛣️ Main road'} → ${area}`, value: n, desc: `${BD.dist(n, target) + 1} spaces to the ⭐ from here.` }; });
     const bot = () => { if (Math.random() < 0.3) return R.pick(sp.nx); return sp.nx.slice().sort((a, b) => BD.dist(a, target) - BD.dist(b, target))[0]; };
     return Board.forkPick(i, pos, opts, bot, steps);
   };

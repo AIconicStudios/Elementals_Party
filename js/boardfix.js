@@ -38,7 +38,7 @@
     reverse: { name: 'Reverse Shroom', icon: '🔃', price: 6, kind: 'play', desc: 'Pick yourself or a rival: roll a dice — the target is sent BACK that many spaces.' },
     grab: { name: 'Sticky Hand', icon: '🖐️', price: 7, kind: 'play', desc: 'Steal a random item from a rival of your choice.' },
   });
-  const back = pos => { const s = BD.spaces[pos]; if (s.branch !== undefined) { const B = BD.BRANCHES[s.branch], k = B.ids.indexOf(pos); return k > 0 ? B.ids[k - 1] : B.a; } return (pos + 39) % 40; };
+  const back = pos => { const s = BD.spaces[pos]; if (s.backTo !== undefined) return s.backTo; if (s.branch !== undefined) { const B = BD.BRANCHES[s.branch], k = B.ids.indexOf(pos); return k > 0 ? B.ids[k - 1] : B.a; } return (pos + 39) % 40; };
   const P2 = BoardGame.prototype, use0 = P2.useItem;
   P2.useItem = async function (i, id) {
     const p = this.P(i), take = () => { const k = p.items.indexOf(id); if (k >= 0) p.items.splice(k, 1); };

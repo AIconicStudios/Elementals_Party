@@ -107,7 +107,7 @@ class BoardGame {
 
   // ------------------------------------------------------------------ the whole game
   async run() {
-    Board.cam.z = 0.4; Board.cam.x = BD.W / 2; Board.cam.y = BD.H / 2; Board.focus = null;
+    Board.cam.z = BD.ZFAR || 0.4; Board.cam.x = BD.W / 2; Board.cam.y = BD.H / 2; Board.focus = null;
     await Board.banner('Welcome to the Crossing!', `I'm Alin, your host! ${this.rounds} rounds. Buy ⭐ stars at the bank that has one, stash treasure in your Hold — and raid your rivals'!`, 4200);
     await Board.banner('Turn order', this.order.map(i => this.P(i).name).join(' → '), 2200);
     for (this.round = 1; this.round <= this.rounds; this.round++) {
@@ -376,7 +376,7 @@ class BoardGame {
   }
   // ------------------------------------------------------------------ end-of-round minigame
   async minigame() {
-    Board.focus = null; Board.cam.z = 0.4; Board.current = -1;
+    Board.focus = null; Board.cam.z = BD.ZFAR || 0.4; Board.current = -1;
     const finale = this.round === this.rounds && !this.brawlUsed;
     let id;
     if (finale) {
@@ -414,7 +414,7 @@ class BoardGame {
   }
   // ------------------------------------------------------------------ end: bonus stars and the winner
   async finish() {
-    Board.focus = null; Board.cam.z = 0.4; Board.current = -1;
+    Board.focus = null; Board.cam.z = BD.ZFAR || 0.4; Board.current = -1;
     await Board.banner('That\'s the last round!', 'Time to count the stars…', 2400);
     if (this.bonus) {
       const n = this.rounds <= 12 ? R.int(1, 2) : R.int(1, 3);
@@ -576,7 +576,7 @@ const Board = {
     else if (this.focus !== null && this.focus >= 0) { fx = this.tok[this.focus].x; fy = this.tok[this.focus].y; }
     const z = this.cam.target ? 1.0 : this.cam.z, k = 1 - Math.exp(-3 * dt);
     this.cam.x += (fx - this.cam.x) * k; this.cam.y += (fy - this.cam.y) * k; this.camZ = (this.camZ || 0.4) + (z - (this.camZ || 0.4)) * k;
-    const hw = 640 / this.camZ, hh = 360 / this.camZ; this.cam.x = clamp(this.cam.x, Math.min(BD.W / 2, hw - 40), Math.max(BD.W / 2, BD.W - hw + 40)); this.cam.y = clamp(this.cam.y, Math.min(BD.H / 2, hh - 60), Math.max(BD.H / 2, BD.H - hh + 60));
+    const hw = 640 / this.camZ, hh = 360 / this.camZ; const X = BD.BX || { x0: 0, x1: BD.W, y0: 0, y1: BD.H }, mx = (X.x0 + X.x1) / 2, my = (X.y0 + X.y1) / 2; this.cam.x = clamp(this.cam.x, Math.min(mx, X.x0 + hw - 40), Math.max(mx, X.x1 - hw + 40)); this.cam.y = clamp(this.cam.y, Math.min(my, X.y0 + hh - 60), Math.max(my, X.y1 - hh + 60));
     // tokens
     this.tok.forEach((T, i) => {
       if (T.to) { T.hopT += dt / (0.24 * this.sp()); const q = Math.min(1, T.hopT); T.x = T.from.x + (T.to.x - T.from.x) * q; T.y = T.from.y + (T.to.y - T.from.y) * q; T.hop = Math.sin(q * Math.PI) * 26; if (q >= 1) { T.to = null; T.hop = 0; const r = T.res; T.res = null; r && r(); } }

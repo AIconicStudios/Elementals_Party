@@ -122,7 +122,7 @@ Object.assign(BoardGame.prototype, {
 
   // ------------------------------------------------------------------ the whole game
   async run() {
-    Board.cam.z = 0.4; Board.cam.x = BD.W / 2; Board.cam.y = BD.H / 2; Board.focus = null;
+    Board.cam.z = BD.ZFAR || 0.4; Board.cam.x = BD.W / 2; Board.cam.y = BD.H / 2; Board.focus = null;
     await this.flyover();
     await this.guide();
     await Board.banner('Welcome to the Crossing!', `I'm Alin, your host! ${this.rounds} rounds. Buy ⭐ stars at the bank that has one, stash treasure in your Hold — and raid your rivals'!`, 4000);
@@ -547,7 +547,7 @@ Object.assign(BoardGame.prototype, {
   },
   async raffleDraw() {
     const Rf = this.raffle, tot = Rf.t.reduce((a, b) => a + b, 0); if (!tot) { Rf.pot += 5; return; }
-    Board.focus = null; Board.cam.z = 0.4; Board.ui.drum = 1; Sfx.drum(0); await Board.banner('🎟️ RAFFLE DRAW!', `Alin reaches into the drum… prize: ${Rf.pot} coins`, 2000); Board.ui.drum = 0;
+    Board.focus = null; Board.cam.z = BD.ZFAR || 0.4; Board.ui.drum = 1; Sfx.drum(0); await Board.banner('🎟️ RAFFLE DRAW!', `Alin reaches into the drum… prize: ${Rf.pot} coins`, 2000); Board.ui.drum = 0;
     const blank = Math.max(2, Math.round(tot * 0.4)); let r = Math.random() * (tot + blank), w = -1; for (let k = 0; k < 4; k++) { r -= Rf.t[k]; if (r < 0) { w = k; break; } }
     if (w < 0) { Rf.pot += 5; await Board.banner('🎟️ A blank ticket!', `Nobody wins — the prize grows to ${Rf.pot} coins.`, 1800); }
     else { const p = this.P(w); p.coins += Rf.pot; Sfx.star(); await Board.banner(`🎟️ ${p.name} wins the raffle!`, `${Rf.pot} coins!`, 2000); Rf.pot = 10; }

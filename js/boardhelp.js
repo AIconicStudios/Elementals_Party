@@ -45,9 +45,9 @@
       this.t += dt; return; }
     if (this.mapView) { const M = this.mapView; M.t += dt; const sp = 700 / M.z;
       if (held('left')) M.x -= sp * dt; if (held('right')) M.x += sp * dt; if (held('up')) M.y -= sp * dt; if (held('down')) M.y += sp * dt;
-      if (Shell.any('a')) M.z = M.z < 0.7 ? 1.0 : 0.36;
+      if (Shell.any('a')) M.z = M.z < 0.7 ? 1.0 : Math.min(0.36, (BD.ZFAR || 0.4) - 0.03);
       if (Shell.any('select')) { M.noLegend = !M.noLegend; Sfx.tone(700, 0.04, 'triangle', 0.04); }
-      M.x = clamp(M.x, 0, BD.W); M.y = clamp(M.y, 0, BD.H);
+      { const X = BD.BX || { x0: 0, x1: BD.W, y0: 0, y1: BD.H }; M.x = clamp(M.x, X.x0, X.x1); M.y = clamp(M.y, X.y0, X.y1); }
       this.cam.x += (M.x - this.cam.x) * Math.min(1, dt * 8); this.cam.y += (M.y - this.cam.y) * Math.min(1, dt * 8); this.camZ += (M.z - this.camZ) * Math.min(1, dt * 6);
       if (M.t > 0.25 && (Shell.any('b') || (Shell.ev.esc && Shell.ev.esc.b) || Shell.any('start'))) closeOverlay(this);
       this.t += dt; return; }

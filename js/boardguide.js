@@ -83,7 +83,7 @@
       for (const p of G.players) if (p.human && this.devOf(p.i).lb) { this.zoomLvl = ((this.zoomLvl || 0) + 1) % 3; this.zoomShow = 1.6; Sfx.tone(560 + this.zoomLvl * 160, 0.06, 'triangle', 0.05); break; }
     if (this.zoomShow) this.zoomShow = Math.max(0, this.zoomShow - dt);
     const lvl = this.zoomLvl || 0, z0 = this.cam.z, f0 = this.focus;
-    if (lvl && !this.cam.target && z0 > 0.45) { this.cam.z = lvl === 1 ? Math.max(0.62, z0 * 0.55) : 0.4; if (lvl === 2) this.focus = null; }
+    if (lvl && !this.cam.target && z0 > (BD.ZFAR || 0.4) + 0.05) { this.cam.z = lvl === 1 ? Math.max(0.62, z0 * 0.55) : (BD.ZFAR || 0.4); if (lvl === 2) this.focus = null; }
     const r = up0.call(this, dt); this.cam.z = z0; this.focus = f0; return r;
   };
   const draw0 = Board.draw;

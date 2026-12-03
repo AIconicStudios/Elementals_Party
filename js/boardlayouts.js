@@ -75,7 +75,7 @@
     stopwatch: { name: 'Stopwatch', icon: '⏱️', price: 6, kind: 'play', map: 'clock', desc: 'Clocktower: roll two dice this turn.' },
   });
 
-  const back = pos => { const s = BD.spaces[pos]; if (s.branch !== undefined) { const B = BD.BRANCHES[s.branch], k = B.ids.indexOf(pos); return k > 0 ? B.ids[k - 1] : B.a; } return (pos + 39) % 40; };
+  const back = pos => { const s = BD.spaces[pos]; if (s.backTo !== undefined) return s.backTo; if (s.branch !== undefined) { const B = BD.BRANCHES[s.branch], k = B.ids.indexOf(pos); return k > 0 ? B.ids[k - 1] : B.a; } return (pos + 39) % 40; };
   async function hops(G, i, n, dir) { const p = G.P(i); for (let k = 0; k < n; k++) { p.pos = dir > 0 ? BD.spaces[p.pos].nx[0] : back(p.pos); await Board.hop(i); } }
   const say = (t, s, ms = 1800) => Board.banner(t, s, ms);
   const H = {

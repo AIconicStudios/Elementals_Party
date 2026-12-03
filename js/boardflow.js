@@ -135,7 +135,7 @@
 
   // ---------------------------------------------------------------- minigame: roulette (mostly) or last place picks (sometimes); never twice
   P2.minigame = async function () {
-    Board.focus = null; Board.cam.z = 0.4; Board.current = -1;
+    Board.focus = null; Board.cam.z = BD.ZFAR || 0.4; Board.current = -1;
     const played = this.played || (this.played = []), finale = this.round === this.rounds && !this.brawlUsed;
     let id;
     if (finale) {
