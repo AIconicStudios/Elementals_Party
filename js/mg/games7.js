@@ -66,6 +66,21 @@
     { name: 'Machine Gun', cls: 'mgun', sp: 'spray', c0: '#2c3138', c1: '#d8b050', gun: true, uses: 14, len: 0 },
     { name: 'Rocket Launcher', cls: 'rocket', sp: 'bigrocket', c0: '#56662e', c1: '#e8c030', gun: true, uses: 5, len: 0 },
   ];
+  // every hero has ONE weapon of their own — nobody shares: Rook carries the machine gun, Rivet the rocket launcher
+  const XWEAP = { 31: { name: 'Crimson Scythe', cls: 'scythe', sp: 'reap', c0: '#e8324a', c1: '#2a1a3a', ...WCLS.scythe }, 32: { name: 'Solar Lance', cls: 'spear', sp: 'lunge', c0: '#ffd34d', c1: '#fff6c8', ...WCLS.spear } };
+  const HERO_WEAPON = h => h === 30 ? GUNS[0] : h === 14 ? GUNS[1] : XWEAP[h] || WEAP[h % WEAP.length];
+  // ...and ONE signature power-up of their own (drops are mystery orbs that become yours when you grab one)
+  const PUP = [
+    ['Tailwind', 'speed', '#9fe8ff'], ['Healing Spring', 'heal', '#5fb8ff'], ['Inferno Rage', 'power', '#ff6a3d'], ['Stone Giant', 'giant', '#c8a06a'],
+    ['Smoke Veil', 'ghost', '#c8ccd6'], ['Mist Wings', 'feather', '#bfe6ff'], ['Spark Armor', 'thorns', '#ffcc40'], ['Bloom Shield', 'shield', '#ff9ac8'],
+    ['Deep Freeze', 'frost', '#bfeaff'], ['Overcharge', 'power', '#fff06a'], ['Sandstorm Stride', 'speed', '#e8d09a'], ['Ember Thorns', 'thorns', '#ff8a3a'],
+    ['Radiant Star', 'star', '#fff6c8'], ['Night Fang', 'vamp', '#8a6aff'], ['Iron Plating', 'giant', '#a8b4c4'], ['Zero-G', 'feather', '#c8a8ff'],
+    ['Sonic Rush', 'speed', '#ff9ae8'], ['Venom Bite', 'vamp', '#9aff3a'], ['Mag Field', 'shield', '#ff6a7a'], ['Phantom Form', 'ghost', '#e8f8ff'],
+    ['Time Freeze', 'frost', '#3ad8c8'], ['Ink Cloak', 'ghost', '#5a6aff'], ['Bubble Fortress', 'shield', '#8ad8ff'], ['Supernova', 'star', '#ffd34d'],
+    ['Sugar Rush', 'speed', '#ff7aa8'], ['Thorn Coat', 'thorns', '#5adf4a'], ['Steam Titan', 'giant', '#e0884a'], ['Paper Wings', 'feather', '#f4f0e8'],
+    ['Neon Overdrive', 'power', '#ff3ad8'], ['Royal Jelly', 'heal', '#ffd02a'], ['Combat Medkit', 'heal', '#8a9a3e'], ['Blood Moon', 'vamp', '#d0243e'], ['Golden Aegis', 'star', '#ffe680'],
+  ].map(([name, k, col]) => ({ name, k, col }));
+  const PUPDESC = { speed: 'run faster', heal: 'heal 30%', power: 'hit 40% harder', giant: 'grow huge — hit harder, fly less', ghost: 'half of all hits pass through you', feather: 'float + endless jumps', thorns: 'attackers get hurt too', shield: 'counter bubble', frost: 'your hits freeze', star: 'invincible', vamp: 'your hits heal you' };
   // weapon art, shared by the held weapon and a thrown one: x runs from the hand (0) out along the weapon
   const WDRAW = (g, W, t) => {
     const L = W.len || 0, c0 = W.c0, c1 = W.c1, OUT = 'rgba(14,10,22,0.92)';
@@ -191,6 +206,17 @@
       g.beginPath(); g.moveTo(0, -10); g.quadraticCurveTo(6, -7, 9, -8); g.quadraticCurveTo(9, 4, 0, 10); g.closePath(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -13); g.lineTo(0, 13); g.stroke(); }
     else if (k === 'star') { g.rotate(Math.sin(t * 3) * 0.15); g.beginPath(); for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, r = q % 2 ? 7 : 16; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); ink(lg(0, -16, 0, 14, ['#fffbe0', '#ffd34d', '#e8961a']));
       g.fillStyle = '#5a3a10'; g.beginPath(); g.ellipse(-3.5, -1, 1.4, 2.4, 0, 0, 7); g.ellipse(3.5, -1, 1.4, 2.4, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(-5, -7, 3, 1.6, -0.5, 0, 7); g.fill(); }
+    else if (k === 'giant') { g.beginPath(); g.moveTo(0, -16); g.lineTo(12, -2); g.lineTo(5, -2); g.lineTo(5, 14); g.lineTo(-5, 14); g.lineTo(-5, -2); g.lineTo(-12, -2); g.closePath(); ink(lg(0, -16, 0, 14, ['#ffe8c0', '#d8a060', '#8a5a2a'])); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(-3, 0, 2, 12); }
+    else if (k === 'ghost') { const w = Math.sin(t * 6) * 1.5; g.beginPath(); g.moveTo(-12, 13); g.lineTo(-12, -3); g.quadraticCurveTo(-12, -16, 0, -16); g.quadraticCurveTo(12, -16, 12, -3); g.lineTo(12, 13); for (let q = 0; q < 4; q++) g.quadraticCurveTo(9 - q * 6, 8 + w, 6 - q * 6, 13); g.closePath(); ink(lg(0, -16, 0, 13, ['#ffffff', '#dfe8f4', '#a8b8cc']));
+      g.fillStyle = '#2a2a3a'; g.beginPath(); g.ellipse(-4.5, -4, 2.2, 3.2, 0, 0, 7); g.ellipse(4.5, -4, 2.2, 3.2, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(0, 3, 2.5, 1.8, 0, 0, 7); g.fill(); }
+    else if (k === 'feather') { g.rotate(-0.6); g.beginPath(); g.moveTo(0, -17); g.quadraticCurveTo(10, -6, 4, 12); g.lineTo(-4, 12); g.quadraticCurveTo(-10, -6, 0, -17); g.closePath(); ink(lg(-8, 0, 8, 0, ['#ffffff', '#e8f0ff', '#b8c8e8']));
+      g.strokeStyle = '#8a9ab8'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, -14); g.lineTo(0, 17); g.stroke(); for (let q = 0; q < 4; q++) { g.beginPath(); g.moveTo(0, -8 + q * 5); g.lineTo(5, -11 + q * 5); g.moveTo(0, -8 + q * 5); g.lineTo(-5, -11 + q * 5); g.stroke(); } }
+    else if (k === 'thorns') { g.beginPath(); for (let q = 0; q < 16; q++) { const a = q * Math.PI / 8 + t * 0.5, r = q % 2 ? 9 : 16; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); ink(lg(0, -16, 0, 16, ['#c8ff9a', '#4ab83a', '#1e6a1a'])); g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.arc(-3, -3, 3, 0, 7); g.fill(); }
+    else if (k === 'frost') { g.strokeStyle = '#ffffff'; g.lineWidth = 4.5; for (let q = 0; q < 3; q++) { g.save(); g.rotate(q * Math.PI / 3 + t * 0.4); g.beginPath(); g.moveTo(0, -16); g.lineTo(0, 16); g.moveTo(-5, -11); g.lineTo(0, -7); g.lineTo(5, -11); g.moveTo(-5, 11); g.lineTo(0, 7); g.lineTo(5, 11); g.stroke(); g.restore(); }
+      g.strokeStyle = '#5ab8ff'; g.lineWidth = 2; for (let q = 0; q < 3; q++) { g.save(); g.rotate(q * Math.PI / 3 + t * 0.4); g.beginPath(); g.moveTo(0, -16); g.lineTo(0, 16); g.stroke(); g.restore(); } }
+    else if (k === 'vamp') { g.beginPath(); g.moveTo(0, -16); g.quadraticCurveTo(12, 0, 10, 6); g.quadraticCurveTo(8, 15, 0, 15); g.quadraticCurveTo(-8, 15, -10, 6); g.quadraticCurveTo(-12, 0, 0, -16); g.closePath(); ink(lg(0, -16, 0, 15, ['#ff8a9a', '#d0243e', '#6a0a1e']));
+      g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-6, -1); g.lineTo(-3, 9); g.lineTo(-1, -1); g.closePath(); g.moveTo(6, -1); g.lineTo(3, 9); g.lineTo(1, -1); g.closePath(); g.fill(); }
+    else if (k === 'mystery') { g.rotate(Math.sin(t * 2) * 0.15); g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(40,10,60,0.9)'; g.strokeText('?', 0, 1); g.fillStyle = `hsl(${(t * 140) % 360},90%,75%)`; g.fillText('?', 0, 1); }
     else if (k === 'weapon') { for (const sd of [-1, 1]) { g.save(); g.rotate(sd * 0.75); g.beginPath(); g.moveTo(-2.5, -18); g.lineTo(0, -21); g.lineTo(2.5, -18); g.lineTo(2.5, 6); g.lineTo(-2.5, 6); g.closePath(); ink(lg(-3, 0, 3, 0, ['#ffffff', '#b8c4d0', '#6a7684']), 1.5);
         g.fillStyle = '#ffd34d'; g.fillRect(-7, 6, 14, 3); g.strokeStyle = 'rgba(20,10,30,0.85)'; g.lineWidth = 1.2; g.strokeRect(-7, 6, 14, 3); g.fillStyle = '#6a3a1a'; g.fillRect(-1.8, 9, 3.6, 8); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(0, 18.5, 2.4, 0, 7); g.fill(); g.restore(); } }
     g.restore();
@@ -217,7 +243,7 @@
   const W = A.w || 1600, STAGE = A.stage, SOFT = A.soft, BLAST = A.blast, SPAWN = A.spawn, HAZ = A.id === 'brawl' ? (A.haz || HAZ_ALL) : [];
   const game = {
     id: A.id, name: A.name, type: 'Brawl', controls: 'Move + A & B buttons', dur: 210, finale: true, A,
-    how: (A.how ? '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Sometimes you get a GUN: B fires (machine gun bursts or a rocket), hold B for full auto or a mega rocket! ' + A.how : '') || '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Sometimes you get a GUN: B fires (machine gun bursts or a rocket), hold B for full auto or a mega rocket! The ultimate brawl! Move, A = jump (tap for a short hop, jump again in the air). B = your clan power: TAP for a strike, HOLD and release for a charged shot, UP+B to fly back to the arena, DOWN+B for a slam. Hold DOWN on the main stage to brace. Damage % makes you fly further — get knocked out of the arena and you lose one of your 6 lives. Watch out for meteors, lightning, gales and crystal rain!',
+    how: (A.how ? '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Every hero has their OWN unique weapon (Rook packs a machine gun, Rivet a rocket launcher) and their OWN power-up: grab a ? orb to unleash yours! ' + A.how : '') || '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Every hero has their OWN unique weapon (Rook packs a machine gun, Rivet a rocket launcher) and their OWN power-up: grab a ? orb to unleash yours! The ultimate brawl! Move, A = jump (tap for a short hop, jump again in the air). B = your clan power: TAP for a strike, HOLD and release for a charged shot, UP+B to fly back to the arena, DOWN+B for a slam. Hold DOWN on the main stage to brace. Damage % makes you fly further — get knocked out of the arena and you lose one of your 6 lives. Watch out for meteors, lightning, gales and crystal rain!',
     wins: 'Last fighter standing (or most lives when time runs out).',
     init(m, S) {
       S.f = m.players.map((p, i) => this.spawn({ i, el: EL_BASE[p.el.id], hero: p.el.id, lives: A.lives || 6, pct: 0, place: 0, kos: 0 }, i, true));
@@ -262,8 +288,14 @@
         this.say(S, 'COUNTER!', t.x, t.y - 110, '#9fe0ff', 30); Sfx.tone(1200, 0.12, 'sine', 0.08, 600); t.shield = 0.12;
         return 'shield';
       }
+      const bf = (f, k) => f && f.buff === k && f.buffT > 0;
+      if (bf(t, 'ghost') && !opts.hazard && Math.random() < 0.5) { this.say(S, 'PHASED!', t.x, t.y - 110, '#e8f8ff', 20); this.pushPart(S, t.x, t.y - 40, 6, { col: ['rgba(255,255,255,0.7)'], v: 120, life: 0.3 }); return false; }
       let dmg = hit.dmg * scale, kbScale = scale;
-      if (a && a.buff === 'power' && a.buffT > 0) { dmg *= 1.4; kbScale *= 1.15; }
+      if (bf(a, 'power')) { dmg *= 1.4; kbScale *= 1.15; }
+      if (bf(a, 'giant')) { dmg *= 1.3; kbScale *= 1.1; }
+      if (bf(t, 'giant')) kbScale *= 0.65;
+      if (bf(a, 'vamp')) { a.pct = Math.max(0, a.pct - dmg * 0.45); this.pushPart(S, a.x, a.y - 40, 5, { col: [a.buffCol || '#d0243e', '#ffffff'], v: 90, life: 0.4, a: -Math.PI / 2, spread: 1 }); }
+      if (bf(t, 'thorns') && a && !opts.proj && !opts.counter && !opts.thorn) { a.pct = Math.min(999, a.pct + dmg * 0.5); a.hurtFlash = 0.2; this.say(S, 'THORNS!', a.x, a.y - 110, t.buffCol || '#5adf4a', 18); }
       const braced = t.state === 'brace';
       if (braced) { dmg *= 0.5; kbScale *= 0.45; }
       if (A.taken) dmg *= A.taken[t.el]; // per-arena clan balance (HP arenas)
@@ -281,6 +313,7 @@
         t.vx = Math.cos(ang) * kb * dir; t.vy = -Math.sin(ang) * kb;
         t.lunge = 0; t.reap = 0; t.barr = 0; t.state = 'hit'; t.hitstun = 0.1 + kb * 0.00042; t.kb = kb; t.ground = null; t.mv = null; t.charge = 0; t.bHeld = false;
         t.upUsed = false; t.helpless = false; t.jumps = Math.max(t.jumps, 1); t.spin = kb > 1100 ? 1 : 0; t.trail = kb > 900 ? t.hitstun : 0;
+        if (bf(a, 'frost')) { t.frozen = 0.55; t.hitstun += 0.25; }
       } else { this.say(S, 'ARMOR', t.x, t.y - 100, '#e8c890', 22); }
       t.mood = 'hurt'; t.moodT = 0.6;
       if (a) { a.mood = kb > 1300 ? 'cheer' : 'determined'; a.moodT = 0.5; }
@@ -795,7 +828,7 @@
       // gravity
       if (!f.ground) {
         const fast = moving && ay > 0.6 && f.vy > 0 ? 1.45 : 1;
-        if (!(f.state === 'atk' && f.mvKind === 'up' && f.mvT < f.mv.st + f.mv.act && f.el !== 3)) f.vy += GRAV * dt;
+        if (!(f.state === 'atk' && f.mvKind === 'up' && f.mvT < f.mv.st + f.mv.act && f.el !== 3)) f.vy += GRAV * dt * (f.buff === 'feather' && f.buffT > 0 && f.vy > 0 ? 0.45 : 1); if (f.buff === 'feather' && f.buffT > 0 && !f.ground && f.jumps < 1) f.jumps = 1;
         if (f.state === 'atk' && f.mvKind === 'up' && f.el === 3 && f.mvT < f.mv.st) f.vy = Math.min(f.vy, 0);
         const cap = f.state === 'hit' ? 2600 : cls.fall * fast;
         if (f.vy > cap) f.vy = f.state === 'hit' ? f.vy : cap;
@@ -868,7 +901,7 @@
       if (S.itemT <= 0 && S.items.length < 2) {
         S.itemT = R.range(8, 12);
         const spots = [{ x0: STAGE.x0 + 60, x1: STAGE.x1 - 60 }].concat(SOFT.map(p => ({ x0: p.x0 + 30, x1: p.x1 - 30 })));
-        const sp = R.pick(spots), wpn = !A.items || Math.random() < 0.75; S.items.push({ it: wpn ? { k: 'weapon', col: '#ffe680', label: 'WEAPON!' } : R.pick(ITEMS), x: R.range(sp.x0, sp.x1), y: (A.cage ? A.cage.y0 : STAGE.y - 700) + 20, vy: 0, t: 0, land: false });
+        const sp = R.pick(spots), wpn = !A.items || Math.random() < 0.75; S.items.push({ it: wpn ? { k: 'weapon', col: '#ffe680', label: 'WEAPON!' } : { k: 'mystery', col: '#c88aff', label: 'POWER-UP!' }, x: R.range(sp.x0, sp.x1), y: (A.cage ? A.cage.y0 : STAGE.y - 700) + 20, vy: 0, t: 0, land: false });
       }
       for (const it of S.items) {
         it.t += dt;
@@ -878,11 +911,13 @@
           const k = it.it.k; if (k === 'weapon' && f.wpn) continue;
           it.dead = true;
           (S.pfx = S.pfx || []).push({ x: it.x, y: it.y, t0: m.t, k, col: k === 'weapon' ? '#ffd34d' : it.it.col });
-          if (k === 'weapon') { const W = Math.random() < 0.35 ? R.pick(GUNS) : WEAP[f.hero % WEAP.length]; f.wpn = { d: W, uses: W.uses || 12, t: 22 }; this.say(S, W.name.toUpperCase() + '!', f.x, f.y - 120, W.c0, 26); Sfx.tone(880, 0.1, 'triangle', 0.07); Sfx.tone(1320, 0.14, 'triangle', 0.06, 0, 0.08); this.pushPart(S, it.x, it.y, 20, { col: [W.c0, W.c1, '#ffffff'], v: 300, life: 0.5 }); continue; }
-          if (k === 'heal') f.pct = Math.max(0, f.pct - 30);
-          else if (k === 'shield') f.shield = 2.5;
-          else if (k === 'star') { f.inv = Math.max(f.inv, 5); f.starT = 5; }
-          else { f.buff = k; f.buffT = 8; }
+          if (k === 'weapon') { const W = HERO_WEAPON(f.hero); f.wpn = { d: W, uses: W.uses || 12, t: 22 }; this.say(S, W.name.toUpperCase() + '!', f.x, f.y - 120, W.c0, 26); Sfx.tone(880, 0.1, 'triangle', 0.07); Sfx.tone(1320, 0.14, 'triangle', 0.06, 0, 0.08); this.pushPart(S, it.x, it.y, 20, { col: [W.c0, W.c1, '#ffffff'], v: 300, life: 0.5 }); continue; }
+          const U = PUP[f.hero % PUP.length], uk = U.k; S.pfx[S.pfx.length - 1].k = uk; S.pfx[S.pfx.length - 1].col = U.col;
+          if (uk === 'heal') f.pct = Math.max(0, f.pct - 30);
+          else if (uk === 'shield') f.shield = 3;
+          else if (uk === 'star') { f.inv = Math.max(f.inv, 5); f.starT = 5; }
+          else { f.buff = uk; f.buffT = 8; f.buffCol = U.col; }
+          this.say(S, U.name.toUpperCase() + '!', f.x, f.y - 130, U.col, 26); this.say(S, PUPDESC[uk], f.x, f.y - 100, '#ffffff', 15); Sfx.coin(); this.pushPart(S, it.x, it.y, 18, { col: [U.col, '#ffffff'], v: 260, life: 0.5 }); continue;
           this.say(S, it.it.label, f.x, f.y - 120, it.it.col, 26); Sfx.coin(); this.pushPart(S, it.x, it.y, 16, { col: [it.it.col, '#ffffff'], v: 260, life: 0.5 });
         }
       }
@@ -1296,20 +1331,25 @@
       if (f.landT > 0) { f.landT -= m.dt; const q = Math.sin(Math.max(0, f.landT) / 0.12 * Math.PI / 2) * 0.12; g.translate(0, R0 * q * 0.6); }
       if (!f.spin && f.state !== 'hit') { f.lean = (f.lean || 0) + (clamp(f.vx / 6000, -0.08, 0.08) - (f.lean || 0)) * Math.min(1, m.dt * 6); g.rotate(f.lean); }
       if (f.state === 'brace') g.translate(0, R0 * 0.18);
+      if (f.buff === 'giant' && f.buffT > 0) { const gs = 1 + 0.32 * Math.min(1, (8 - f.buffT) * 4, f.buffT * 4); g.translate(0, R0 * 1.25); g.scale(gs, gs); g.translate(0, -R0 * 1.25); }
       const blink = f.inv > 0 && Math.floor(t * 16) % 2 === 0;
       if (P.glow || f.charge > 0.2) MGH.glow(g, -f.face * 10, -6, 40 + Math.min(1, f.charge) * 30, PCOL[f.el], 0.8);
       if (f.shield > 0) { g.save(); g.strokeStyle = `rgba(200,240,255,${0.35 + Math.sin(t * 8) * 0.15})`; g.lineWidth = 1; for (let q = 0; q < 6; q++) { const a = q * Math.PI / 3 + t * 0.8; g.beginPath(); g.moveTo(Math.cos(a) * 20, 4 + Math.sin(a) * 20); g.lineTo(Math.cos(a) * 56, 4 + Math.sin(a) * 56); g.stroke(); } g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 4, 54, -2.6, -1.6); g.stroke(); g.restore(); g.save(); const gr = g.createRadialGradient(-6, -14, 4, 0, 0, 60); gr.addColorStop(0, 'rgba(255,255,255,0.15)'); gr.addColorStop(0.8, 'rgba(120,200,255,0.35)'); gr.addColorStop(1, 'rgba(200,240,255,0.85)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 4, 58, 0, 7); g.fill(); g.restore(); }
       if (f.reap > 0) g.scale(Math.cos(t * 30), 1);
-      Char.draw(g, 0, 0, R0, p.el.id, p.color, { mood: MGH.persona(mood, p.el.id), seed: f.i * 1.7, look: { x: f.face * 0.8, y: 0 }, walk: run ? 1 : 0, alpha: blink || f.ghost > 0 ? 0.45 : 1, hands: P.hands, feet: P.feet, noShadow: true, noIdle: true, t });
+      Char.draw(g, 0, 0, R0, p.el.id, p.color, { mood: MGH.persona(mood, p.el.id), seed: f.i * 1.7, look: { x: f.face * 0.8, y: 0 }, walk: run ? 1 : 0, alpha: blink || f.ghost > 0 ? 0.45 : f.buff === 'ghost' && f.buffT > 0 ? 0.42 + Math.sin(t * 7) * 0.12 : 1, hands: P.hands, feet: P.feet, noShadow: true, noIdle: true, t });
       this.drawWeapon(g, f, t);
       if (f.hurtFlash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = f.hurtFlash * 2; g.fillStyle = '#ff6040'; g.beginPath(); g.arc(0, 0, R0 * 1.1, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
-      if (f.buffT > 0) { const B = ITEMS.find(q => q.k === f.buff); if (B) {
+      if (f.buffT > 0) { const B = { col: f.buffCol || '#ffffff' }; if (B) {
         MGH.glow(g, 0, 0, R0 * 1.9, B.col + '44');
         if (f.buff === 'power') { g.save(); g.globalCompositeOperation = 'lighter'; for (let q = 0; q < 9; q++) { const a = q / 9 * Math.PI * 2 + t * 1.5, rr = R0 * 1.05, fx = Math.cos(a) * rr, fy = Math.sin(a) * rr * 1.1 + 4, h = 14 + Math.sin(t * 16 + q * 1.7) * 6;
             const fg = g.createLinearGradient(fx, fy, fx, fy - h); fg.addColorStop(0, 'rgba(255,90,20,0.55)'); fg.addColorStop(1, 'rgba(255,220,80,0)'); g.fillStyle = fg; g.beginPath(); g.moveTo(fx - 6, fy); g.quadraticCurveTo(fx - 4, fy - h * 0.6, fx, fy - h); g.quadraticCurveTo(fx + 4, fy - h * 0.6, fx + 6, fy); g.closePath(); g.fill(); } g.restore(); }
+        if (f.buff === 'frost') { for (let q = 0; q < 5; q++) { const a = t * 2 + q * 1.26; ICON(g, 'frost', Math.cos(a) * R0 * 1.15, Math.sin(a) * R0 * 0.9, 0.28, t); } }
+        if (f.buff === 'feather' && Math.random() < 0.15) MGH.spark(g, R.range(-R0, R0), R0 * 0.8, 2, '#ffffff');
+        if (f.buff === 'thorns') { g.save(); g.fillStyle = B.col; g.strokeStyle = 'rgba(20,10,30,0.7)'; g.lineWidth = 1.2; for (let q = 0; q < 10; q++) { const a = q / 10 * Math.PI * 2 + t * 0.6, r1 = R0 * 1.0, r2 = R0 * 1.25; g.beginPath(); g.moveTo(Math.cos(a - 0.12) * r1, Math.sin(a - 0.12) * r1); g.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); g.lineTo(Math.cos(a + 0.12) * r1, Math.sin(a + 0.12) * r1); g.closePath(); g.fill(); g.stroke(); } g.restore(); }
+        if (f.buff === 'vamp') { g.save(); g.globalCompositeOperation = 'lighter'; MGH.glow(g, 0, 0, R0 * 1.6, 'rgba(200,20,60,0.35)'); g.restore(); }
         if (f.buff === 'speed') { g.save(); g.strokeStyle = 'rgba(140,255,120,0.75)'; g.lineCap = 'round'; for (let q = 0; q < 4; q++) { const o = (t * 260 + q * 37) % 60, y = -R0 * 0.6 + q * R0 * 0.45; g.lineWidth = 3 - q * 0.4; g.beginPath(); g.moveTo(-f.face * (R0 * 0.9 + o), y); g.lineTo(-f.face * (R0 * 0.9 + o + 26), y); g.stroke(); } g.restore(); }
-        ICON(g, f.buff, 0, -R0 * 2.4 + Math.sin(t * 5) * 3, 0.62, t);
-        const fr = clamp(f.buffT / 8, 0, 1); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 4; g.beginPath(); g.arc(0, -R0 * 2.4, 15, 0, 7); g.stroke(); g.strokeStyle = B.col; g.lineWidth = 3; g.beginPath(); g.arc(0, -R0 * 2.4, 15, -Math.PI / 2, -Math.PI / 2 + fr * Math.PI * 2); g.stroke(); } }
+        ICON(g, f.buff, 0, -R0 * 3.4 + Math.sin(t * 5) * 3, 0.62, t);
+        const fr = clamp(f.buffT / 8, 0, 1); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 4; g.beginPath(); g.arc(0, -R0 * 3.4, 15, 0, 7); g.stroke(); g.strokeStyle = B.col; g.lineWidth = 3; g.beginPath(); g.arc(0, -R0 * 3.4, 15, -Math.PI / 2, -Math.PI / 2 + fr * Math.PI * 2); g.stroke(); } }
       if (f.starT > 0) { f.starT -= m.dt; g.save(); g.globalCompositeOperation = 'lighter'; MGH.glow(g, 0, 0, R0 * 2, `hsla(${(t * 360) % 360},100%,60%,0.45)`); for (let q = 0; q < 6; q++) { const a = t * 4 + q * Math.PI / 3, sx = Math.cos(a) * R0 * 1.3, sy = Math.sin(a) * R0 * 1.3; g.fillStyle = `hsl(${(t * 360 + q * 60) % 360},100%,70%)`; g.beginPath(); for (let j = 0; j < 8; j++) { const b = j * Math.PI / 4, l = j % 2 ? 2 : 7; g.lineTo(sx + Math.cos(b) * l, sy + Math.sin(b) * l); } g.fill(); } g.restore(); }
       if (f.frozen > 0) { g.save(); g.globalAlpha = Math.min(0.75, f.frozen * 1.5); g.fillStyle = 'rgba(190,235,255,0.8)'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, rr = R0 * (k % 2 ? 1.05 : 1.3); g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr - 6); } g.closePath(); g.fill(); g.stroke(); g.restore(); }
       if (f.state === 'brace') { g.strokeStyle = 'rgba(255,240,200,0.8)'; g.lineWidth = 4; g.beginPath(); g.arc(0, 4, 50, Math.PI * 0.9, Math.PI * 2.1); g.stroke(); }
@@ -1368,7 +1408,7 @@
     },
   };
   if (A.over) Object.assign(game, A.over);
-  game._W = { WEAP, GUNS, ITEMS, WDRAW, ORB, ICON }; MG.def(game);
+  game._W = { WEAP, GUNS, ITEMS, WDRAW, ORB, ICON, HERO_WEAPON, PUP }; MG.def(game);
   }
   defArena(CLASH);
   window.BrawlArena = defArena; // the other arenas live in games12.js
