@@ -68,9 +68,9 @@
   const OBS = [{ x: 49, k: 'hurdle' }, { x: 53, k: 'log' }, { x: 57, k: 'hurdle' }, { x: 61, k: 'log' }, { x: 64.5, k: 'hurdle' }, { x: 67.5, k: 'log' }];
   const TIRES = [72, 74.5, 77, 79.5], PX = 46, KEYS = ['a', 'b', 'x'];
   const elim = {
-    name: 'The Eliminator', icon: '🏁', how: 'The final side-scrolling course — the points leader starts first! SPRINT: hold A. BEAM: LB / RB to stay centred as gusts push you. CARGO NET: climb with the stick — move UP / DOWN around the holes in the net (some ropes snap as you get close!). OBSTACLES: you run by yourself — press A to jump hurdles and swinging logs. TIRES: A to hop each tire. TREADMILL: steady A, B, A, B to the finish!',
+    name: 'The Eliminator', icon: '🏁', how: 'The final side-scrolling course — the points leader starts first! SPRINT: hold A. BEAM: LB / RB to stay centred as gusts push you. CARGO NET: use the stick to climb freely — UP, DOWN, LEFT and RIGHT across the net, steering around the holes (some ropes snap as you get close!). OBSTACLES: you run by yourself — press A to jump hurdles and swinging logs. TIRES: A to hop each tire. TREADMILL: steady A, B, A, B to the finish!',
     init(m, S, T) { const lead = Math.max(...S.pts); T.p = [0, 1, 2, 3].map(i => ({ x: 0, v: 0, delay: (lead - S.pts[i]) * 0.5, bal: 0, bv: 0, gust: 0, gT: R.range(1.2, 2.2), gw: 0, fall: 0, jump: 0, fin: 0, msgK: '', need: null, slip: 0, react: 0, hits: new Set(), cam: 0, row: 1, rt: 1, nf: 0, back: 0, holes: this.holes() })); },
-    holes() { const H = []; for (let x = 37.2; x < 45.5; x += R.range(0.9, 1.3)) { const r = R.int(0, 2); H.push({ x, row: r, snap: Math.random() < 0.35, fr: 0, open: false }); if (Math.random() < 0.3) H.push({ x: x + 0.1, row: (r + R.int(1, 2)) % 3, snap: Math.random() < 0.5, fr: 0, open: false }); } H.forEach(h => { h.open = !h.snap; }); return H; },
+    holes() { const H = []; for (let x = 37.2; x < 45.5; x += R.range(1.05, 1.4)) { const r = R.int(0, 2); H.push({ x, row: r, snap: Math.random() < 0.35, fr: 0, open: false }); if (Math.random() < 0.3) H.push({ x: x + 0.1, row: (r + R.int(1, 2)) % 3, snap: Math.random() < 0.5, fr: 0, open: false }); } H.forEach(h => { h.open = !h.snap; }); return H; },
     sec(P) { return SEC.find(s => P.x < s.to) || SEC[SEC.length - 1]; },
     update(m, S, T, dt, t) {
       tick(T, dt);
@@ -93,11 +93,13 @@
           if (P.nf > 0) { P.nf -= dt; if (P.nf <= 0) { P.x = Math.max(36.2, P.fx0 - 1.6); P.back = 0.55; } return; }
           P.back = Math.max(0, P.back - dt);
           const ax = m.axis(i); if (P.back <= 0) {
-            if (Math.abs(ax.y) > 0.6 && Math.abs(P.row - P.rt) < 0.05) { const nr = clamp(P.rt + Math.sign(ax.y), 0, 2); if (nr !== P.rt) { P.rt = nr; Sfx.tone(420, 0.04, 'triangle', 0.03); } }
-            P.row += clamp(P.rt - P.row, -dt * 4, dt * 4);
-            if (ax.x > 0.3) P.x += (Math.abs(P.row - P.rt) < 0.05 ? 2.1 : 1.0) * ax.x * dt; else if (ax.x < -0.3) P.x = Math.max(36, P.x + 1.2 * ax.x * dt);
+            // free 2-D climbing: stick moves you up / down / left / right across the net
+            const mx = Math.abs(ax.x) > 0.25 ? ax.x : 0, my = Math.abs(ax.y) > 0.25 ? ax.y : 0, k = mx && my ? 0.75 : 1;
+            P.row = clamp(P.row + my * 2.2 * k * dt, 0, 2);
+            if (mx) P.x = Math.max(36, P.x + mx * (mx > 0 ? 2.0 : 1.3) * k * dt);
+            P.mv = Math.hypot(mx, my) > 0.25;
           }
-          P.climb = (P.climb || 0) + (Math.abs(ax.x) > 0.3 || Math.abs(P.row - P.rt) > 0.05 ? dt : 0);
+          P.climb = (P.climb || 0) + (P.mv && P.back <= 0 ? dt : 0);
           for (const h of P.holes) { if (h.snap && !h.open) { if (h.fr > 0) { h.fr += dt; if (h.fr > 0.75) { h.open = true; Sfx.tone(160, 0.12, 'sawtooth', 0.04); } } else if (h.x - P.x < 2.0 && h.x > P.x) h.fr = 0.001; }
             if (h.open && Math.abs(P.x - h.x) < 0.32 && Math.abs(P.row - h.row) < 0.45 && P.back <= 0) { P.nf = 1.0; P.fx0 = P.x; P.fy0 = P.row; say(T, i, 'FELL THROUGH!', '#ff6b6b'); Sfx.noise(0.3, 600, 0.08, 'lowpass'); break; } }
         }
@@ -118,8 +120,17 @@
       const s = this.sec(P);
       if (s.k === 'sprint') v.a = true;
       if (s.k === 'beam') { const want = clamp(P.bal * 1.5 + P.bv * 0.55 + (P.gw > 0 ? P.gust * 0.12 : 0) + R.range(-0.3, 0.3), -1, 1); if (want > 0.15) v.lb = true; else if (want < -0.15) v.rb = true; }
-      if (s.k === 'net') { const danger = r => P.holes.some(h => (h.open || h.fr > 0) && h.row === r && h.x > P.x - 0.2 && h.x - P.x < 1.1);
-        v.ax = 1; v.ay = 0; if (Math.abs(P.row - P.rt) < 0.05 && danger(P.rt)) { const opts = [P.rt - 1, P.rt + 1].filter(r => r >= 0 && r <= 2 && !danger(r)); if (opts.length && Math.random() < 0.85) v.ay = Math.sign(R.pick(opts) - P.rt); else v.ax = Math.random() < 0.6 ? 0 : 1; } }
+      if (s.k === 'net') { // tiny grid path-finder: columns of 0.1 m, rows 0..2; a cell is blocked when a hole is near
+        const hs = P.holes.filter(h => h.open || h.fr > 0), x0 = Math.round(P.x * 10) / 10, cr = Math.round(P.row);
+        P.oops = Math.max(0, (P.oops || 0) - dt); if (!P.oops && Math.random() < dt * 0.06) P.oops = 0.7; // careless moment — may step into a hole
+        const bad = (c, r) => !P.oops && hs.some(h => h.row === r && Math.abs(h.x - (x0 + c * 0.1)) < 0.38);
+        if (P.hes > 0) { P.hes -= dt; return; } if (Math.random() < dt * 0.12) P.hes = R.range(0.2, 0.5); // the odd hesitation
+        {  const W = 36, seen = new Map(), q = [[0, cr]]; seen.set('0,' + cr, null); let goal = null, bc = 0;
+          while (q.length) { const [c, r] = q.shift(); if (c > bc) { bc = c; goal = c + ',' + r; } if (c >= W - 1) break;
+            for (const [dc, dr] of [[1, 0], [0, -1], [0, 1], [-1, 0]]) { const nc = c + dc, nr = r + dr, k = nc + ',' + nr; if (nr < 0 || nr > 2 || nc < -12 || nc >= W || seen.has(k) || bad(nc, nr)) continue; seen.set(k, c + ',' + r); q.push([nc, nr]); } }
+          P.pr = cr; P.pd = 1; if (goal) { let k = goal, prev = seen.get(k); while (prev && prev !== '0,' + cr) { k = prev; prev = seen.get(k); } const [nc, nr] = k.split(',').map(Number); P.pr = nr; P.pd = nr !== cr ? 0 : Math.sign(nc) || 1; } else P.pd = -1; }
+        v.ax = 0; v.ay = 0;
+        if (Math.abs(P.row - P.pr) > 0.08) v.ay = Math.sign(P.pr - P.row); else v.ax = P.pd > 0 ? 1 : P.pd < 0 ? -0.7 : 0; }
       if (s.k === 'run') { const o = OBS.find(q => q.x > P.x && !P.hits.has(q.x)); if (o && o.x - P.x < 5.4 * (0.3 + R.range(-0.04, 0.06)) && P.jump <= 0) v.a = true; }
       if (s.k === 'tires') { const tx = TIRES.find(q => q > P.x && !P.hits.has(q)); if (tx !== undefined && tx - P.x < 4.4 * 0.25 && P.jump <= 0) v.a = true; }
       if (s.k === 'tread') MGM.botCadence(m, i, P, dt);
@@ -183,7 +194,7 @@
         const live = !P.fin && P.fall <= 0 && S.phase === 'play' && S.stageT > P.delay;
         if (s.k === 'beam' && live) { g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, x - 60, L.y0 + 38, 120, 12, 6); g.fill(); g.fillStyle = 'rgba(120,230,120,0.6)'; g.fillRect(x - 20, L.y0 + 38, 40, 12); g.fillStyle = '#fff'; g.fillRect(x + P.bal * 58 - 3, L.y0 + 35, 6, 18); MGH.text(g, 'LB', x - 80, L.y0 + 49, 14, '#fff', 'center', 'bold'); MGH.text(g, 'RB', x + 80, L.y0 + 49, 14, '#fff', 'center', 'bold');
           if (P.gw > 0) MGH.text(g, P.gust > 0 ? 'gust → !' : '! ← gust', x, L.y0 + 72, 14, '#ff9a6b', 'center', 'bold'); }
-        if (s.k === 'net' && live && P.nf <= 0) MGH.text(g, '🕹️ ▲▼ dodge holes · ▶ climb', Math.min(1100, x + 140), L.y0 + 50, 14, '#fff', 'center', 'bold');
+        if (s.k === 'net' && live && P.nf <= 0) MGH.text(g, '🕹️ move ▲ ▼ ◀ ▶ across the net — dodge the holes!', Math.min(1100, x + 140), L.y0 + 50, 14, '#fff', 'center', 'bold');
         if (s.k === 'tread' && live) MGM.drawCadence(g, 1150, L.y0 + 40, P, 90);
         g.fillStyle = p.color; MGH.rr(g, 8, L.y0 + 8, 30, 22, 6); g.fill(); MGH.text(g, String(i + 1), 23, L.y0 + 25, 16, '#fff', 'center', 'bold');
         g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(1060, L.y1 - 10, 200, 5); g.fillStyle = p.color; g.fillRect(1060, L.y1 - 10, 200 * Math.min(1, P.x / 100), 5);
