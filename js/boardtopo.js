@@ -12,7 +12,7 @@
   const E = (a, rx, ry, k = 1) => ({ x: CX + Math.cos(a) * rx * k, y: CY + Math.sin(a) * ry * k });
   const S = id => BD.spaces[id], place = (id, p) => { S(id).x = p.x; S(id).y = p.y; };
   const ORIG = BD.BRANCHES.map(B => ({ a: B.a, b: B.b }));
-  const reset = () => { BD.spaces.forEach(s => { delete s.fork; s.junction = false; delete s.backTo; delete s.pathLabel; delete s.hour; }); BD.BRANCHES.forEach((B, k) => { B.a = ORIG[k].a; B.b = ORIG[k].b; S(B.a).fork = k; }); };
+  const reset = () => { BD.spaces.forEach(s => { delete s.fork; s.junction = false; delete s.backTo; delete s.pathLabel; delete s.hour; delete s.noRoad; }); BD.BRANCHES.forEach((B, k) => { B.a = ORIG[k].a; B.b = ORIG[k].b; S(B.a).fork = k; }); };
   const start0 = Board.start;
   // spread every board out so it breathes (Pirate's islands are already spaced), then fit the camera to it
   const SPREAD = { crossing: 1.14, volcano: 1.16, clock: 1.14, carnival: 1.16, jungle: 1.16, pirate: 1 };
@@ -99,7 +99,7 @@
   Board.drawAreas = function (g, G, t) {
     if (da0) da0.call(this, g, G, t);
     BD.spaces.forEach(s => { if (!s.junction || s.hidden) return; g.save(); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.setLineDash([10, 8]); g.lineDashOffset = -t * 30; g.lineWidth = 5; g.beginPath(); g.arc(s.x, s.y, 74, 0, 7); g.stroke(); g.setLineDash([]);
-      g.font = '900 18px Arial'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(40,20,60,0.85)'; g.lineWidth = 5; const lab = G && G.map === 'clock' ? 'CLOCK HUB · 4 EXITS' : 'JUNCTION'; g.strokeText(lab, s.x, s.y + 100); g.fillText(lab, s.x, s.y + 100); g.restore(); });
+      g.font = '900 18px Arial'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(40,20,60,0.85)'; g.lineWidth = 5; if (G && G.map === 'clock') { g.restore(); return; } const lab = 'JUNCTION'; g.strokeText(lab, s.x, s.y + 100); g.fillText(lab, s.x, s.y + 100); g.restore(); });
   };
 
   // guide: jungle's tangle

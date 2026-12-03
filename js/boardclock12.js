@@ -43,7 +43,7 @@
     const C = G.clock; ANCH.forEach(a => { S(a).nx = [(a + 1) % 40]; S(a).junction = false; delete S(a).pathLabel; });
     const open = [...new Set([C.hour, C.min])];
     open.forEach(h => { const a = ANCH_OF(h); S(a).nx = [(a + 1) % 40, HS[h]]; S(a).junction = true; });
-    S(HUB).nx = open.map(h => ANCH_OF(h)); S(HUB).backTo = ANCH_OF(C.hour);
+    S(HUB).nx = open.map(h => ANCH_OF(h)); HS.forEach((id, h) => { S(id).noRoad = !open.includes(h); }); S(HUB).backTo = ANCH_OF(C.hour);
     open.forEach(h => { S(ANCH_OF(h)).pathLabel = `🕐 Out through the ${ROMAN[h]} door → ${Board.area ? Board.area(Math.floor(ANCH_OF(h) / 10)) : 'the ring'}`; });
     C.side = Math.floor(ANCH_OF(C.hour) / 10);
   }
@@ -111,7 +111,7 @@
     const C = G.clock;
     for (let h = 0; h < 12; h++) { const a = S(ANCH_OF(h)), s = S(HS[h]), hub = S(HUB), on = h === C.hour || h === C.min;
       g.save(); g.lineCap = 'round';
-      if (!on) { g.setLineDash([18, 16]); g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 16; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(s.x, s.y); g.lineTo(hub.x, hub.y); g.stroke(); g.setLineDash([]); }
+      if (!on) { g.setLineDash([18, 16]); g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 16; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(s.x, s.y); g.stroke(); g.setLineDash([]); }
       else { g.strokeStyle = h === C.hour ? `rgba(255,200,60,${0.45 + 0.2 * Math.sin(t * 4)})` : `rgba(90,170,255,${0.45 + 0.2 * Math.sin(t * 4)})`; g.lineWidth = 90; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(s.x, s.y); g.lineTo(hub.x, hub.y); g.stroke(); }
       const dx = s.x - CX, dy = s.y - CY, l = Math.hypot(dx, dy) || 1, bx = s.x - dy / l * 92, by = s.y + dx / l * 92;
       g.fillStyle = on ? (h === C.hour ? '#ffcf4a' : '#7ab8ff') : 'rgba(30,22,70,0.85)'; g.beginPath(); g.arc(bx, by, 34, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();

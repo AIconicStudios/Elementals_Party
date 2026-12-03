@@ -80,7 +80,7 @@
     if (!TH.centre) logo(TH.title, cy + 20, 96, TH.logo);
     // roads: navy around the loop, red on the inner paths, navy out to the Holds
     BD.HOLDS.forEach((h, k) => band(g, BD.spaces[k * 10], h, 48, NAVY, '#5a6ab8'));
-    BD.spaces.forEach(s => !s.hidden && !s.bridge && s.nx.forEach(n => { const b = BD.spaces[n]; if (b.hidden) return; const inner = s.branch !== undefined || b.branch !== undefined; band(g, s, b, inner ? 42 : 48, inner ? RED : NAVY, inner ? '#ff8a9a' : '#5a6ab8'); }));
+    BD.spaces.forEach(s => !s.hidden && !s.bridge && !s.noRoad && s.nx.forEach(n => { const b = BD.spaces[n]; if (b.hidden) return; const inner = s.branch !== undefined || b.branch !== undefined; band(g, s, b, inner ? 42 : 48, inner ? RED : NAVY, inner ? '#ff8a9a' : '#5a6ab8'); }));
     // landmark stickers beside their spaces
     if (TH.props) TH.props.forEach(([e, lab, x, y]) => sticker(g, x, y, e, lab, NAVY, 56));
     else { const seen = new Set(); BoardArt.props().forEach(P => { const d = PROP[P.kind]; if (!d || !d[1] || seen.has(P.kind) || (P.s && P.s.branch !== undefined)) return; seen.add(P.kind); sticker(g, P.x, P.y - 20, d[0], d[1], NAVY, 50); }); }

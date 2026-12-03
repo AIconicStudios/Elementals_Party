@@ -46,10 +46,10 @@
     // lava rivers with a moving crust
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     for (const R of C.rivers) { const path = () => { g.beginPath(); g.moveTo(R[0][0], R[0][1]); g.bezierCurveTo(R[1][0], R[1][1], R[2][0], R[2][1], R[3][0], R[3][1]); };
-      path(); g.strokeStyle = 'rgba(30,10,8,0.8)'; g.lineWidth = 110; g.stroke();
-      path(); g.strokeStyle = `rgba(255,${70 + Math.floor(20 * Math.sin(t * 2))},10,0.95)`; g.lineWidth = 74; g.stroke();
-      path(); g.strokeStyle = '#ffc040'; g.lineWidth = 30; g.stroke();
-      g.setLineDash([26, 60]); g.lineDashOffset = -t * 40; path(); g.strokeStyle = 'rgba(60,20,10,0.75)'; g.lineWidth = 50; g.stroke(); g.setLineDash([]); }
+      path(); g.strokeStyle = 'rgba(30,10,8,0.8)'; g.lineWidth = 58; g.stroke();
+      path(); g.strokeStyle = `rgba(255,${70 + Math.floor(20 * Math.sin(t * 2))},10,0.95)`; g.lineWidth = 38; g.stroke();
+      path(); g.strokeStyle = '#ffc040'; g.lineWidth = 13; g.stroke();
+      g.setLineDash([16, 46]); g.lineDashOffset = -t * 40; path(); g.strokeStyle = 'rgba(60,20,10,0.7)'; g.lineWidth = 24; g.stroke(); g.setLineDash([]); }
     g.restore();
     // glowing cracks
     for (const pts of C.crack) { g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(30,10,8,0.9)'; g.lineWidth = 10; g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.strokeStyle = `rgba(255,${120 + Math.floor(60 * Math.sin(t * 3 + pts[0][0]))},40,0.9)`; g.lineWidth = 4; g.stroke(); g.restore(); }
