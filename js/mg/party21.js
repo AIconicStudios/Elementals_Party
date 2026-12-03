@@ -436,6 +436,7 @@ MG.def({
         const bg = g.createRadialGradient(B.x - 6, y - 8, 2, B.x, y, 22); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.35, col); bg.addColorStop(1, Char.shade(col, -0.3)); g.fillStyle = bg; g.beginPath(); g.ellipse(B.x, y, 18, 21, 0, 0, 7); g.fill(); g.fillStyle = Char.shade(col, -0.3); g.beginPath(); g.moveTo(B.x - 4, y + 21); g.lineTo(B.x + 4, y + 21); g.lineTo(B.x, y + 16); g.fill(); if (B.gold) MGH.glow(g, B.x, y, 30, 'rgba(255,230,120,0.5)'); } }));
     const ents2 = S.b.map((b, i) => ({ y: b.y, f: () => { if (b.dash > 0) { g.globalAlpha = 0.25; Char.draw(g, b.x - b.vx * 0.03, b.y - b.vy * 0.03, b.r * 1.3, m.players[i].el.id, m.players[i].color, { seed: i, noShadow: true, look: b.face }); g.globalAlpha = 1; } MGH.drawBody(g, b, m.players[i], '', b.stun > 0 ? 'dizzy' : S.cat.st === 'crouch' && dist(S.cat.tx, S.cat.ty, b.x, b.y) < 120 ? 'scared' : b.carry ? 'determined' : 'happy'); for (let q = 0; q < b.carry; q++) this.cheese(g, b.x - 12 + q * 12, b.y - 50 - q * 2, 0.6, q); } }));
     ents.push({ y: S.cat.y + 30, f: () => this.catDraw(g, S.cat, m.t) });
+    ents.push(...ents2);
     ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
     if (S.cat.st === 'crouch') { g.strokeStyle = `rgba(255,60,40,${0.5 + 0.5 * Math.sin(m.t * 30)})`; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); g.arc(S.cat.tx, S.cat.ty, 70, 0, 7); g.stroke(); g.setLineDash([]); }
   },
@@ -445,15 +446,17 @@ MG.def({
 MG.def({
   id: 'puddles', name: 'Puddle Splash', type: 'Arena', controls: 'Move + A & B', dur: 50,
   rows: [['stick', 'Walk'], ['a', 'Jump (land in a puddle to SPLASH)'], ['b', 'Hold: umbrella shield']],
-  how: 'It\'s pouring in the town square and puddles keep growing! JUMP (A) and land in a puddle to make a big SPLASH — every rival caught in the splash is soaked and you score a point for each. HOLD B to pop open your umbrella: it blocks splashes, but you walk slowly and can\'t jump. Bigger puddles make bigger splashes!',
+  how: 'It\'s pouring in the town square and puddles keep growing! JUMP (A) and land in a puddle to make a big SPLASH — every rival caught in the splash is soaked and you score a point for each. HOLD B to pop open your umbrella: it blocks splashes, but you walk slowly, can\'t jump, and it only stays open for a couple of seconds before it needs to recharge. Bigger puddles make bigger splashes!',
   wins: 'Most rivals soaked.',
-  init(m, S) { S.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(320 + (i % 2) * 640, 320 + Math.floor(i / 2) * 220, 22), { z: 0, vz: 0, pts: 0, wet: 0, umb: false, inAir: false })); S.pd = []; for (let k = 0; k < 4; k++) this.puddle(S); S.sp = 0; S.rings = []; S.drops = []; },
+  init(m, S) { S.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(320 + (i % 2) * 640, 320 + Math.floor(i / 2) * 220, 22), { z: 0, vz: 0, pts: 0, wet: 0, umb: false, inAir: false, ue: 1, ulock: false })); S.pd = []; for (let k = 0; k < 4; k++) this.puddle(S); S.sp = 0; S.rings = []; S.drops = []; },
   puddle(S) { for (let t = 0; t < 20; t++) { const x = R.range(170, 1110), y = R.range(260, 640); if (S.pd.every(p => dist(p.x, p.y, x, y) > 160)) { S.pd.push({ x, y, s: 0.35, grow: R.range(0.05, 0.09) }); return; } } },
   update(m, S, dt) {
     S.sp -= dt; if (S.sp <= 0 && S.pd.length < 7) { this.puddle(S); S.sp = 2.2; }
     S.pd.forEach(p => { p.s = Math.min(1.2, p.s + p.grow * dt); });
     S.b.forEach((b, i) => {
-      b.wet -= dt; b.umb = m.held(i, 'b') && b.z <= 0;
+      b.wet -= dt; // the umbrella runs on a little stamina bar: it can't stay open forever
+      const want = m.held(i, 'b') && b.z <= 0 && !b.ulock; b.umb = want && b.ue > 0;
+      if (b.umb) { b.ue -= dt * 0.55; if (b.ue <= 0) { b.ue = 0; b.ulock = true; b.umb = false; } } else { b.ue = Math.min(1, b.ue + dt * 0.22); if (b.ulock && b.ue >= 0.6) b.ulock = false; }
       if (!b.umb) HOP.tick(m, i, b, dt, 470);
       const wasAir = b.inAir; b.inAir = b.z > 0;
       const a = m.axis(i); MGH.steer(b, a.x, a.y, dt, 2400, b.umb ? 130 : 290, 8); MGH.integrate(b, dt, 80, 220, 1200, 680);
@@ -508,8 +511,10 @@ MG.def({
       const p = m.players[i];
       HOP.draw(g, m, i, b, b.wet > 0 ? 'shock' : b.z > 0 ? 'cheer' : 'happy');
       if (b.umb) { const ux = b.x, uy = b.y - 72; g.strokeStyle = '#3a3a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(ux, uy); g.lineTo(ux, uy + 50); g.stroke(); g.fillStyle = p.color; g.beginPath(); g.moveTo(ux - 46, uy + 8); g.quadraticCurveTo(ux, uy - 40, ux + 46, uy + 8); for (let q = 3; q >= 0; q--) g.quadraticCurveTo(ux - 46 + (q + 0.5) * 23, uy + 1, ux - 46 + q * 23, uy + 8); g.fill(); g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.moveTo(ux - 30, uy); g.quadraticCurveTo(ux - 10, uy - 28, ux, uy - 28); g.lineTo(ux - 6, uy - 2); g.fill(); }
+      if (b.ue < 1 || b.umb) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(b.x - 22, b.y - 104, 44, 6); g.fillStyle = b.ulock ? '#ff6a6a' : p.color; g.fillRect(b.x - 22, b.y - 104, 44 * b.ue, 6); }
       if (b.wet > 0) for (let q = 0; q < 6; q++) { const ph = (m.t * 2 + q / 6) % 1; g.fillStyle = `rgba(150,210,255,${1 - ph})`; g.beginPath(); g.ellipse(b.x - 20 + q * 8, b.y - 40 + ph * 50, 2, 4, 0, 0, 7); g.fill(); }
     } }));
+    ents.push(...ents2);
     ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
     S.drops.forEach(d => { g.fillStyle = 'rgba(200,235,255,0.85)'; g.beginPath(); g.ellipse(d.x, d.y - d.z, 3, 5, 0, 0, 7); g.fill(); });
     // rain over everything

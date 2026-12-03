@@ -82,14 +82,14 @@ MG.def({
   how: 'The Ankar hunts each of you in turn — it picks a victim, stalks them, then crouches and POUNCES. A touched player is frozen for 3 seconds. Watch who it is staring at!',
   wins: 'Fewest freezes (tie: most time free).',
   init(m, S) {
-    S.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(160 + (i % 2) * 960, 160 + Math.floor(i / 2) * 420, 25), { frozen: 0, imm: 0, fr: 0, free: 0 }));
+    S.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(160 + (i % 2) * 960, 300 + Math.floor(i / 2) * 330, 25), { frozen: 0, imm: 0, fr: 0, free: 0 }));
     S.a = Object.assign(MGH.body(640, 380, 30), { tgt: -1, tt: 0, chased: [0, 0, 0, 0], wind: 0, dash: 0, pcd: 2, ang: 0 });
   },
   update(m, S, dt) {
     S.b.forEach((b, i) => {
       if (b.frozen > 0) { b.frozen -= dt; b.vx = b.vy = 0; if (b.frozen <= 0) b.imm = 1.2; return; }
       b.free += dt; b.imm -= dt;
-      const a = m.axis(i); MGH.steer(b, a.x, a.y, dt, 2400, 300, 8); MGH.integrate(b, dt);
+      const a = m.axis(i); MGH.steer(b, a.x, a.y, dt, 2400, 300, 8); MGH.integrate(b, dt, 40, 240, 1240, 700);
     });
     MGH.collide(S.b, 0.5);
     // the hunter: picks the player it has chased least, stalks them for a while, then pounces
@@ -113,7 +113,7 @@ MG.def({
         if (d < 250 && A.pcd <= 0) { A.wind = 0.55; A.pcd = R.range(2.6, 3.6); }
       }
     } else { A.vx *= 0.95; A.vy *= 0.95; }
-    A.x = clamp(A.x + A.vx * dt, 40, 1240); A.y = clamp(A.y + A.vy * dt, 80, 690);
+    A.x = clamp(A.x + A.vx * dt, 40, 1240); A.y = clamp(A.y + A.vy * dt, 250, 690);
     S.b.forEach((b, i) => {
       if (b.frozen <= 0 && b.imm <= 0 && dist(b.x, b.y, S.a.x, S.a.y) < b.r + S.a.r) { b.frozen = 3; b.fr++; MGH.burst(b.x, b.y, ['#bfe9ff', '#ffffff', '#7fc8ff'], 24, { speed: 260, kind: 'spark', size: 3 }); MGH.shake(5); if (!m.bot(i)) Sfx.bad(); }
     });
@@ -180,7 +180,7 @@ MG.def({
   fmt(s) { return s.toFixed(1) + ' s'; },
   hud(m, S, i) { return S.b[i].held.toFixed(1) + 's'; },
   draw(m, S, g) {
-    MGH.scene(g, 'meadow', m.t);
+    MGH.ground(g, 'meadow', m.t);
     g.fillStyle = 'rgba(60,120,40,0.35)'; g.fillRect(0, 40, 1280, 680);
     const z = S.z, c = S.contested;
     MGH.glow(g, z.x, z.y, z.r * 1.8, c ? 'rgba(255,90,90,0.45)' : 'rgba(255,230,120,0.55)');

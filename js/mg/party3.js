@@ -140,13 +140,18 @@ MG.def({
 MG.def({
   id: 'raft', name: 'Raft Rapids', type: 'Race', mode: '2v2', controls: 'Left/Right + button', dur: 75,
   rows: [['a', 'Paddle when your oar meter is in the green'], ['lr', 'Lean to steer']],
-  how: 'Each team shares a raft — one hero paddles on the left, the other on the right. Your oar meter swings back and forth: press A when it is in the GREEN zone for a strong stroke. A stroke on the left pushes the raft a little to the right, and the other way round. Stroke together (within a beat of each other) for a SYNC BOOST! Lean with LEFT/RIGHT to steer around the rocks. First team down the river wins.',
+  how: 'Each team shares a raft — one hero paddles on the left, the other on the right. ALTERNATE your strokes (left, right, left…) to build a speed combo. Ride the white-water rapids for a boost, steer clear of whirlpools, rocks and drifting logs. Your oar meter swings back and forth: press A when it is in the GREEN zone for a strong stroke. A stroke on the left pushes the raft a little to the right, and the other way round. Stroke together (within a beat of each other) for a SYNC BOOST! Lean with LEFT/RIGHT to steer around the rocks. First team down the river wins.',
   wins: 'First team to the finish (or furthest along).',
-  LEN: 5200,
+  LEN: 7200,
   init(m, S) {
     S.raft = [0, 1].map(tm => ({ x: 0, y: 0, vx: 0, sp: 60, crash: 0, done: 0, lastStroke: [-9, -9] }));
     S.seat = m.players.map((p, i) => { const tm = m.teamOf(i), mates = [0, 1, 2, 3].filter(j => m.teamOf(j) === tm); return { tm, side: mates.indexOf(i) === 0 ? -1 : 1, ph: R.range(0, 6), cd: 0, good: 0 }; });
-    S.rocks = []; for (let y = 400; y < this.LEN - 200; y += R.range(160, 260)) S.rocks.push({ x: R.range(-150, 150), y, r: R.range(22, 36) });
+    S.rocks = []; for (let y = 400; y < this.LEN - 200; y += R.range(200, 320)) S.rocks.push({ x: R.range(-150, 150), y, r: R.range(22, 36) });
+    // the same river for both teams: rapids (boost), whirlpools (slow + spin) and drifting logs
+    S.rapids = []; for (let y = 600; y < this.LEN - 300; y += R.range(500, 800)) S.rapids.push({ x: R.range(-130, 130), y, w: 110, h: 220 });
+    S.pools = []; for (let y = 900; y < this.LEN - 300; y += R.range(700, 1000)) S.pools.push({ x: R.range(-120, 120), y, r: 62 });
+    S.logs = []; for (let y = 1100; y < this.LEN - 300; y += R.range(800, 1100)) S.logs.push({ x0: R.range(-160, 160), y, len: 120, sp: R.range(0.8, 1.4), ph: R.range(0, 6) });
+    S.raft.forEach(R0 => { R0.combo = 0; R0.lastSide = 0; R0.lastT = -9; R0.spin = 0; });
     S.win = -1;
   },
   meter(s) { return 0.5 + 0.5 * Math.sin(s.ph); },
@@ -157,7 +162,7 @@ MG.def({
       if (m.pressed(i, 'a') && s.cd <= 0) {
         const v = this.meter(s), good = v > 0.72; s.cd = 0.35;
         R0.sp += good ? 95 : 25; R0.vx += -s.side * (good ? 70 : 20);
-        if (good) { s.good = 0.3; const other = (s.side < 0 ? 1 : 0); R0.lastStroke[s.side < 0 ? 0 : 1] = m.t; if (Math.abs(R0.lastStroke[0] - R0.lastStroke[1]) < 0.3) { R0.sp += 120; R0.lastStroke = [-9, -9]; MGH.pop('SYNC!', s.tm ? 960 : 320, 300, '#ffe680', 34); Sfx.tone(980, 0.12, 'triangle', 0.07); } else if (!m.bot(i)) Sfx.tone(520, 0.06, 'triangle', 0.05); }
+        if (good) { s.good = 0.3; { const R1 = R0; if (R1.lastSide !== s.side && m.t - R1.lastT < 1.1) R1.combo = Math.min(5, R1.combo + 1); else if (R1.lastSide === s.side) R1.combo = 0; R1.lastSide = s.side; R1.lastT = m.t; R1.sp += R1.combo * 18; if (R1.combo >= 3 && !m.bot(i)) MGH.pop(`COMBO ×${R1.combo}`, s.tm ? 960 : 320, 360, '#7cf06a', 22); } const other = (s.side < 0 ? 1 : 0); R0.lastStroke[s.side < 0 ? 0 : 1] = m.t; if (Math.abs(R0.lastStroke[0] - R0.lastStroke[1]) < 0.3) { R0.sp += 120; R0.lastStroke = [-9, -9]; MGH.pop('SYNC!', s.tm ? 960 : 320, 300, '#ffe680', 34); Sfx.tone(980, 0.12, 'triangle', 0.07); } else if (!m.bot(i)) Sfx.tone(520, 0.06, 'triangle', 0.05); }
         else if (!m.bot(i)) Sfx.tone(260, 0.06, 'triangle', 0.04);
       }
       const ax = m.axis(i).x; R0.vx += ax * 160 * dt;
@@ -166,7 +171,11 @@ MG.def({
       if (R0.done) return;
       R0.sp = Math.max(55, R0.sp - R0.sp * 0.55 * dt); R0.vx *= Math.pow(0.4, dt);
       R0.crash -= dt; R0.y += (R0.crash > 0 ? 20 : R0.sp) * dt; R0.x = clamp(R0.x + R0.vx * dt, -200, 200);
-      S.rocks.forEach(r => { if (Math.abs(r.y - R0.y) < r.r + 28 && Math.abs(r.x - R0.x) < r.r + 46 && R0.crash <= 0) { R0.crash = 0.9; R0.sp = 40; R0.vx = (R0.x > r.x ? 1 : -1) * 120; Sfx.thud(); MGH.shake(5); } });
+      S.rocks.forEach(r => { if (Math.abs(r.y - R0.y) < r.r + 28 && Math.abs(r.x - R0.x) < r.r + 46 && R0.crash <= 0) { R0.crash = 0.9; R0.sp = 40; R0.combo = 0; R0.vx = (R0.x > r.x ? 1 : -1) * 120; Sfx.thud(); MGH.shake(5); } });
+      S.rapids.forEach(q => { if (Math.abs(q.y + q.h / 2 - R0.y) < q.h / 2 && Math.abs(q.x - R0.x) < q.w / 2 + 20) R0.sp = Math.min(520, R0.sp + 260 * dt); });
+      R0.spin *= Math.pow(0.3, dt);
+      S.pools.forEach(q => { const d = Math.hypot(q.x - R0.x, (q.y - R0.y) * 0.8); if (d < q.r + 30) { R0.sp *= Math.pow(0.35, dt); R0.vx += (q.x - R0.x) * 2.2 * dt; R0.spin += dt * 6; } });
+      S.logs.forEach(L => { const lx = L.x0 + Math.sin(m.t * L.sp + L.ph) * 130; if (Math.abs(L.y - R0.y) < 34 && Math.abs(lx - R0.x) < L.len / 2 + 50 && R0.crash <= 0) { R0.crash = 0.8; R0.sp = 40; R0.combo = 0; R0.vx = (R0.x > lx ? 1 : -1) * 140; Sfx.thud(); MGH.shake(4); } });
       if (R0.y >= this.LEN) { R0.done = m.t; Sfx.crowd('cheer'); if (S.win < 0) S.win = tm; }
     });
     if (S.raft.every(R0 => R0.done)) m.finish(this.score(m, S));
@@ -174,7 +183,7 @@ MG.def({
   },
   bot(m, S, i) {
     const s = S.seat[i], v = m.vin[i], R0 = S.raft[s.tm]; v.a = false; v.left = v.right = false;
-    const ahead = S.rocks.find(r => r.y > R0.y && r.y < R0.y + 260 && Math.abs(r.x - R0.x) < r.r + 60);
+    const lx = L => L.x0 + Math.sin(m.t * L.sp + L.ph) * 130; const ahead = S.rocks.find(r => r.y > R0.y && r.y < R0.y + 260 && Math.abs(r.x - R0.x) < r.r + 60) || S.pools.map(q => ({ x: q.x, y: q.y, r: q.r })).find(r => r.y > R0.y && r.y < R0.y + 300 && Math.abs(r.x - R0.x) < r.r + 50) || S.logs.map(L => ({ x: lx(L), y: L.y, r: 60 })).find(r => r.y > R0.y && r.y < R0.y + 220 && Math.abs(r.x - R0.x) < r.r + 50);
     if (ahead) { if (R0.x >= ahead.x) v.right = true; else v.left = true; }
     const want = this.meter(s); if (want > 0.78 && s.cd <= 0 && Math.random() < 0.5) v.a = true;
   },
@@ -190,10 +199,13 @@ MG.def({
       const wg = g.createLinearGradient(-240, 0, 240, 0); wg.addColorStop(0, '#2a78c0'); wg.addColorStop(0.5, '#4aa8e8'); wg.addColorStop(1, '#2a78c0'); g.fillStyle = wg; g.fillRect(-240, 40, 480, 680);
       for (let k = 0; k < 30; k++) { const yy = 720 - (((k * 47 + cam * 1.6) % 700) + 20); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-200 + MGH.hash(k) * 400, yy); g.lineTo(-200 + MGH.hash(k) * 400 + 20, yy - 4); g.stroke(); }
       const fy = 720 - (this.LEN - cam); if (fy > 0 && fy < 760) { for (let k = 0; k < 12; k++) { g.fillStyle = k % 2 ? '#fff' : '#111'; g.fillRect(-240 + k * 40, fy - 10, 40, 20); } }
+      S.rapids.forEach(q => { const y0 = 720 - (q.y + q.h - cam); if (y0 > 760 || y0 + q.h < 0) return; g.fillStyle = 'rgba(255,255,255,0.22)'; MGH.rr(g, q.x - q.w / 2, y0, q.w, q.h, 30); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 4; for (let k = 0; k < 4; k++) { const yy = y0 + q.h - ((m.t * 200 + k * 55) % q.h); g.beginPath(); g.moveTo(q.x - 20, yy + 14); g.lineTo(q.x, yy); g.lineTo(q.x + 20, yy + 14); g.stroke(); } });
+      S.pools.forEach(q => { const yy = 720 - (q.y - cam); if (yy < -80 || yy > 840) return; for (let k = 0; k < 4; k++) { g.strokeStyle = `rgba(20,60,120,${0.5 - k * 0.1})`; g.lineWidth = 6; g.beginPath(); g.ellipse(q.x, yy, q.r - k * 13, (q.r - k * 13) * 0.6, 0, m.t * 3 + k, m.t * 3 + k + 4.5); g.stroke(); } g.fillStyle = 'rgba(10,30,70,0.6)'; g.beginPath(); g.ellipse(q.x, yy, 12, 8, 0, 0, 7); g.fill(); });
+      S.logs.forEach(L => { const yy = 720 - (L.y - cam); if (yy < -40 || yy > 760) return; const lx = L.x0 + Math.sin(m.t * L.sp + L.ph) * 130; g.fillStyle = 'rgba(0,0,0,0.2)'; MGH.rr(g, lx - L.len / 2 + 4, yy - 10, L.len, 28, 14); g.fill(); g.fillStyle = '#8a5a2a'; MGH.rr(g, lx - L.len / 2, yy - 14, L.len, 28, 14); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 2; for (let k = 1; k < 5; k++) { g.beginPath(); g.moveTo(lx - L.len / 2 + k * L.len / 5, yy - 12); g.lineTo(lx - L.len / 2 + k * L.len / 5 + 6, yy + 12); g.stroke(); } g.fillStyle = '#c8945a'; g.beginPath(); g.ellipse(lx + L.len / 2 - 6, yy, 8, 13, 0, 0, 7); g.fill(); });
       S.rocks.forEach(r => { const yy = 720 - (r.y - cam); if (yy < 0 || yy > 760) return; MGH.rock(g, r.x, yy, r.r, r.y, '#7a7a88'); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 3; g.beginPath(); g.arc(r.x, yy + 6, r.r + 6, 0.2, Math.PI - 0.2); g.stroke(); });
       // raft + paddlers
       const ry = 720 - (R0.y - cam);
-      g.save(); g.translate(R0.x, ry); g.rotate(R0.vx * 0.0015 + (R0.crash > 0 ? Math.sin(m.t * 30) * 0.1 : 0));
+      g.save(); g.translate(R0.x, ry); g.rotate(R0.vx * 0.0015 + (R0.crash > 0 ? Math.sin(m.t * 30) * 0.1 : 0) + Math.sin(m.t * 8) * Math.min(0.5, R0.spin * 0.2));
       g.fillStyle = 'rgba(0,0,0,0.2)'; MGH.rr(g, -66, -36, 132, 92, 16); g.fill();
       g.fillStyle = '#a8743a'; MGH.rr(g, -60, -42, 120, 88, 14); g.fill(); g.strokeStyle = '#6a4a22'; g.lineWidth = 3; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(-60, k * 17); g.lineTo(60, k * 17); g.stroke(); }
       [0, 1, 2, 3].filter(i => S.seat[i].tm === tm).forEach(i => { const s = S.seat[i], x = s.side * 32; const stroke = s.good > 0 ? 1 : 0; g.strokeStyle = '#5a3a20'; g.lineWidth = 6; g.beginPath(); g.moveTo(x, -6); g.lineTo(x + s.side * 52, 20 - stroke * 30); g.stroke(); Char.draw(g, x, -12, 22, m.players[i].el.id, m.players[i].color, { mood: R0.crash > 0 ? 'hurt' : s.good > 0 ? 'cheer' : 'effort', seed: i, look: { x: 0, y: -1 }, noFeet: true }); });
@@ -203,6 +215,7 @@ MG.def({
       [0, 1, 2, 3].filter(i => S.seat[i].tm === tm).forEach(i => { const s = S.seat[i], x = ox + (s.side < 0 ? 40 : 600), v = this.meter(s); g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, x - 14, 400, 28, 220, 10); g.fill(); g.fillStyle = 'rgba(124,240,106,0.6)'; g.fillRect(x - 10, 404, 20, 220 * 0.28); g.fillStyle = m.players[i].color; g.beginPath(); g.arc(x, 616 - v * 210, 12, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); MGH.text(g, m.players[i].name, x, 640, 13, m.players[i].color, 'center', 'bold'); });
       g.fillStyle = MG.TEAMC[tm]; MGH.rr(g, ox + 250, 50, 140, 30, 12); g.fill(); MGH.text(g, `TEAM ${MG.TEAMN[tm].toUpperCase()}`, ox + 320, 71, 16, '#fff', 'center', 'bold');
       g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(ox + 100, 92, 440, 8); g.fillStyle = MG.TEAMC[tm]; g.fillRect(ox + 100, 92, 440 * Math.min(1, R0.y / this.LEN), 8);
+      if (R0.combo >= 2) MGH.text(g, `⚡ COMBO ×${R0.combo}`, ox + 320, 128, 20, '#7cf06a', 'center', 'bold');
       if (R0.done) MGH.text(g, 'FINISHED!', ox + 320, 300, 48, '#ffe680', 'center', 'bold');
     });
     g.fillStyle = '#222'; g.fillRect(637, 40, 6, 680);

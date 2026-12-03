@@ -279,7 +279,7 @@ MG.def({
   rows: [['stick', 'Sneak through the vault']],
   how: 'Break into the gem vault! Laser beams sweep, blink and slide across the floor. Sneak around them and grab the glowing gems (each one is a point). Touch a laser and the alarm zaps you back to the door, dropping one of your gems. The lasers get busier as time goes on!',
   wins: 'Most gems.',
-  init(m, S) { S.L = [{ k: 'sweep', x: 640, y: 400, a: 0, sp: 0.6, len: 360 }, { k: 'slide', x: 300, y: 260, dir: 1, sp: 120, len: 260, vert: false }, { k: 'blink', x: 960, y: 520, t: 0, on: true, len: 300, a: 0.5 }, { k: 'slide', x: 960, y: 250, dir: -1, sp: 90, len: 200, vert: true }]; S.gems = []; for (let k = 0; k < 4; k++) S.gems.push(this.gem()); S.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(160 + i * 320, 680, 18), { pts: 0, zap: 0 })); },
+  init(m, S) { S.L = [{ k: 'sweep', x: 640, y: 400, a: 0, sp: 0.6, len: 360 }, { k: 'slide', x: 300, y: 260, dir: 1, sp: 120, len: 260, vert: false }, { k: 'blink', x: 960, y: 520, t: 0, on: true, len: 300, a: 0.5 }, { k: 'slide', x: 960, y: 250, dir: -1, sp: 90, len: 200, vert: true }]; S.gems = []; for (let k = 0; k < 4; k++) S.gems.push(this.gem()); const xs = R.shuffle([160, 480, 800, 1120]).map(x => x + R.range(-60, 60)); S.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(xs[i], 680, 18), { pts: 0, zap: 0 })); },
   gem() { return { x: R.range(150, 1130), y: R.range(170, 600) }; },
   seg(l, t) {
     if (l.k === 'sweep') { const a = l.a; return [l.x - Math.cos(a) * l.len, l.y - Math.sin(a) * l.len, l.x + Math.cos(a) * l.len, l.y + Math.sin(a) * l.len]; }

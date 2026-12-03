@@ -174,6 +174,27 @@ MG.def({
 });
 
 // ======================================================================== MINI GOLF ISLE
+// golf extras: speed pads, portals, sliding gates and slopes
+const GOLFX = {
+  gatePos(G, t) { const off = Math.sin(t * G[6]) * G[5]; return G[4] === 'y' ? [G[0], G[1] + off, G[2], G[3] + off] : [G[0] + off, G[1], G[2] + off, G[3]]; },
+  step(H, b, h, t, snd) {
+    const sp = Math.hypot(b.vx, b.vy);
+    (H.boost || []).forEach(([x, y, w, hh, dx, dy]) => { if (b.x > x && b.x < x + w && b.y > y && b.y < y + hh && sp > 3) { b.vx += dx * 1500 * h; b.vy += dy * 1500 * h; const s2 = Math.hypot(b.vx, b.vy); if (s2 > 620) { b.vx *= 620 / s2; b.vy *= 620 / s2; } if (snd && !b.boosted) snd(880); b.boosted = 0.3; } });
+    if (b.boosted) b.boosted = Math.max(0, b.boosted - h);
+    (H.slope || []).forEach(([x, y, w, hh, ax, ay]) => { if (b.x > x && b.x < x + w && b.y > y && b.y < y + hh && sp > 3) { b.vx += ax * h; b.vy += ay * h; } });
+    b.pcd = Math.max(0, (b.pcd || 0) - h);
+    (H.portals || []).forEach(([A, B]) => { if (b.pcd > 0 || sp < 3) return; for (const [P, Q] of [[A, B], [B, A]]) if (Math.hypot(b.x - P[0], b.y - P[1]) < 14) { b.x = Q[0] + b.vx / (sp || 1) * 18; b.y = Q[1] + b.vy / (sp || 1) * 18; b.pcd = 0.5; if (snd) snd(1200); break; } });
+    (H.gates || []).forEach(G => { const w = this.gatePos(G, t); bounceSeg(b, w[0], w[1], w[2], w[3], 8, 0.8); });
+  },
+  draw(g, H, t, gt) {
+    (H.slope || []).forEach(([x, y, w, hh, ax, ay]) => { const gr = g.createLinearGradient(x, y, x + (ax ? w : 0), y + (ay ? hh : 0)); gr.addColorStop(0, 'rgba(255,255,255,0.18)'); gr.addColorStop(1, 'rgba(0,40,0,0.22)'); g.fillStyle = gr; g.fillRect(x, y, w, hh);
+      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3; const a = Math.atan2(ay, ax); for (let k = 0; k < 6; k++) { const cx = x + w * (0.15 + (k % 3) * 0.35), cy = y + hh * (0.2 + Math.floor(k / 3) * 0.5) + ((t * 30) % 30) * Math.sin(a); g.save(); g.translate(cx, cy); g.rotate(a); g.beginPath(); g.moveTo(-8, -10); g.lineTo(4, 0); g.lineTo(-8, 10); g.stroke(); g.restore(); } });
+    (H.boost || []).forEach(([x, y, w, hh, dx, dy]) => { g.fillStyle = 'rgba(255,200,40,0.35)'; MGH.rr(g, x, y, w, hh, 10); g.fill(); g.strokeStyle = '#ffd34d'; g.lineWidth = 3; MGH.rr(g, x, y, w, hh, 10); g.stroke();
+      const a = Math.atan2(dy, dx); g.save(); g.beginPath(); g.rect(x, y, w, hh); g.clip(); g.fillStyle = '#ffe680'; for (let k = -2; k < 5; k++) { const f = ((t * 1.6 + k / 3) % 1) * 1.4 - 0.2, cx = x + w / 2 + dx * (f - 0.5) * w, cy = y + hh / 2 + dy * (f - 0.5) * hh; g.save(); g.translate(cx, cy); g.rotate(a); g.beginPath(); g.moveTo(-10, -12); g.lineTo(8, 0); g.lineTo(-10, 12); g.lineTo(-4, 0); g.closePath(); g.fill(); g.restore(); } g.restore(); });
+    (H.portals || []).forEach(([A, B]) => [[A, '#b05aff'], [B, '#3ae0ff']].forEach(([P, c]) => { MGH.glow(g, P[0], P[1], 34, c + '88'); g.strokeStyle = c; g.lineWidth = 4; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(P[0], P[1], 8 + k * 5, t * (3 + k) + k, t * (3 + k) + k + 4); g.stroke(); } g.fillStyle = '#140a30'; g.beginPath(); g.arc(P[0], P[1], 7, 0, 7); g.fill(); }));
+    (H.gates || []).forEach(G => { const w = this.gatePos(G, gt); g.strokeStyle = '#5a5a6a'; g.lineWidth = 16; g.lineCap = 'round'; g.beginPath(); g.moveTo(w[0], w[1]); g.lineTo(w[2], w[3]); g.stroke(); g.strokeStyle = '#ff9a3a'; g.lineWidth = 6; g.setLineDash([10, 10]); g.stroke(); g.setLineDash([]); });
+  },
+};
 const GOLF = [
   { name: 'Bumper Lane', par: 2, tee: [60, 160], cup: [540, 160], walls: [], bumpers: [[300, 110, 24], [300, 210, 24], [420, 160, 18]], sand: [[380, 40, 90, 50]], water: [], way: [] },
   { name: 'Dog Leg Pond', par: 3, tee: [60, 250], cup: [540, 70], walls: [[300, 0, 300, 205]], bumpers: [[150, 120, 18]], sand: [[180, 230, 60, 70]], water: [[400, 120, 90, 70]], way: [[330, 260]] },
@@ -184,6 +205,11 @@ const GOLF = [
   { name: 'Hairpin', par: 3, tee: [60, 70], cup: [70, 255], walls: [[0, 160, 440, 160]], bumpers: [[540, 60, 14], [540, 260, 14]], sand: [[220, 210, 90, 60]], water: [], way: [[510, 160]] },
   { name: 'Windmill Dash', par: 3, tee: [60, 160], cup: [540, 160], walls: [], bumpers: [[460, 70, 14], [460, 250, 14]], sand: [[400, 20, 60, 50], [400, 250, 60, 50]], water: [], way: [], mill: [300, 160, 70] },
   { name: 'Sand Trap Valley', par: 3, tee: [50, 160], cup: [550, 160], walls: [], bumpers: [[310, 40, 14], [310, 280, 14]], sand: [[150, 40, 110, 240], [370, 70, 100, 180]], water: [], way: [] },
+  { name: 'Portal Plaza', par: 2, tee: [60, 160], cup: [540, 160], walls: [[300, 0, 300, 320]], bumpers: [[470, 80, 14], [470, 240, 14]], sand: [[120, 250, 90, 50]], water: [], way: [[250, 60]], portals: [[[240, 70], [360, 250]]] },
+  { name: 'Boost Ramps', par: 2, tee: [50, 250], cup: [545, 70], walls: [[0, 160, 380, 160]], bumpers: [[560, 250, 14]], sand: [], water: [[440, 120, 70, 70]], way: [[470, 250]], boost: [[120, 200, 120, 90, 1, 0], [460, 210, 90, 90, 0, -1]] },
+  { name: 'Sliding Gates', par: 3, tee: [50, 160], cup: [555, 160], walls: [], bumpers: [], sand: [[260, 20, 80, 50], [260, 250, 80, 50]], water: [], way: [], gates: [[200, 40, 200, 150, 'y', 110, 1.3], [400, 170, 400, 280, 'y', -110, 1.7]] },
+  { name: 'Hill Climb', par: 3, tee: [60, 270], cup: [540, 60], walls: [], bumpers: [[300, 150, 18]], sand: [[440, 220, 90, 60]], water: [], way: [], slope: [[150, 0, 300, 320, 0, 260]] },
+  { name: 'Spiral Maze', par: 3, tee: [60, 60], cup: [300, 165], walls: [[150, 110, 450, 110], [450, 110, 450, 230], [450, 230, 180, 230], [0, 160, 100, 160]], bumpers: [[540, 60, 14], [560, 190, 14]], sand: [], water: [[200, 130, 60, 40]], way: [[520, 160], [300, 280]], portals: [[[120, 280], [520, 270]]] },
   { name: 'Narrow Bridge', par: 3, tee: [60, 160], cup: [540, 160], walls: [], bumpers: [[500, 90, 12], [500, 230, 12]], sand: [], water: [[150, 0, 300, 128], [150, 192, 300, 128]], way: [] },
 ];
 // every game picks one of these looks for its island
@@ -198,9 +224,9 @@ const GOLF_THEME = [
 MG.def({
   id: 'golf', name: 'Mini Golf Isle', type: 'Skill', controls: 'Move + hold', dur: 0, sport: true,
   rows: [['lr', 'Aim (▲▼ fine)'], ['a', 'Hold for power, let go']],
-  how: 'Three holes on a tropical island — everyone putts at the same time on their own copy of the hole. Aim with LEFT/RIGHT (UP/DOWN to fine-tune), hold A to swing the power bar and let go to putt. Bumpers bounce, sand slows you, water costs a stroke, and on hole 3 time your putt past the spinning windmill! A ball moving too fast skips over the cup.',
-  wins: 'Fewest strokes over three holes.',
-  init(m, S) { S.hole = -1; S.tot = [0, 0, 0, 0]; S.holes = R.shuffle(GOLF.slice()).slice(0, 3); S.th = R.pick(GOLF_THEME); this.nextHole(m, S); },
+  how: 'Five holes on a tropical island — everyone putts at the same time on their own copy of the hole. Aim with LEFT/RIGHT (UP/DOWN to fine-tune), hold A to swing the power bar and let go to putt. Bumpers bounce, sand slows you, water costs a stroke, and on hole 3 time your putt past the spinning windmill! A ball moving too fast skips over the cup.',
+  wins: 'Fewest strokes over five holes.',
+  init(m, S) { S.hole = -1; S.tot = [0, 0, 0, 0]; S.holes = R.shuffle(GOLF.slice()).slice(0, 5); S.gt = 0; S.th = R.pick(GOLF_THEME); this.nextHole(m, S); },
   nextHole(m, S) {
     S.hole++; const H = S.holes[S.hole];
     S.p = m.players.map(() => ({ x: H.tee[0], y: H.tee[1], vx: 0, vy: 0, ang: Math.atan2(H.cup[1] - H.tee[1], H.cup[0] - H.tee[0]), hold: -1, strokes: 0, done: false, lx: H.tee[0], ly: H.tee[1], sink: 0 }));
@@ -209,7 +235,7 @@ MG.def({
   segs(H) { const W = [[0, 0, 600, 0], [600, 0, 600, 320], [600, 320, 0, 320], [0, 320, 0, 0], ...H.walls]; return W; },
   inRect(x, y, R2) { return x > R2[0] && x < R2[0] + R2[2] && y > R2[1] && y < R2[1] + R2[3]; },
   update(m, S, dt) {
-    S.pt += dt; const H = S.holes[S.hole]; S.mill += dt * 1.6;
+    S.pt += dt; const H = S.holes[S.hole]; S.mill += dt * 1.6; S.gt = (S.gt || 0) + dt;
     S.p.forEach((b, i) => {
       if (b.done) { b.sink += dt; return; }
       const moving = Math.hypot(b.vx, b.vy) > 3;
@@ -225,6 +251,7 @@ MG.def({
         if (sp > 0) { b.vx *= ns / sp; b.vy *= ns / sp; }
         this.segs(H).forEach(w => { if (bounceSeg(b, w[0], w[1], w[2], w[3], 7, 0.75) && sp > 80 && !m.bot(i)) Sfx.tone(500, 0.03, 'triangle', 0.04); });
         if (H.mill) { const [mx, my, ml] = H.mill; for (let k = 0; k < 4; k++) { const a = S.mill + k * Math.PI / 2; bounceSeg(b, mx, my, mx + Math.cos(a) * ml, my + Math.sin(a) * ml, 8, 0.6); } }
+        GOLFX.step(H, b, h, S.gt, (snd) => { if (!m.bot(i) && snd) Sfx.tone(snd, 0.08, 'sine', 0.05, 300); });
         H.bumpers.forEach(([bx, by, br]) => { const dx = b.x - bx, dy = b.y - by, d = Math.hypot(dx, dy); if (d < br + 7 && d > 0) { const nx = dx / d, ny = dy / d; b.x = bx + nx * (br + 7); b.y = by + ny * (br + 7); const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 2.15 * vn * nx; b.vy -= 2.15 * vn * ny; Sfx.tone(700, 0.05, 'square', 0.03); } } });
         // the cup
         const cd = Math.hypot(b.x - H.cup[0], b.y - H.cup[1]), spd = Math.hypot(b.vx, b.vy);
@@ -253,7 +280,7 @@ MG.def({
       b.x += b.vx * h; b.y += b.vy * h;
       const sand = H.sand.some(r => this.inRect(b.x, b.y, r)), sp = Math.hypot(b.vx, b.vy); if (sp < 3) break;
       const dec = (sand ? 520 : 95) + sp * (sand ? 1.2 : 0.35), ns = Math.max(0, sp - dec * h); b.vx *= ns / sp; b.vy *= ns / sp; sandEnd = sand;
-      segs.forEach(w => bounceSeg(b, w[0], w[1], w[2], w[3], 7, 0.75));
+      segs.forEach(w => bounceSeg(b, w[0], w[1], w[2], w[3], 7, 0.75)); GOLFX.step(H, b, h, GOLFX.simT || 0, null);
       H.bumpers.forEach(([bx, by, br]) => { const dx = b.x - bx, dy = b.y - by, d = Math.hypot(dx, dy); if (d < br + 7 && d > 0) { const nx = dx / d, ny = dy / d; b.x = bx + nx * (br + 7); b.y = by + ny * (br + 7); const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 2.15 * vn * nx; b.vy -= 2.15 * vn * ny; } } });
       if (Math.hypot(b.x - H.cup[0], b.y - H.cup[1]) < 9 && Math.hypot(b.vx, b.vy) < 330) return { x: b.x, y: b.y, sunk: true };
       if (H.water.some(r => this.inRect(b.x, b.y, r))) return { x: b.x, y: b.y, water: true };
@@ -306,6 +333,7 @@ MG.def({
       H.walls.forEach(w => { g.strokeStyle = T.wall[0]; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(w[0], w[1]); g.lineTo(w[2], w[3]); g.stroke(); g.strokeStyle = T.wall[1]; g.lineWidth = 6; g.stroke(); });
       H.bumpers.forEach(([bx, by, br]) => { g.fillStyle = T.bump; g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill(); g.fillStyle = '#ffd0d8'; g.beginPath(); g.arc(bx - br * 0.3, by - br * 0.3, br * 0.35, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(bx, by, br, 0, 7); g.stroke(); });
       if (H.mill) { const [mx, my, ml] = H.mill; g.fillStyle = '#e8e0d0'; g.beginPath(); g.arc(mx, my, 20, 0, 7); g.fill(); for (let k = 0; k < 4; k++) { const a = S.mill + k * Math.PI / 2; g.strokeStyle = '#8a5a32'; g.lineWidth = 9; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + Math.cos(a) * ml, my + Math.sin(a) * ml); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); } g.fillStyle = '#c8302a'; g.beginPath(); g.arc(mx, my, 9, 0, 7); g.fill(); }
+      GOLFX.draw(g, H, m.t, S.gt || 0);
       // cup + flag
       g.fillStyle = '#123'; g.beginPath(); g.ellipse(H.cup[0], H.cup[1], 10, 8, 0, 0, 7); g.fill();
       g.strokeStyle = '#eee'; g.lineWidth = 3; g.beginPath(); g.moveTo(H.cup[0], H.cup[1]); g.lineTo(H.cup[0], H.cup[1] - 50); g.stroke();

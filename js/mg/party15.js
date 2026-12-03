@@ -302,7 +302,7 @@ MG.def({
   fmt(s) { return `${s} needles`; },
   hud(m, S, i) { return `🪡 ${S.b[i].pts}`; },
   draw(m, S, g) {
-    MGH.scene(g, 'meadow', m.t);
+    MGH.ground(g, 'meadow', m.t);
     g.fillStyle = 'rgba(200,170,90,0.35)'; g.fillRect(0, 120, 1280, 600);
     const ents = S.st.map((s, k) => ({ y: s.y + 30, f: () => {
       const near = S.b.some(b => dist(b.x, b.y, S.st[S.n].x, S.st[S.n].y) < 220) && dist(s.x, s.y, S.st[S.n].x, S.st[S.n].y) < 200 && s.flat <= 0;

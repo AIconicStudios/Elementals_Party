@@ -24,7 +24,7 @@ delete BD.SPACE.event;
 
 // ---------------------------------------------------------------- new items
 Object.assign(BD.ITEMS, {
-  ankarbell: { name: 'Ankar Bell', icon: '🔔', price: 9, kind: 'play', desc: 'Ring it to summon the Ankar onto a spot you choose (or move it there if it is already roaming).' },
+  ankarbell: { name: 'Ankar Bell', icon: '🔔', price: 9, kind: 'play', desc: 'Ring it to summon the Ankar onto a spot you choose — it then robs rivals FOR YOU: whatever it snatches comes to you.' },
   key:    { name: 'Gate Key', icon: '🗝️', price: 6, kind: 'pass', desc: 'Opens the locked gate at its fork (used up when you go through).' },
   bundle: { name: 'Star Bundle', icon: '🌟', price: 10, kind: 'pass', desc: 'At the star bank, buy up to 2 stars at once.' },
   coupon: { name: 'Star Coupon', icon: '🎫', price: 6, kind: 'pass', desc: 'Buy a star for half now — pay the rest at the next bank or lose the star.' },

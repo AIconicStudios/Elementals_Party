@@ -154,7 +154,7 @@ MG.def({
   fmt(s) { return `${s} sheep`; },
   hud(m, S, i) { return `🐑 ${this.score(m, S)[i]}`; },
   draw(m, S, g) {
-    MGH.scene(g, 'meadow', m.t);
+    MGH.ground(g, 'meadow', m.t);
     g.fillStyle = 'rgba(120,200,90,0.35)'; g.fillRect(0, 60, 1280, 660);
     const sc = this.score(m, S);
     this.PEN.forEach(([x, y], i) => {

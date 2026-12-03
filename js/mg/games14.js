@@ -20,7 +20,8 @@
     how: 'Coins rain down on the treasure vault floor — catch them in your basket! Money bags are worth 3, but a bomb knocks 2 coins out of your basket. Press the button to dash and bump a rival: they spill a coin. Everyone keeps what they catch (max 20).',
     init(m, S) {
       S.c = [0, 0, 0, 0]; S.items = []; S.spawn = 0;
-      S.P = [0, 1, 2, 3].map(i => ({ x: 220 + i * 280, vx: 0, face: 1, dash: 0, cd: 0, stun: 0, mood: 0 }));
+      const xs = R.shuffle([220, 500, 780, 1060]).map(x => x + R.range(-50, 50)); // a fresh line-up every game
+      S.P = [0, 1, 2, 3].map(i => ({ x: xs[i], vx: 0, face: 1, dash: 0, cd: 0, stun: 0, mood: 0 }));
     },
     update(m, S, dt) {
       S.spawn -= dt;

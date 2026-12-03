@@ -36,7 +36,7 @@ const BD = {
     mush:  { name: 'Mushroom', col: '#ff7a5a', dark: '#b83a2a', icon: '🍄', desc: 'Your next roll gets +3.' },
     bank:  { name: 'Bank', col: '#f4d36a', dark: '#b8902a', icon: '🏦', desc: 'Buy the ⭐ here when it\'s on sale. Land here to shop.' },
   },
-  STAR: 20, RAID: 5, RAIDCAP: 10, NEAR: 5, PUNCH: 3, BAG: 3,
+  STAR: 20, RAID: 3, RAIDCAP: 10, NEAR: 5, PUNCH: 3, BAG: 3,
   BANK_NAMES: ['North Bank', 'East Bank', 'South Bank', 'West Bank'],
   TOD: { day: { name: 'Day', icon: '☀️', col: '#ffe680' }, golden: { name: 'Golden hour', icon: '🌇', col: '#ffb04a' }, night: { name: 'Night', icon: '🌙', col: '#9fb8ff' } },
   ITEMS: {

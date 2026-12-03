@@ -9,6 +9,17 @@
     BD.CDICE.push({ name: 'Recon', faces: [3, 4, 5, 6, 7, '🎁'], desc: 'Spec Ops: steady moves, or pick up gear' },
       { name: 'Bloodmoon', faces: [3, 5, 7, 9, '🧲4', '🪙+3'], desc: 'Vampire: glide far, or drain 4 coins from the leader' },
       { name: 'Thunder', faces: [4, 6, 8, 10, '🪙+5', '🧲4'], desc: 'Sky God: big strides, or strike a rival for 4 coins' }); }
+  // ---------------------------------------------------------------- an Ankar summoned with the Bell works for whoever rang it
+  {
+    const P0 = BoardGame.prototype, use1 = P0.useItem, spawn0 = P0.ankarSpawn, hit0 = P0.ankarHit;
+    P0.useItem = async function (i, id) { if (id === 'ankarbell') this._bellBy = i; try { return await use1.call(this, i, id); } finally { this._bellBy = undefined; } };
+    P0.ankarSpawn = async function (pos, by) { this.ankar.master = this._bellBy !== undefined ? this._bellBy : null; await spawn0.call(this, pos, by);
+      if (this.ankar.master !== null && this.ankar.master !== undefined) await Board.banner(`🔔 The Ankar now hunts for ${this.P(this.ankar.master).name}!`, 'Whatever it snatches from rivals goes straight to them.', 1800, false, { who: this.ankar.master }); };
+    P0.ankarHit = async function (i) { const A = this.ankar, q = this.P(i), c0 = q.coins, s0 = q.stars; await hit0.call(this, i);
+      const m = A.master; if (m === null || m === undefined || m === i) return; const dc = c0 - q.coins, ds = s0 - q.stars; if (dc <= 0 && ds <= 0) return;
+      const P = this.P(m); P.coins += Math.max(0, dc); P.stars += Math.max(0, ds); Sfx.coin();
+      await Board.banner(`🔔 The Ankar brings the loot to ${P.name}`, `${dc > 0 ? '+' + dc + ' coins' : ''}${dc > 0 && ds > 0 ? ' and ' : ''}${ds > 0 ? '+' + ds + ' star' : ''} from ${q.name}.`, 1600, false, { who: m }); };
+  }
   // ---------------------------------------------------------------- team rotation
   const PAIRS = [[0, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0]];
   const run0 = Board.runMG;
