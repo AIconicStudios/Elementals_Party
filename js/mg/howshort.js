@@ -150,7 +150,7 @@
     gauntlet: 'Seven different rounds! Dodge shockwaves (A to jump), boulders and rams; catch fruit (not bombs); catch dizzy chickens; jump into water balloons.',
     conga: 'Dance into guests to add them to your line. A = dash into a rival\'s line to cut it.',
     mice: 'Carry cheese (up to 3) back to your mousehole. Dodge the cat\'s pounce. A = dash.',
-    puddles: 'Jump (A) into puddles to splash rivals. Hold B for your umbrella to block.',
+    puddles: 'Jump (A) into puddles to splash rivals. Hold B for your umbrella — slow to open, front only, flips when it blocks.',
     lamps: 'Hold A at a lamp to light it your colour. Your lamps earn points every second.',
     fetch: 'Grab a stick and throw it (A). Hold B to call the puppy — it brings sticks to the closest caller.',
     shade: 'Stand in cloud shadows to score. A = hip-bump rivals out of your shade.',

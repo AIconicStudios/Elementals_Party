@@ -2,7 +2,7 @@
 // 63 ---------------------------------------------------------------- Titan Trials (arena gladiator events)
 (() => {
   const TITAN = ['#c0563a', '#3a6ac0', '#8a4ab0', '#c08a2a'];
-  const titan = (g, x, y, r, k, mood, o = {}) => Char.npc(g, x, y, r, 'guard', Object.assign({ hat: 'helmet', mood, seed: k + 9 }, o));
+  const titan = (g, x, y, r, k, mood, o = {}) => GladHero.draw(g, x, y, r, GladHero.IDS[k % 6], o.pose || (o.walk ? 'run' : 'smug'), { face: o.look && o.look.x > 0 ? 1 : -1, mood: o.pose ? undefined : mood, walk: o.walk, noShadow: o.noShadow });
   const say = (T, i, text, col = '#ffe680') => { T.msg = T.msg || []; T.msg[i] = { text, col, t: 0 }; };
   const tickMsgs = (T, dt) => (T.msg || []).forEach(q => { if (q) q.t += dt; });
   const msgAt = (g, T, i, x, y) => { const q = (T.msg || [])[i]; if (!q || q.t > 1.1) return; g.globalAlpha = 1 - q.t / 1.1; MGH.text(g, q.text, x, y - q.t * 16, 24, q.col, 'center', 'bold'); g.globalAlpha = 1; };
@@ -188,10 +188,10 @@
   // ---- 3) hoop rush
   const HOOPS = [{ x: 70, y: 380, v: 2 }, { x: 1210, y: 380, v: 2 }, { x: 250, y: 100, v: 1 }, { x: 1030, y: 100, v: 1 }, { x: 250, y: 660, v: 1 }, { x: 1030, y: 660, v: 1 }];
   const hoops = {
-    name: 'Hoop Rush', icon: '🏀', how: 'Run to the centre to grab a ball, carry it to a hoop and press A to DUNK. Side hoops score 2, corner hoops 1. Titans hunt ball carriers — get tackled and you drop it! B is a quick dodge dash.',
+    name: 'Hoop Rush', icon: '🏀', how: 'Run to the centre to grab a ball, carry it to a hoop and press A to DUNK. Side hoops score 2, corner hoops 1. Gladiators hunt ball carriers — they juke, dash and POUNCE (watch for the "!" crouch) — get tackled and you drop it! B is a quick dodge dash.',
     init(m, S, T) {
       T.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(540 + (i % 2) * 200, 300 + Math.floor(i / 2) * 160, 22), { carry: false, pts: 0, stun: 0, dash: 0, dcd: 0 }));
-      T.t = [0, 1].map(k => Object.assign(MGH.body(k ? 1000 : 280, 380, 34), { pause: 0, k }));
+      T.t = [0, 1].map(k => Object.assign(MGH.body(k ? 1000 : 280, 380, 34), { pause: 0, k: k ? R.int(3, 5) : R.int(0, 2), crouch: 0, lunge: 0, lx: 0, ly: 0, nextP: R.range(1.5, 3.5), side: 0, sideT: 0 }));
     },
     update(m, S, T, dt, t) {
       tickMsgs(T, dt);
@@ -213,9 +213,16 @@
         const pa = t * 0.5 + ti.k * Math.PI; // otherwise patrol a loop between the bin and the hoops
         let goal = carriers.length ? carriers.reduce((a, b) => Math.hypot(b.x - ti.x, b.y - ti.y) < Math.hypot(a.x - ti.x, a.y - ti.y) ? b : a) : { x: 640 + Math.cos(pa) * 380, y: 380 + Math.sin(pa) * 200 };
         const dx = goal.x - ti.x, dy = goal.y - ti.y, l = Math.hypot(dx, dy) || 1;
-        if (ti.pause <= 0) MGH.steer(ti, dx / l, dy / l, dt, 1500, 250 + Math.min(60, t * 1.5), 5); else { ti.vx *= 0.9; ti.vy *= 0.9; }
+        ti.nextP -= dt; ti.sideT -= dt;
+        if (ti.sideT <= 0) { ti.side = Math.random() < 0.4 ? R.pick([-1, 1]) : 0; ti.sideT = R.range(0.4, 1.1); } // juke left / right now and then
+        if (ti.crouch > 0) { ti.crouch -= dt; ti.vx *= 0.8; ti.vy *= 0.8; if (ti.crouch <= 0) { ti.lunge = 0.32; const l2 = Math.hypot(ti.lx - ti.x, ti.ly - ti.y) || 1; ti.vx = (ti.lx - ti.x) / l2 * 820; ti.vy = (ti.ly - ti.y) / l2 * 820; Sfx.whoosh(true); } }
+        else if (ti.lunge > 0) { ti.lunge -= dt; if (ti.lunge <= 0) ti.pause = 0.35; }
+        else if (ti.pause <= 0) {
+          if (carriers.length && ti.nextP <= 0 && l < 300 && l > 90) { ti.nextP = R.range(1.6, 4); if (Math.random() < 0.8) { ti.crouch = R.range(0.22, 0.45); ti.lx = goal.x + goal.vx * 0.25; ti.ly = goal.y + goal.vy * 0.25; } else { ti.vx = R.range(-1, 1) * 600; ti.vy = R.range(-1, 1) * 600; ti.pause = 0.15; } } // pounce, or a sudden dash
+          const sx = -dy / l * ti.side, sy = dx / l * ti.side; MGH.steer(ti, dx / l + sx, dy / l + sy, dt, 1500, 250 + Math.min(60, t * 1.5), 5);
+        } else { ti.vx *= 0.9; ti.vy *= 0.9; }
         MGH.integrate(ti, dt, 20, 60, 1260, 710);
-        for (const b of T.b) if (b.carry && b.stun <= 0 && b.grace <= 0 && ti.pause <= 0 && Math.hypot(b.x - ti.x, b.y - ti.y) < b.r + ti.r) { b.carry = false; b.stun = 0.9; ti.pause = 0.7; b.vx = (b.x - ti.x) * 8; b.vy = (b.y - ti.y) * 8; say(T, T.b.indexOf(b), 'TACKLED!', '#ff6b6b'); Sfx.punch(); MGH.shake(5); }
+        for (const b of T.b) if (b.carry && b.stun <= 0 && b.grace <= 0 && (ti.pause <= 0 || ti.lunge > 0) && ti.crouch <= 0 && Math.hypot(b.x - ti.x, b.y - ti.y) < b.r + ti.r) { b.carry = false; b.stun = 0.9; ti.pause = 0.7; b.vx = (b.x - ti.x) * 8; b.vy = (b.y - ti.y) * 8; say(T, T.b.indexOf(b), 'TACKLED!', '#ff6b6b'); Sfx.punch(); MGH.shake(5); }
       });
     },
     bot(m, S, T, i, dt) {
@@ -226,7 +233,7 @@
         for (const h of HOOPS) { const d = Math.hypot(h.x - b.x, h.y - b.y), threat = Math.min(...T.t.map(ti => Math.hypot(h.x - ti.x, h.y - ti.y))); const sc = h.v * 300 - d - (threat < 220 ? 400 : 0); if (sc > bs) { bs = sc; best = h; } }
         gx = best.x; gy = best.y;
         if (Math.hypot(gx - b.x, gy - b.y) < 70) v.a = !m.prev[i].a;
-        const near = T.t.some(ti => Math.hypot(ti.x - b.x, ti.y - b.y) < 130);
+        const near = T.t.some(ti => Math.hypot(ti.x - b.x, ti.y - b.y) < 130 || (ti.crouch > 0 && Math.hypot(ti.x - b.x, ti.y - b.y) < 320 && Math.random() < 0.5));
         if (near && b.dcd <= 0 && Math.random() < 0.3) v.b = true;
       }
       if (!b.jt || Math.random() < dt * 0.8) b.jt = { x: R.range(-60, 60), y: R.range(-60, 60) };
@@ -249,8 +256,9 @@
         g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 2; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(h.x + k * 9, h.y - 8); g.lineTo(h.x + k * 6, h.y + 18); g.stroke(); }
         MGH.label(g, `+${h.v}`, h.x, h.y - 40, 16, h.v > 1 ? '#ffe680' : '#fff');
       }
-      const all = T.b.map((b, i) => ({ y: b.y, f: () => { MGH.shadow(g, b.x, b.y + 30, 22, 0.3); MGH.drawBody(g, b, m.players[i], '', b.stun > 0 ? 'dizzy' : b.carry ? 'determined' : 'happy'); if (b.carry) { g.fillStyle = '#ff7a2a'; g.beginPath(); g.arc(b.x, b.y - 58, 13, 0, 7); g.fill(); g.strokeStyle = '#7a3a10'; g.lineWidth = 2; g.stroke(); } msgAt(g, T, i, b.x, b.y - 80); } }))
-        .concat(T.t.map(ti => ({ y: ti.y, f: () => { MGH.shadow(g, ti.x, ti.y + 44, 34, 0.35); titan(g, ti.x, ti.y, 40, ti.k, ti.pause > 0 ? 'smug' : 'angry', { look: { x: ti.vx > 0 ? 1 : -1, y: 0 }, walk: 1 }); } })));
+      const all = T.b.map((b, i) => ({ y: b.y, f: () => { MGH.shadow(g, b.x, b.y + 30, 22, 0.3); MGH.drawBody(g, b, m.players[i], '', b.stun > 0 ? 'dizzy' : b.carry ? 'determined' : 'happy', b.carry ? { carry: (g2, x, y, r) => { g2.fillStyle = '#ff7a2a'; g2.beginPath(); g2.arc(x, y, r * 0.42, 0, 7); g2.fill(); g2.strokeStyle = '#7a3a10'; g2.lineWidth = 2; g2.stroke(); g2.beginPath(); g2.moveTo(x - r * 0.42, y); g2.lineTo(x + r * 0.42, y); g2.moveTo(x, y - r * 0.42); g2.lineTo(x, y + r * 0.42); g2.stroke(); } } : {}); msgAt(g, T, i, b.x, b.y - 80); } }))
+        .concat(T.t.map(ti => ({ y: ti.y, f: () => { MGH.shadow(g, ti.x, ti.y + 44, 34, 0.35); if (ti.crouch > 0) MGH.text(g, '!', ti.x, ti.y - 70, 34, '#ff4a3a', 'center', 'bold'); if (ti.lunge > 0) { g.globalAlpha = 0.3; titan(g, ti.x - ti.vx * 0.05, ti.y - ti.vy * 0.05, 40, ti.k, 'angry', { look: { x: ti.vx > 0 ? 1 : -1, y: 0 }, pose: 'pounce', noShadow: true }); g.globalAlpha = 1; }
+          titan(g, ti.x, ti.y, 40, ti.k, ti.pause > 0 ? 'smug' : 'angry', { look: { x: (ti.crouch > 0 ? ti.lx - ti.x : ti.vx) > 0 ? 1 : -1, y: 0 }, walk: 1, pose: ti.crouch > 0 ? 'crouch' : ti.lunge > 0 ? 'pounce' : ti.pause > 0 ? 'smug' : 'run' }); } })));
       all.sort((a, b) => a.y - b.y).forEach(o => o.f());
       T.b.forEach((b, i) => MGH.text(g, `${b.pts}`, 70 + i * 60, 700, 22, m.players[i].color, 'center', 'bold'));
       MGH.text(g, `⏱ ${Math.max(0, 45 - (S.phase === 'play' ? S.stageT : 0)).toFixed(0)}`, 1200, 700, 22, '#fff', 'center', 'bold');

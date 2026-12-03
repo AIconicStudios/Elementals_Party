@@ -197,7 +197,7 @@ Object.assign(BoardGame.prototype, {
       if (p.human) opts.push({ label: '🗺️ Look at the map', value: 'map', desc: 'Look around the whole board.' }, { label: '📖 Help · spaces · items', value: 'help', desc: 'What every space, item, guardian and dice does.' });
       const v = opts.length === 1 ? 'roll' : await Board.ask(i, `${p.name}'s turn${this.turnItem ? ' (item used)' : ''}`, opts, () => BoardAI.turnPick(this, i));
       if (v === 'map' || v === 'help') { await Board.openOverlay(v); continue; }
-      if (v === 'roll') { roll = await this.roll(i); break; }
+      if (v === 'roll') { roll = await this.roll(i); if (roll === null) continue; break; }
       const before = p.items.length; await this.useItem(i, v); if (p.items.length < before) this.turnItem = true;
     }
     if (roll > 0) await this.move(i, roll); else { await Board.banner(`${p.name} stays put`, 'and takes this space\'s effect again.', 1000, true); await this.land(i); }
@@ -224,7 +224,8 @@ Object.assign(BoardGame.prototype, {
         { label: '🎲 Regular dice  (1 – 10)', value: 'reg', desc: 'The classic: anything from 1 to 10.' },
         { label: '🛡️ Safe dice  (3 – 6)', value: 'safe', desc: 'Never too far, never too short.' },
         { label: `✨ ${D.name} dice  [ ${D.faces.join(' · ')} ]`, value: 'char', desc: `${p.name}'s own dice — ${D.desc}.` },
-      ], () => BoardAI.dicePick(this, i));
+      ].concat(p.human ? [{ label: '↩️ Back', value: 'back', desc: 'Not rolled yet — go back to use an item, check the map or help.' }] : []), () => BoardAI.dicePick(this, i));
+      if (kind === 'back') { p.mods = m; p.curse = cursed; return null; }
       faces = kind === 'safe' ? BD.SAFE : kind === 'char' ? D.faces : BD.REG;
     }
     let v = await this.face(i, await Board.dice(i, faces));

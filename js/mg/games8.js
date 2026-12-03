@@ -132,7 +132,7 @@
           if (h) P.v = Math.min(10.5, P.v + (6.2 - P.v * 0.32) * dt); else P.v *= Math.exp(-2 * dt);
           P.d += P.v * dt;
           if (!h && P.d > 6 && P.v > 3) { this.takeoff(m, T, P, i); return; }
-          if (P.d > RUNW + 2.5) { P.foul = true; P.dist = 0; P.st = 'land'; P.tt = 0; say(T, i, 'FOUL — ran past!', '#ff6b6b'); Sfx.bad(); }
+          if (P.d > RUNW + 2.5) { P.foul = true; P.dist = 0; P.st = 'land'; P.tt = 0; P.fx = 70 + P.d * RPX; say(T, i, 'FOUL — ran past!', '#ff6b6b'); Sfx.bad(); }
           return;
         }
         if (P.st === 'bound') {
@@ -153,13 +153,13 @@
     },
     takeoff(m, T, P, i) {
       P.jx = P.d; P.foul = P.d > RUNW;
-      if (P.foul) { P.st = 'land'; P.tt = 0; P.dist = 0; say(T, i, 'FOUL — over the board!', '#ff6b6b'); Sfx.bad(); return; }
+      if (P.foul) { P.st = 'land'; P.tt = 0; P.dist = 0; P.fx = 70 + P.d * RPX; say(T, i, 'FOUL — over the board!', '#ff6b6b'); Sfx.bad(); return; }
       P.st = 'bound'; P.tt = 0; P.ph = 0; P.q = []; P.ang = R.range(8, 20); P.ad = 1; Sfx.whoosh(true);
     },
     finish(m, T, P, i) {
       const sp = P.v / 10.5, lost = RUNW - P.jx;
       P.dist = Math.max(0.5, PHM.reduce((s, d, k) => s + d * sp * (0.45 + 0.55 * P.q[k]), 0) - lost);
-      P.st = 'air'; P.tt = 0;
+      P.st = 'air'; P.tt = 0; P.airX0 = P.lastX || (70 + P.jx * RPX);
     },
     bot(m, S, T, i, dt) {
       const P = T.p[i], v = m.vin[i]; v.a = false;
@@ -184,20 +184,35 @@
         // bound landing spots so far (hop, step)
         const sp = P.v / 10.5, segs = P.q.map((q, k) => PHM[k] * sp * (0.45 + 0.55 * q));
         let x, y = L.y1 - 8, mood = 'determined', walk = 0, fp;
-        const bx = BX - (RUNW - P.jx) * RPX;
+        const tx = 70 + P.jx * RPX, lost = RUNW - P.jx;
+        // the smallest the jump can still be: bounds already done + the weakest possible rest (so the runner never slides back)
+        const minSum = segs.reduce((a, b) => a + b, 0) + PHM.slice(segs.length).reduce((a, d) => a + d * sp * 0.45, 0), minLand = BX + Math.max(0.5, minSum - lost) * PPX;
+        const pathX = cum => tx + (minLand - tx) * Math.min(1, cum / Math.max(0.1, minSum));
+        let rot = 0, alpha = 1, trail = null;
         if (P.st === 'bound') {
-          // hang in the air above the latest bound, bobbing in slow motion
-          const sofar = segs.reduce((a, b) => a + b, 0), k = Math.min(1, P.tt / 0.6);
-          x = bx + (sofar + PHM[P.ph] * sp * 0.4 * k) * PPX; y -= 30 + Math.sin(Math.min(1, P.tt / 0.6) * Math.PI / 2) * 26 + Math.sin(m.t * 3) * 3; mood = 'effort';
-          fp = [{ x: -0.4, lift: 0.3, tip: 0.3 }, { x: 0.45, lift: 0.1, tip: -0.2 }];
+          const sofar = segs.reduce((a, b) => a + b, 0), k = Math.min(1, P.tt / 0.6), prev = pathX(sofar), nxt = pathX(sofar + PHM[P.ph] * sp * 0.45);
+          x = prev + (nxt - prev) * 0.5 * k; y -= Math.sin(k * Math.PI / 2) * 46 + Math.sin(m.t * 3) * 3; mood = 'effort'; rot = 0.12;
+          fp = P.ph === 1 ? [{ x: -0.5, lift: 0.5, tip: 0.6 }, { x: 0.4, lift: 0.1, tip: -0.2 }] : [{ x: -0.4, lift: 0.3, tip: 0.3 }, { x: 0.45, lift: 0.1, tip: -0.2 }];
+          P.lastX = x; trail = { from: prev, to: x };
         } else if (P.st === 'air') {
-          const k = Math.min(1, P.tt / 1.1), x0 = bx + segs.slice(0, 2).reduce((a, b) => a + b, 0) * PPX, x1 = BX + P.dist * PPX;
-          x = x0 + (x1 - x0) * k; y -= Math.sin(Math.PI * k) * (40 + segs[2] * 6); mood = 'cheer'; fp = [{ x: -0.4, lift: 0.3, tip: 0.3 }, { x: 0.5, lift: 0.25, tip: 0.3 }];
-        } else if (P.st === 'land' || P.st === 'done') { x = P.foul ? BX + 30 : BX + (P.marks[P.marks.length - 1] || 0) * PPX; mood = P.foul ? 'hurt' : 'cheer'; }
-        else { x = 70 + Math.min(RUNW + 2.5, P.d) * RPX; walk = P.v > 1 ? 1 : 0; mood = P.v > 8 ? 'effort' : 'determined'; }
+          const k = Math.min(1, P.tt / 1.1), x0 = P.airX0 || tx, x1 = Math.max(x0, BX + P.dist * PPX);
+          x = x0 + (x1 - x0) * k; y -= Math.sin(Math.PI * k) * (46 + segs[2] * 6); mood = 'effort'; rot = -0.15 + k * 0.4; fp = [{ x: -0.5, lift: 0.35, tip: 0.4 }, { x: 0.55, lift: 0.3, tip: 0.4 }];
+        } else if (P.st === 'land' || P.st === 'done') {
+          if (P.foul) { // keep them where it went wrong and show the stumble
+            x = P.fx || BX; const k = Math.min(1, P.tt / 0.5); x += k * 26; rot = k * 1.1; y += k * 8; mood = 'hurt';
+            g.fillStyle = '#e8323e'; g.fillRect(BX + 6, L.y0 + 22, 4, 40); g.beginPath(); g.moveTo(BX + 10, L.y0 + 22); g.lineTo(BX + 34, L.y0 + 30); g.lineTo(BX + 10, L.y0 + 38); g.fill();
+          } else { x = BX + (P.marks[P.marks.length - 1] || 0) * PPX; mood = 'cheer'; const k = Math.min(1, P.tt / 0.25); y += (1 - k) * 0; fp = P.tt < 0.4 ? [{ x: -0.5, lift: 0, tip: 0 }, { x: 0.5, lift: 0, tip: 0 }] : undefined; }
+          if (P.att < 1 && P.tt > 1.0) alpha = Math.max(0, 1 - (P.tt - 1.0) / 0.4); // fade out before walking back for attempt 2
+        }
+        else { x = 70 + Math.min(RUNW + 2.5, P.d) * RPX; walk = P.v > 1 ? 1 : 0; mood = P.v > 8 ? 'effort' : 'determined'; if (P.st === 'ready' && P.att > 0) alpha = Math.min(1, P.tt / 0.4); }
+        // dotted arcs of the bounds already made
+        { let c = 0; segs.forEach((d) => { const a = pathX(c), b = pathX(c + d); c += d; g.strokeStyle = 'rgba(255,255,255,0.5)'; g.setLineDash([4, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(a, L.y1 - 10); g.quadraticCurveTo((a + b) / 2, L.y1 - 70, b, L.y1 - 10); g.stroke(); g.setLineDash([]); }); }
+        // speed streaks while sprinting
+        if (P.st === 'run' && P.v > 6) { g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 2; for (let k = 0; k < 4; k++) { const yy = L.y1 - 30 - k * 12; g.beginPath(); g.moveTo(x - 30 - k * 8, yy); g.lineTo(x - 70 - k * 14 - P.v * 3, yy); g.stroke(); } }
         // footprints of the bounds
-        segs.forEach((d, k) => { const fx = bx + segs.slice(0, k + 1).reduce((a, b) => a + b, 0) * PPX; g.fillStyle = 'rgba(60,30,10,0.35)'; g.beginPath(); g.ellipse(fx, L.y1 - 9, 7, 3, 0, 0, 7); g.fill(); });
-        if (P.st !== 'done' || P.att >= 2) { MGH.shadow(g, x, L.y1 - 6, 20, 0.25); runner(g, m, i, x, y, 30, mood, walk, { t: m.t * (0.5 + P.v * 0.08), feet: fp }); }
+        { let c = 0; segs.forEach(d => { c += d; const fx = pathX(c); g.fillStyle = 'rgba(60,30,10,0.35)'; g.beginPath(); g.ellipse(fx, L.y1 - 9, 8, 3, 0, 0, 7); g.fill(); }); }
+        if (P.st === 'land' && !P.foul && P.tt < 0.6) { for (let k = 0; k < 8; k++) { const a = Math.PI + k / 7 * Math.PI, rr = P.tt * 120; g.fillStyle = `rgba(230,205,150,${1 - P.tt / 0.6})`; g.beginPath(); g.arc(x + Math.cos(a) * rr, L.y1 - 8 + Math.sin(a) * rr * 0.4, 4, 0, 7); g.fill(); } }
+        if ((P.st !== 'done' || P.att >= 2) && alpha > 0.01) { MGH.shadow(g, x, L.y1 - 6, 20 * (1 - Math.min(0.5, (L.y1 - 8 - y) / 160)), 0.25 * alpha); g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(rot); runner(g, m, i, 0, 0, 30, mood, walk, { t: m.t * (0.5 + P.v * 0.08), feet: fp, noShadow: true }); g.restore(); }
         // the slow-motion angle arrow
         if (P.st === 'bound') {
           const cx = x + 34, cy = y - 50, R0 = 46, rad = d => -d * Math.PI / 180;

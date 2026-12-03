@@ -40,7 +40,7 @@
   // ------------------------------------------------------------------ 1) Tiki Toss
   const toss = {
     name: 'Tiki Toss', icon: '🥥', how: 'Knock the 5 tiki heads off your stand! The aim marker sweeps left and right — press A to throw a coconut where it is. Hit all five first (they start sliding once you are halfway).',
-    init(m, S, T) { T.p = [0, 1, 2, 3].map(() => ({ ph: R.range(0, 6), cd: 0, hits: 0, time: 0, shots: [], tik: [0, 1, 2, 3, 4].map(k => ({ x: 46 + k * 57, up: true, fall: 0 })), slide: 0 })); },
+    init(m, S, T) { T.p = [0, 1, 2, 3].map(i => ({ ph: R.range(0, 6), cd: 0, hits: 0, time: 0, shots: [], tik: [0, 1, 2, 3, 4].map(k => ({ x: 46 + k * 57, up: true, fall: 0, k: (k + i) % 4 })), slide: 0 })); },
     aimX(P) { return 160 + Math.sin(P.ph) * 128; },
     update(m, S, T, dt, t) {
       tick(T, dt);
@@ -65,7 +65,7 @@
         // the stand
         g.fillStyle = '#8a5a2a'; g.fillRect(ox + 20, 300, 280, 16); g.fillRect(ox + 34, 316, 10, 120); g.fillRect(ox + 276, 316, 10, 120);
         P.tik.forEach(q => { const x = ox + q.x + off + 20, y = q.up ? 300 : 300 + q.fall * q.fall * 900; if (y > 760) return; g.save(); g.translate(x, y); if (!q.up) g.rotate(q.fall * 6);
-          g.fillStyle = '#a8703a'; MGH.rr(g, -18, -54, 36, 54, 8); g.fill(); g.strokeStyle = '#5a3418'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#3a2410'; g.fillRect(-12, -42, 9, 6); g.fillRect(3, -42, 9, 6); g.fillRect(-10, -24, 20, 8); g.fillStyle = TRIBE[i]; g.fillRect(-18, -58, 36, 6); g.restore(); });
+          PropArt.tiki(g, 0, -29, 0.34, q.k, m.t); g.restore(); });
         // aim marker
         if (!P.time) { const ax = ox + this.aimX(P); g.strokeStyle = '#ff3a4a'; g.lineWidth = 3; g.beginPath(); g.arc(ax, 270, 14, 0, 7); g.stroke(); g.beginPath(); g.moveTo(ax - 20, 270); g.lineTo(ax + 20, 270); g.moveTo(ax, 250); g.lineTo(ax, 290); g.stroke(); }
         P.shots.forEach(s => { const k = Math.min(1, s.t / 0.35), x = ox + 160 + (s.x - 160) * k, y = 600 - (330) * k - Math.sin(k * Math.PI) * 80; g.fillStyle = '#6a4220'; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.fillStyle = '#8a5a2a'; g.beginPath(); g.arc(x - 3, y - 3, 4, 0, 7); g.fill(); });
@@ -79,27 +79,33 @@
   // ------------------------------------------------------------------ 2) Torch Relay (top-down beach)
   const HOME = [[110, 160], [1170, 160], [110, 650], [1170, 650]];
   const relay = {
-    name: 'Torch Relay', icon: '🔥', how: 'Grab the tribe tokens on the beach and run them to YOUR torch (one at a time). Press A to dash — dash into a rival carrying a token to steal it. Rolling coconuts knock you over!',
-    init(m, S, T) { T.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(HOME[i][0] + (i % 2 ? -60 : 60), HOME[i][1], 22), { carry: 0, pts: 0, cd: 0, dash: 0, stun: 0 })); T.tok = []; T.sp = 0; T.roll = []; T.rsp = 3; },
+    name: 'Torch Relay', icon: '🔥', how: 'Golden torch tokens are RARE — grab one and run it to YOUR torch. Carrying a token makes you slow, and everyone will charge at you: press A to DODGE out of the way. Without a token, A dashes — dash into the carrier to steal it. Rolling coconuts knock you over!',
+    init(m, S, T) { T.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(HOME[i][0] + (i % 2 ? -60 : 60), HOME[i][1], 22), { carry: 0, pts: 0, cd: 0, dash: 0, stun: 0, dodge: 0, dx: 0, dy: 0 })); T.tok = []; T.sp = 2; T.roll = []; T.rsp = 3; },
     update(m, S, T, dt, t) {
-      tick(T, dt); T.sp -= dt; if (T.sp <= 0 && T.tok.length < 6) { T.tok.push({ x: R.range(250, 1030), y: R.range(220, 620), ph: 0 }); T.sp = R.range(0.8, 1.4); }
+      tick(T, dt); T.sp -= dt; const live = T.tok.length + T.b.filter(b => b.carry).length; if (T.sp <= 0 && live < 2) { T.tok.push({ x: R.range(300, 980), y: R.range(240, 600), ph: 0, born: 0 }); T.sp = R.range(3, 5); Sfx.tone && Sfx.tone(1200, 0.15, 'triangle', 0.05); }
       T.rsp -= dt; if (T.rsp <= 0) { const y = R.range(220, 640), d = R.pick([-1, 1]); T.roll.push({ x: d > 0 ? -30 : 1310, y, vx: d * R.range(260, 380), r: 18 }); T.rsp = R.range(1.6, 2.6); }
       T.roll.forEach(c => { c.x += c.vx * dt; }); T.roll = T.roll.filter(c => c.x > -60 && c.x < 1340);
       T.tok.forEach(q => q.ph += dt);
       T.b.forEach((b, i) => {
-        b.cd -= dt; b.dash -= dt; b.stun -= dt;
-        if (m.pressed(i, 'a') && b.cd <= 0 && b.stun <= 0) { b.cd = 1.1; b.dash = 0.25; Sfx.whoosh(false); }
-        const a = b.stun > 0 ? { x: 0, y: 0 } : m.axis(i); MGH.steer(b, a.x, a.y, dt, b.dash > 0 ? 5200 : 2400, b.dash > 0 ? 560 : 300 - b.carry * 30, 7); MGH.integrate(b, dt, 60, 120, 1220, 690);
+        b.cd -= dt; b.dash -= dt; b.stun -= dt; b.dodge -= dt;
+        if (m.pressed(i, 'a') && b.cd <= 0 && b.stun <= 0) {
+          if (b.carry) { // carrier: a quick side-roll that can't be stolen from
+            const a0 = m.axis(i), l = Math.hypot(a0.x, a0.y); let dx = l > 0.2 ? a0.x / l : 0, dy = l > 0.2 ? a0.y / l : 0;
+            if (!dx && !dy) { const o = T.b.filter((o, j) => j !== i).sort((p, q) => dist(p.x, p.y, b.x, b.y) - dist(q.x, q.y, b.x, b.y))[0]; const ox = b.x - o.x, oy = b.y - o.y, ol = Math.hypot(ox, oy) || 1; dx = -oy / ol; dy = ox / ol; }
+            b.dodge = 0.32; b.dx = dx; b.dy = dy; b.cd = 1.0; say(T, i, 'DODGE!', '#9fe8ff'); Sfx.whoosh(false);
+          } else { b.cd = 1.1; b.dash = 0.25; Sfx.whoosh(false); }
+        }
+        const a = b.stun > 0 ? { x: 0, y: 0 } : b.dodge > 0 ? { x: b.dx, y: b.dy } : m.axis(i); MGH.steer(b, a.x, a.y, dt, b.dash > 0 || b.dodge > 0 ? 6000 : 2400, b.dash > 0 ? 560 : b.dodge > 0 ? 620 : b.carry ? 175 : 300, 7); MGH.integrate(b, dt, 60, 120, 1220, 690);
         if (!b.carry) T.tok = T.tok.filter(q => { if (dist(q.x, q.y, b.x, b.y) < 34) { b.carry = 1; Sfx.pop(); return false; } return true; });
         if (b.carry && dist(HOME[i][0], HOME[i][1], b.x, b.y) < 70) { b.carry = 0; b.pts++; say(T, i, '+1 🔥', '#ffe680'); Sfx.coin(); }
-        T.roll.forEach(c => { if (b.stun <= 0 && dist(c.x, c.y, b.x, b.y) < c.r + 22) { b.stun = 0.9; if (b.carry) { b.carry = 0; T.tok.push({ x: b.x, y: b.y + 30, ph: 0 }); } say(T, i, 'BONK!', '#ff9a6b'); Sfx.thud(); } });
-        if (b.dash > 0) T.b.forEach((o, j) => { if (j !== i && o.carry && o.stun <= 0 && dist(o.x, o.y, b.x, b.y) < 50) { o.carry = 0; b.carry = 1; o.stun = 0.6; say(T, i, 'STOLEN!', '#7cf06a'); Sfx.pop(); } });
+        T.roll.forEach(c => { if (b.stun <= 0 && dist(c.x, c.y, b.x, b.y) < c.r + 22) { b.stun = 0.9; if (b.carry) { b.carry = 0; T.tok.push({ x: clamp(b.x, 120, 1160), y: clamp(b.y + 30, 160, 660), ph: 0 }); } say(T, i, 'BONK!', '#ff9a6b'); Sfx.thud(); } });
+        if (b.dash > 0) T.b.forEach((o, j) => { if (j !== i && o.carry && o.stun <= 0 && o.dodge <= 0 && dist(o.x, o.y, b.x, b.y) < 50) { o.carry = 0; b.carry = 1; o.stun = 0.6; say(T, i, 'STOLEN!', '#7cf06a'); Sfx.pop(); } });
       });
       MGH.collide(T.b, 0.6);
     },
     bot(m, S, T, i) { const b = T.b[i], v = m.vin[i]; v.a = false; let tx, ty;
-      if (b.carry) { [tx, ty] = HOME[i]; } else { const thief = T.b.find((o, j) => j !== i && o.carry && dist(o.x, o.y, b.x, b.y) < 160); const q = T.tok.slice().sort((p, q2) => dist(p.x, p.y, b.x, b.y) - dist(q2.x, q2.y, b.x, b.y))[0];
-        if (thief && (!q || dist(thief.x, thief.y, b.x, b.y) < dist(q.x, q.y, b.x, b.y))) { tx = thief.x; ty = thief.y; if (dist(tx, ty, b.x, b.y) < 110 && b.cd <= 0) v.a = true; } else if (q) { tx = q.x; ty = q.y; } else { [tx, ty] = HOME[i]; } }
+      if (b.carry) { [tx, ty] = HOME[i]; const hunter = T.b.find((o, j) => j !== i && (o.dash > 0 || (!o.carry && dist(o.x, o.y, b.x, b.y) < 90))); if (hunter && b.cd <= 0 && Math.random() < 0.08) v.a = true; } else { const thief = T.b.find((o, j) => j !== i && o.carry && dist(o.x, o.y, b.x, b.y) < 520); const q = T.tok.slice().sort((p, q2) => dist(p.x, p.y, b.x, b.y) - dist(q2.x, q2.y, b.x, b.y))[0];
+        if (thief && (!q || dist(thief.x, thief.y, b.x, b.y) < dist(q.x, q.y, b.x, b.y))) { tx = thief.x; ty = thief.y; if (dist(tx, ty, b.x, b.y) < 110 && b.cd <= 0 && Math.random() < 0.3) v.a = true; } else if (q) { tx = q.x; ty = q.y; } else { [tx, ty] = HOME[i]; } }
       const c = T.roll.find(c => Math.abs(c.y - b.y) < 50 && (c.vx > 0 ? c.x < b.x && b.x - c.x < 260 : c.x > b.x && c.x - b.x < 260)); if (c) ty = b.y + (b.y > c.y ? 120 : -120);
       MGH.aim(m, i, tx, ty, b, 12); },
     done(m, S, T, t) { return t > 40; },
@@ -110,9 +116,10 @@
       g.fillStyle = MGH.grad(g, 40, 110, ['#2a9ad8', '#1a78b8']); g.fillRect(0, 40, 1280, 70); g.fillStyle = 'rgba(255,255,255,0.6)'; for (let x = 0; x < 1280; x += 40) { g.beginPath(); g.arc(x + (m.t * 30) % 40, 110, 14, Math.PI, 0); g.fill(); }
       [[340, 690], [940, 690], [640, 130]].forEach(([x, y], k) => palm(g, x, y, 0.8, m.t + k)); hut(g, 470, 130, 0.5); hut(g, 820, 130, 0.5);
       HOME.forEach(([x, y], i) => { g.fillStyle = 'rgba(0,0,0,0.15)'; g.beginPath(); g.ellipse(x, y + 4, 70, 26, 0, 0, 7); g.fill(); g.strokeStyle = TRIBE[i]; g.lineWidth = 4; g.setLineDash([8, 6]); g.beginPath(); g.ellipse(x, y, 70, 26, 0, 0, 7); g.stroke(); g.setLineDash([]); torch(g, x, y, m.players[i].color, m.t); MGH.text(g, String(T.b[i].pts), x, y + 46, 22, m.players[i].color, 'center', 'bold'); });
-      T.tok.forEach(q => { const y = q.y - 8 - Math.sin(q.ph * 4) * 4; g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(q.x, q.y + 6, 14, 5, 0, 0, 7); g.fill(); g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(q.x, y - 16); g.lineTo(q.x + 12, y); g.lineTo(q.x, y + 14); g.lineTo(q.x - 12, y); g.closePath(); g.fill(); g.strokeStyle = '#8a5a10'; g.lineWidth = 2; g.stroke(); });
+      T.tok.forEach(q => { g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.ellipse(q.x, q.y + 14, 20, 7, 0, 0, 7); g.fill(); const k = Math.min(1, q.ph * 3); PropArt.token(g, q.x, q.y - 14, 0.42 * (0.4 + 0.6 * k), m.t + q.x); });
       T.roll.forEach(c => { g.save(); g.translate(c.x, c.y); g.rotate(c.x * 0.05); g.fillStyle = '#6a4220'; g.beginPath(); g.arc(0, 0, c.r, 0, 7); g.fill(); g.fillStyle = '#3a2410'; for (const [dx, dy] of [[-5, -4], [5, -4], [0, 5]]) { g.beginPath(); g.arc(dx, dy, 3, 0, 7); g.fill(); } g.restore(); });
-      const ents = T.b.map((b, i) => ({ y: b.y, f: () => { MGH.drawBody(g, b, m.players[i], '', b.stun > 0 ? 'dizzy' : b.carry ? 'proud' : 'happy'); if (b.carry) { g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(b.x, b.y - 92); g.lineTo(b.x + 10, b.y - 80); g.lineTo(b.x, b.y - 68); g.lineTo(b.x - 10, b.y - 80); g.closePath(); g.fill(); } msgAt(g, T, i, b.x, b.y - 110); } }));
+      const ents = T.b.map((b, i) => ({ y: b.y, f: () => { if (b.dodge > 0) { g.globalAlpha = 0.35; g.fillStyle = '#9fe8ff'; g.beginPath(); g.ellipse(b.x - b.dx * 30, b.y + 10 - b.dy * 30, 26, 10, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+        MGH.drawBody(g, b, m.players[i], '', b.stun > 0 ? 'dizzy' : b.carry ? 'effort' : 'happy', b.carry ? { carry: (g2, x, y, r) => PropArt.token(g2, x, y, r * 0.0085, m.t) } : {}); if (b.carry) MGH.text(g, 'SLOW', b.x, b.y - 118, 13, '#ffe680', 'center', 'bold'); msgAt(g, T, i, b.x, b.y - 110); } }));
       ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
     },
   };
@@ -140,7 +147,7 @@
     draw(m, S, T, g) {
       MGH.ground(g, 'beach', m.t);
       [[200, 140], [1080, 140]].forEach(([x, y], k) => palm(g, x, y, 0.7, m.t + k)); totem(g, 640, 160, 0.5, '#c83ad8');
-      T.x.forEach(q => { g.strokeStyle = '#c8302a'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(q.x - 18, q.y - 12); g.lineTo(q.x + 18, q.y + 12); g.moveTo(q.x + 18, q.y - 12); g.lineTo(q.x - 18, q.y + 12); g.stroke(); });
+      T.x.forEach(q => PropArt.xspot(g, q.x, q.y, 0.48 * Math.min(1, 0.4 + q.t * 2), m.t + q.x, 0, false));
       const ents = T.b.map((b, i) => ({ y: b.y, f: () => { MGH.drawBody(g, b, m.players[i], '', b.stun > 0 ? 'hurt' : b.dig > 0 ? 'effort' : 'happy');
         if (b.dig > 0) { g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(b.x - 24, b.y - 100, 48, 7); g.fillStyle = '#ffe680'; g.fillRect(b.x - 24, b.y - 100, 48 * b.dig, 7); for (let k = 0; k < 3; k++) { const ph = (m.t * 3 + k / 3) % 1; g.fillStyle = `rgba(220,180,110,${1 - ph})`; g.beginPath(); g.arc(b.x + (k - 1) * 14, b.y + 20 - ph * 30, 4, 0, 7); g.fill(); } }
         for (let k = 0; k < b.bags; k++) MGH.text(g, '🧩', b.x - 16 + k * 16, b.y - 112, 14, '#fff', 'center'); msgAt(g, T, i, b.x, b.y - 130); } }));
@@ -151,7 +158,7 @@
   // ------------------------------------------------------------------ 4) Spell It Out (final puzzle)
   const WORDS = ['YUPPIES', 'ISLAND', 'JUNGLE', 'PARROT', 'COCONUT', 'SUNSET', 'BANANA', 'MONKEY', 'LAGOON', 'TORCHES', 'TRIBES', 'SHELLS', 'PIRATE', 'CANOES', 'MANGO', 'TIGER', 'OCEAN', 'BEACH', 'VOLCANO', 'TURTLE'];
   const spell = {
-    name: 'Spell It Out', icon: '🔤', how: 'The final puzzle! Unscramble the tiles to spell the island word shown as a clue. ◀ ▶ moves the cursor, A picks up a tile, move it, A again swaps. Puzzle bags from the dig lock letters in place for you. First to spell it wins!',
+    name: 'Spell It Out', icon: '🔤', how: 'The final puzzle! Unscramble the tiles to spell the secret island word — no clues, figure it out yourself! ◀ ▶ moves the cursor, A picks up a tile, move it, A again swaps. Puzzle bags from the dig lock letters in place for you. First to spell it wins!',
     init(m, S, T) {
       const WORD = R.pick(WORDS); T.word = WORD; const N = WORD.length; const base = WORD.split(''), scr = R.shuffle(base.slice()); while (scr.join('') === WORD) R.shuffle(scr);
       T.p = [0, 1, 2, 3].map(i => { const tiles = scr.slice(), lock = new Set(), k = (S.bags || [0, 0, 0, 0])[i] || 0;
@@ -184,7 +191,7 @@
       island(g, m.t, 300); palm(g, 90, 700, 1.1, m.t); palm(g, 1190, 700, 1.1, m.t + 2); totem(g, 60, 300, 0.6, '#e8c82a'); totem(g, 1220, 300, 0.6, '#2ab8b0'); torch(g, 140, 300, '#c8302a', m.t); torch(g, 1140, 300, '#c8302a', m.t);
       const W2 = T.word || 'YUPPIES', N = W2.length, CLUE = { YUPPIES: 'this party\'s name!', ISLAND: 'land in the sea', JUNGLE: 'thick green forest', PARROT: 'a talking bird', COCONUT: 'hairy palm fruit', SUNSET: 'end of the day', BANANA: 'yellow and curved', MONKEY: 'swings in the trees', LAGOON: 'calm blue water', TORCHES: 'fire on sticks', TRIBES: 'teams of the island', SHELLS: 'found on the sand', PIRATE: 'arr, matey!', CANOES: 'little paddle boats', MANGO: 'sweet orange fruit', TIGER: 'big striped cat', OCEAN: 'the big blue', BEACH: 'sand by the sea', VOLCANO: 'a fiery mountain', TURTLE: 'slow, with a shell' }[W2] || '';
       g.fillStyle = 'rgba(60,30,10,0.75)'; MGH.rr(g, 340, 76, 600, 70, 20); g.fill(); g.strokeStyle = '#e8c870'; g.lineWidth = 3; g.stroke();
-      MGH.text(g, `🔥 FINAL PUZZLE · ${N} letters 🔥`, 640, 104, 26, '#fff6c0', 'center', 'bold'); MGH.text(g, `clue: ${CLUE}`, 640, 132, 18, '#ffd890', 'center', 'bold');
+      MGH.text(g, `🔥 FINAL PUZZLE · ${N} letters 🔥`, 640, 104, 26, '#fff6c0', 'center', 'bold'); MGH.text(g, 'no clues — work it out!', 640, 132, 18, '#ffd890', 'center', 'bold');
       for (let i = 0; i < 4; i++) { const P = T.p[i], p = m.players[i], y = 300 + i * 100, x0 = 640 - N * 48 + 10;
         g.fillStyle = 'rgba(60,30,10,0.6)'; MGH.rr(g, 150, y - 40, 980, 84, 16); g.fill(); g.strokeStyle = '#c8a050'; g.lineWidth = 6; g.stroke(); g.strokeStyle = p.color; g.lineWidth = 2; g.stroke(); g.fillStyle = '#a8803a'; for (const xx of [150, 1130]) { g.fillRect(xx - 6, y - 46, 12, 96); }
         Char.draw(g, 210, y + 10, 24, p.el.id, p.color, { headOnly: true, noArms: true, noFeet: true, mood: P.time ? 'cheer' : 'determined', seed: i, t: m.t });

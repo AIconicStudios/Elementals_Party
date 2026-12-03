@@ -64,12 +64,13 @@
   };
 
   // ------------------------------------------------------------------ final: The Eliminator (side-scrolling lanes)
-  const SEC = [{ to: 14, k: 'sprint', name: 'SPRINT — hold A' }, { to: 36, k: 'beam', name: 'BALANCE — LB / RB' }, { to: 46, k: 'gate', name: 'BUTTON GATE' }, { to: 70, k: 'run', name: 'JUMP THE OBSTACLES — A' }, { to: 82, k: 'tires', name: 'TIRE HOP — A' }, { to: 100, k: 'tread', name: 'TREADMILL — A, B, A, B' }];
+  const SEC = [{ to: 14, k: 'sprint', name: 'SPRINT — hold A' }, { to: 36, k: 'beam', name: 'BALANCE — LB / RB' }, { to: 46, k: 'net', name: 'CARGO NET — stick to climb' }, { to: 70, k: 'run', name: 'JUMP THE OBSTACLES — A' }, { to: 82, k: 'tires', name: 'TIRE HOP — A' }, { to: 100, k: 'tread', name: 'TREADMILL — A, B, A, B' }];
   const OBS = [{ x: 49, k: 'hurdle' }, { x: 53, k: 'log' }, { x: 57, k: 'hurdle' }, { x: 61, k: 'log' }, { x: 64.5, k: 'hurdle' }, { x: 67.5, k: 'log' }];
   const TIRES = [72, 74.5, 77, 79.5], PX = 46, KEYS = ['a', 'b', 'x'];
   const elim = {
-    name: 'The Eliminator', icon: '🏁', how: 'The final side-scrolling course — the points leader starts first! SPRINT: hold A. BEAM: LB / RB to stay centred as gusts push you. BUTTON GATE: press the button shown. OBSTACLES: you run by yourself — press A to jump hurdles and swinging logs. TIRES: A to hop each tire. TREADMILL: steady A, B, A, B to the finish!',
-    init(m, S, T) { const lead = Math.max(...S.pts); T.p = [0, 1, 2, 3].map(i => ({ x: 0, v: 0, delay: (lead - S.pts[i]) * 0.5, bal: 0, bv: 0, gust: 0, gT: R.range(1.2, 2.2), gw: 0, fall: 0, jump: 0, fin: 0, msgK: '', need: null, slip: 0, react: 0, hits: new Set(), cam: 0 })); },
+    name: 'The Eliminator', icon: '🏁', how: 'The final side-scrolling course — the points leader starts first! SPRINT: hold A. BEAM: LB / RB to stay centred as gusts push you. CARGO NET: climb with the stick — move UP / DOWN around the holes in the net (some ropes snap as you get close!). OBSTACLES: you run by yourself — press A to jump hurdles and swinging logs. TIRES: A to hop each tire. TREADMILL: steady A, B, A, B to the finish!',
+    init(m, S, T) { const lead = Math.max(...S.pts); T.p = [0, 1, 2, 3].map(i => ({ x: 0, v: 0, delay: (lead - S.pts[i]) * 0.5, bal: 0, bv: 0, gust: 0, gT: R.range(1.2, 2.2), gw: 0, fall: 0, jump: 0, fin: 0, msgK: '', need: null, slip: 0, react: 0, hits: new Set(), cam: 0, row: 1, rt: 1, nf: 0, back: 0, holes: this.holes() })); },
+    holes() { const H = []; for (let x = 37.2; x < 45.5; x += R.range(0.9, 1.3)) { const r = R.int(0, 2); H.push({ x, row: r, snap: Math.random() < 0.35, fr: 0, open: false }); if (Math.random() < 0.3) H.push({ x: x + 0.1, row: (r + R.int(1, 2)) % 3, snap: Math.random() < 0.5, fr: 0, open: false }); } H.forEach(h => { h.open = !h.snap; }); return H; },
     sec(P) { return SEC.find(s => P.x < s.to) || SEC[SEC.length - 1]; },
     update(m, S, T, dt, t) {
       tick(T, dt);
@@ -88,9 +89,17 @@
           P.x += (1.5 + 1.8 * (1 - Math.min(1, Math.abs(P.bal)))) * dt;
           if (Math.abs(P.bal) > 1) { P.fall = 1.1; P.x = Math.max(15, P.x - 4); P.bal = P.bv = P.gust = 0; say(T, i, 'SPLASH! back 4 m', '#ff6b6b'); Sfx.noise(0.4, 800, 0.1, 'lowpass'); }
         }
-        if (s.k === 'gate') {
-          P.slip -= dt; P.react += dt; if (!P.need) { P.need = R.pick(KEYS.filter(k => k !== P.last)); P.react = 0; }
-          if (P.slip <= 0) { const got = KEYS.find(k => m.pressed(i, k)); if (got) { if (got === P.need) { const q = P.react < 0.5 ? 1.6 : 1.1; P.x += q; if (q > 1.2) say(T, i, 'QUICK!', '#7cf06a'); Sfx.tone(800, 0.05, 'triangle', 0.04); } else { P.slip = 0.5; say(T, i, 'wrong button!', '#ff9a6b'); Sfx.bad(); } P.last = P.need; P.need = null; } }
+        if (s.k === 'net') {
+          if (P.nf > 0) { P.nf -= dt; if (P.nf <= 0) { P.x = Math.max(36.2, P.fx0 - 1.6); P.back = 0.55; } return; }
+          P.back = Math.max(0, P.back - dt);
+          const ax = m.axis(i); if (P.back <= 0) {
+            if (Math.abs(ax.y) > 0.6 && Math.abs(P.row - P.rt) < 0.05) { const nr = clamp(P.rt + Math.sign(ax.y), 0, 2); if (nr !== P.rt) { P.rt = nr; Sfx.tone(420, 0.04, 'triangle', 0.03); } }
+            P.row += clamp(P.rt - P.row, -dt * 4, dt * 4);
+            if (ax.x > 0.3) P.x += (Math.abs(P.row - P.rt) < 0.05 ? 2.1 : 1.0) * ax.x * dt; else if (ax.x < -0.3) P.x = Math.max(36, P.x + 1.2 * ax.x * dt);
+          }
+          P.climb = (P.climb || 0) + (Math.abs(ax.x) > 0.3 || Math.abs(P.row - P.rt) > 0.05 ? dt : 0);
+          for (const h of P.holes) { if (h.snap && !h.open) { if (h.fr > 0) { h.fr += dt; if (h.fr > 0.75) { h.open = true; Sfx.tone(160, 0.12, 'sawtooth', 0.04); } } else if (h.x - P.x < 2.0 && h.x > P.x) h.fr = 0.001; }
+            if (h.open && Math.abs(P.x - h.x) < 0.32 && Math.abs(P.row - h.row) < 0.45 && P.back <= 0) { P.nf = 1.0; P.fx0 = P.x; P.fy0 = P.row; say(T, i, 'FELL THROUGH!', '#ff6b6b'); Sfx.noise(0.3, 600, 0.08, 'lowpass'); break; } }
         }
         if (s.k === 'run') {
           P.x += 5.4 * dt; if (m.pressed(i, 'a') && P.jump <= 0) { P.jump = 0.62; Sfx.tone(520, 0.06, 'triangle', 0.04, 300); }
@@ -105,11 +114,12 @@
       });
     },
     bot(m, S, T, i, dt) {
-      const P = T.p[i], v = m.vin[i]; v.a = v.b = v.x = false; v.lb = v.rb = false; if (P.fin || S.stageT < P.delay || P.fall > 0) return;
+      const P = T.p[i], v = m.vin[i]; v.a = v.b = v.x = false; v.lb = v.rb = false; v.ax = v.ay = 0; if (P.fin || S.stageT < P.delay || P.fall > 0) return;
       const s = this.sec(P);
       if (s.k === 'sprint') v.a = true;
       if (s.k === 'beam') { const want = clamp(P.bal * 1.5 + P.bv * 0.55 + (P.gw > 0 ? P.gust * 0.12 : 0) + R.range(-0.3, 0.3), -1, 1); if (want > 0.15) v.lb = true; else if (want < -0.15) v.rb = true; }
-      if (s.k === 'gate' && P.need && P.slip <= 0) { P.bR = P.bR || R.range(0.3, 0.65); if (P.react > P.bR) { v[Math.random() < 0.08 ? R.pick(KEYS) : P.need] = true; P.bR = 0; } }
+      if (s.k === 'net') { const danger = r => P.holes.some(h => (h.open || h.fr > 0) && h.row === r && h.x > P.x - 0.2 && h.x - P.x < 1.1);
+        v.ax = 1; v.ay = 0; if (Math.abs(P.row - P.rt) < 0.05 && danger(P.rt)) { const opts = [P.rt - 1, P.rt + 1].filter(r => r >= 0 && r <= 2 && !danger(r)); if (opts.length && Math.random() < 0.85) v.ay = Math.sign(R.pick(opts) - P.rt); else v.ax = Math.random() < 0.6 ? 0 : 1; } }
       if (s.k === 'run') { const o = OBS.find(q => q.x > P.x && !P.hits.has(q.x)); if (o && o.x - P.x < 5.4 * (0.3 + R.range(-0.04, 0.06)) && P.jump <= 0) v.a = true; }
       if (s.k === 'tires') { const tx = TIRES.find(q => q > P.x && !P.hits.has(q)); if (tx !== undefined && tx - P.x < 4.4 * 0.25 && P.jump <= 0) v.a = true; }
       if (s.k === 'tread') MGM.botCadence(m, i, P, dt);
@@ -132,7 +142,22 @@
         // section signs
         SEC.forEach((s2, k) => { const a = k ? SEC[k - 1].to : 0, x = X(a) + 10; if (x > -200 && x < 1300) { g.fillStyle = 'rgba(0,0,0,0.45)'; MGH.rr(g, x, L.y0 + 8, 200, 24, 12); g.fill(); MGH.text(g, s2.name, x + 100, L.y0 + 25, 14, '#ffe680', 'center', 'bold'); } });
         // button gate frame
-        { const x0 = X(36), x1 = X(46); g.fillStyle = '#7a5aa8'; g.fillRect(x0, L.y0 + 30, 10, floor - L.y0 - 30); g.fillRect(x1 - 10, L.y0 + 30, 10, floor - L.y0 - 30); g.fillRect(x0, L.y0 + 30, x1 - x0, 10); }
+        const nTop = L.y0 + 34, nBot = floor - 6, rowY = r => nTop + 18 + r * (nBot - nTop - 36) / 2;
+        { const x0 = X(36), x1 = X(46); if (x1 > -40 && x0 < 1320) {
+          g.fillStyle = MGH.grad(g, floor - 4, L.y1, ['#3fb0ee', '#1a6ab8']); g.fillRect(x0, floor - 4, x1 - x0, L.y1 - floor + 4); // water under the net
+          for (const xx of [x0, x1]) { g.fillStyle = MGH.grad(g, nTop - 12, floor, ['#a07040', '#5a3a1a']); g.fillRect(xx - 7, nTop - 12, 14, floor - nTop + 12); g.fillStyle = '#c8945a'; g.fillRect(xx - 9, nTop - 16, 18, 8); }
+          g.fillStyle = '#8a5a2a'; g.fillRect(x0, nTop - 8, x1 - x0, 8);
+          const cell = PX * 0.5, ch = (nBot - nTop) / 3, inHole = (cx, cy) => P.holes.some(h => h.open && Math.abs(h.x * PX - P.cam - cx) < PX * 0.36 && Math.abs(rowY(h.row) - cy) < ch * 0.5);
+          g.lineCap = 'round';
+          for (let cx = x0 + cell / 2; cx < x1; cx += cell) for (let r = 0; r < 3; r++) { const cy = nTop + (r + 0.5) * ch, sag = Math.sin((cx - x0) / (x1 - x0) * Math.PI) * 5;
+            if (inHole(cx, cy)) continue;
+            g.strokeStyle = '#5a3a18'; g.lineWidth = 5; g.strokeRect(cx - cell / 2, cy - ch / 2 + sag, cell, ch);
+            g.strokeStyle = '#e0bc7a'; g.lineWidth = 3; g.strokeRect(cx - cell / 2, cy - ch / 2 + sag, cell, ch);
+            g.fillStyle = '#8a6030'; g.beginPath(); g.arc(cx - cell / 2, cy - ch / 2 + sag, 3, 0, 7); g.fill(); }
+          for (const h of P.holes) { const hx = h.x * PX - P.cam, hy = rowY(h.row); if (hx < x0 || hx > x1) continue;
+            if (h.open) { g.strokeStyle = '#c8a060'; g.lineWidth = 2.5; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, rx = PX * 0.36, ry = ch * 0.5; g.beginPath(); g.moveTo(hx + Math.cos(a) * rx, hy + Math.sin(a) * ry); g.lineTo(hx + Math.cos(a) * rx * 0.72, hy + Math.sin(a) * ry * 0.72 + 3); g.stroke(); } }
+            else if (h.fr > 0) { const on = Math.sin(m.t * 30) > 0; g.strokeStyle = on ? '#ff3a2a' : '#ffb03a'; g.lineWidth = 4; g.beginPath(); g.ellipse(hx, hy, PX * 0.34, ch * 0.45, 0, 0, 7); g.stroke(); MGH.text(g, '!', hx, hy + 7, 20, '#ff3a2a', 'center', 'bold'); } }
+        } }
         // obstacles
         OBS.forEach(o => { const x = X(o.x); if (x < -60 || x > 1340) return; if (o.k === 'hurdle') { g.fillStyle = '#ffffff'; g.fillRect(x - 3, floor - 34, 6, 34); g.fillStyle = '#e8323e'; g.fillRect(x - 26, floor - 38, 52, 10); g.fillStyle = '#fff'; g.fillRect(x - 10, floor - 38, 10, 10); }
           else { const sw = Math.sin(m.t * 2.4 + o.x) * 0.5; g.strokeStyle = '#aaa'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, L.y0 + 34); g.lineTo(x + Math.sin(sw) * 70, floor - 26); g.stroke(); g.fillStyle = '#8a5a2a'; MGH.rr(g, x + Math.sin(sw) * 70 - 34, floor - 40, 68, 22, 10); g.fill(); g.fillStyle = '#c8945a'; g.beginPath(); g.ellipse(x + Math.sin(sw) * 70 + 34, floor - 29, 6, 11, 0, 0, 7); g.fill(); } });
@@ -143,11 +168,22 @@
         if (s.k === 'beam') { y = floor - 30; rot = P.bal * 0.45; walk = 1; }
         if (P.jump > 0 && (s.k === 'run' || s.k === 'tires')) { const T0 = s.k === 'run' ? 0.62 : 0.5; y -= Math.sin(Math.PI * (1 - P.jump / T0)) * 70; walk = 0; }
         if (P.fin) { mood = 'cheer'; walk = 0; } if (P.fall > 0) mood = 'hurt';
-        g.save(); g.translate(x, y - 32 * 1.25); g.rotate(rot); Char.draw(g, 0, 0, 32, p.el.id, p.color, { mood: MGH.persona(mood, p.el.id), seed: i, look: { x: 1, y: 0 }, walk, noShadow: true, t: m.t }); g.restore();
+        if (s.k === 'net' && !P.fin) { const S2 = (x, y, d) => ({ x, y, d, o: true, m: false }), c = (P.climb || 0) * 7, sn = Math.sin(c), cs = Math.cos(c);
+          let ny = rowY(P.row), nx = x, mood2 = 'effort', al = 1;
+          if (P.nf > 0) { const k = 1 - P.nf; ny = rowY(P.fy0) + k * k * 260; mood2 = 'scared'; }
+          if (P.back > 0) { ny = rowY(P.row) + P.back * 80; al = 1 - P.back; }
+          g.save(); g.globalAlpha = Math.max(0.2, al);
+          Char.draw(g, nx, ny, 22, p.el.id, p.color, { mood: MGH.persona(mood2, p.el.id), seed: i, look: { x: 1, y: 0 }, noShadow: true, t: m.t,
+            hands: P.nf > 0 ? { n: S2(-1.4, -1.6, -110), f: S2(1.2, -1.7, -70) } : { n: S2(-0.95 + 0.25 * sn, -1.45 - 0.35 * Math.max(0, sn), -100), f: S2(0.55 - 0.25 * sn, -1.35 - 0.35 * Math.max(0, -sn), -80) },
+            feet: [{ x: -0.25, lift: 0.25 + 0.2 * Math.max(0, -sn), tip: 0.3 }, { x: 0.25, lift: 0.25 + 0.2 * Math.max(0, sn), tip: 0.3 }] });
+          g.restore();
+          if (P.nf > 0 && P.nf < 0.35) { g.fillStyle = 'rgba(255,255,255,0.8)'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(nx + (k - 2.5) * 10, floor - 4 - Math.sin(k + m.t * 10) * 8, 4, 0, 7); g.fill(); } }
+          y = ny + 30;
+        } else { g.save(); g.translate(x, y - 32 * 1.25); g.rotate(rot); Char.draw(g, 0, 0, 32, p.el.id, p.color, { mood: MGH.persona(mood, p.el.id), seed: i, look: { x: 1, y: 0 }, walk, noShadow: true, t: m.t }); g.restore(); }
         const live = !P.fin && P.fall <= 0 && S.phase === 'play' && S.stageT > P.delay;
         if (s.k === 'beam' && live) { g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, x - 60, L.y0 + 38, 120, 12, 6); g.fill(); g.fillStyle = 'rgba(120,230,120,0.6)'; g.fillRect(x - 20, L.y0 + 38, 40, 12); g.fillStyle = '#fff'; g.fillRect(x + P.bal * 58 - 3, L.y0 + 35, 6, 18); MGH.text(g, 'LB', x - 80, L.y0 + 49, 14, '#fff', 'center', 'bold'); MGH.text(g, 'RB', x + 80, L.y0 + 49, 14, '#fff', 'center', 'bold');
           if (P.gw > 0) MGH.text(g, P.gust > 0 ? 'gust → !' : '! ← gust', x, L.y0 + 72, 14, '#ff9a6b', 'center', 'bold'); }
-        if (s.k === 'gate' && live && P.need && P.slip <= 0) btn(g, x + 70, y - 70, P.need, 22, 1);
+        if (s.k === 'net' && live && P.nf <= 0) MGH.text(g, '🕹️ ▲▼ dodge holes · ▶ climb', Math.min(1100, x + 140), L.y0 + 50, 14, '#fff', 'center', 'bold');
         if (s.k === 'tread' && live) MGM.drawCadence(g, 1150, L.y0 + 40, P, 90);
         g.fillStyle = p.color; MGH.rr(g, 8, L.y0 + 8, 30, 22, 6); g.fill(); MGH.text(g, String(i + 1), 23, L.y0 + 25, 16, '#fff', 'center', 'bold');
         g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(1060, L.y1 - 10, 200, 5); g.fillStyle = p.color; g.fillRect(1060, L.y1 - 10, 200 * Math.min(1, P.x / 100), 5);

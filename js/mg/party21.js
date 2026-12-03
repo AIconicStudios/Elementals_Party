@@ -446,7 +446,7 @@ MG.def({
 MG.def({
   id: 'puddles', name: 'Puddle Splash', type: 'Arena', controls: 'Move + A & B', dur: 50,
   rows: [['stick', 'Walk'], ['a', 'Jump (land in a puddle to SPLASH)'], ['b', 'Hold: umbrella shield']],
-  how: 'It\'s pouring in the town square and puddles keep growing! JUMP (A) and land in a puddle to make a big SPLASH — every rival caught in the splash is soaked and you score a point for each. HOLD B to pop open your umbrella: it blocks splashes, but you walk slowly, can\'t jump, and it only stays open for a couple of seconds before it needs to recharge. Bigger puddles make bigger splashes!',
+  how: 'It\'s pouring in the town square and puddles keep growing! JUMP (A) and land in a puddle to make a big SPLASH — every rival caught in the splash is soaked and you score a point for each. HOLD B to open your umbrella: it takes a moment to open, it only covers the side you FACE, it stays open about a second — and a splash blows it inside-out, so it needs a long recharge. Bigger puddles make bigger splashes!',
   wins: 'Most rivals soaked.',
   init(m, S) { S.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(320 + (i % 2) * 640, 320 + Math.floor(i / 2) * 220, 22), { z: 0, vz: 0, pts: 0, wet: 0, umb: false, inAir: false, ue: 1, ulock: false })); S.pd = []; for (let k = 0; k < 4; k++) this.puddle(S); S.sp = 0; S.rings = []; S.drops = []; },
   puddle(S) { for (let t = 0; t < 20; t++) { const x = R.range(170, 1110), y = R.range(260, 640); if (S.pd.every(p => dist(p.x, p.y, x, y) > 160)) { S.pd.push({ x, y, s: 0.35, grow: R.range(0.05, 0.09) }); return; } } },
@@ -454,13 +454,15 @@ MG.def({
     S.sp -= dt; if (S.sp <= 0 && S.pd.length < 7) { this.puddle(S); S.sp = 2.2; }
     S.pd.forEach(p => { p.s = Math.min(1.2, p.s + p.grow * dt); });
     S.b.forEach((b, i) => {
-      b.wet -= dt; // the umbrella runs on a little stamina bar: it can't stay open forever
-      const want = m.held(i, 'b') && b.z <= 0 && !b.ulock; b.umb = want && b.ue > 0;
-      if (b.umb) { b.ue -= dt * 0.55; if (b.ue <= 0) { b.ue = 0; b.ulock = true; b.umb = false; } } else { b.ue = Math.min(1, b.ue + dt * 0.22); if (b.ulock && b.ue >= 0.6) b.ulock = false; }
+      b.wet -= dt; b.flip = Math.max(0, (b.flip || 0) - dt); // the umbrella runs on a little stamina bar: it can't stay open forever
+      // the umbrella: slow to open (a late block fails), only covers your FRONT, a short burst, and a splash blows it inside-out
+      const want = m.held(i, 'b') && b.z <= 0 && !b.ulock && b.ue > 0; b.uo = want ? Math.min(1, (b.uo || 0) + dt / 0.38) : 0; b.umb = want; b.ufull = b.uo >= 1;
+      if (b.umb) { b.ue -= dt * 0.95; if (b.ue <= 0) { b.ue = 0; b.ulock = true; b.umb = false; b.ufull = false; } } else { b.ue = Math.min(1, b.ue + dt * 0.2); if (b.ulock && b.ue >= 0.7) b.ulock = false; }
+      { const ax0 = m.axis(i).x; if (Math.abs(ax0) > 0.3 && !b.umb) b.fc = Math.sign(ax0); if (!b.fc) b.fc = b.x < 640 ? 1 : -1; }
       if (!b.umb) HOP.tick(m, i, b, dt, 470);
       const wasAir = b.inAir; b.inAir = b.z > 0;
       const a = m.axis(i); MGH.steer(b, a.x, a.y, dt, 2400, b.umb ? 130 : 290, 8); MGH.integrate(b, dt, 80, 220, 1200, 680);
-      if (wasAir && !b.inAir) { const p = S.pd.find(p => dist(p.x, p.y, b.x, b.y + 24) < 70 * p.s); if (p) { const R2 = 90 + 110 * p.s; S.rings.push({ x: p.x, y: p.y, r: 20, R: R2, i }); let n = 0; S.b.forEach((o, j) => { if (j === i || o.umb || o.wet > 0) return; if (dist(o.x, o.y + 24, p.x, p.y) < R2) { o.wet = 1.2; n++; const l = dist(o.x, o.y, p.x, p.y) || 1; o.vx += (o.x - p.x) / l * 200; o.vy += (o.y - p.y) / l * 200; } }); S.b.forEach((o, j) => { if (j !== i && o.umb && dist(o.x, o.y + 24, p.x, p.y) < R2) MGH.pop('Blocked!', o.x, o.y - 60, '#9fe0ff', 18); }); if (n) { b.pts += n; MGH.pop(`SPLASH +${n}`, b.x, b.y - 70, '#9fe0ff', 26); Sfx.coin(); } else Sfx.noise(0.25, 1200, 0.05, 'lowpass'); for (let q = 0; q < 16; q++) { const an = q / 16 * Math.PI * 2; S.drops.push({ x: p.x, y: p.y, vx: Math.cos(an) * R.range(150, 280) * p.s, vy: Math.sin(an) * R.range(60, 120) * p.s, vz: R.range(200, 360), z: 0 }); } p.s = Math.max(0.3, p.s - 0.45); MGH.shake(2); } }
+      if (wasAir && !b.inAir) { const p = S.pd.find(p => dist(p.x, p.y, b.x, b.y + 24) < 70 * p.s); if (p) { const R2 = 90 + 110 * p.s; S.rings.push({ x: p.x, y: p.y, r: 20, R: R2, i }); let n = 0; const shields = o => o.ufull && Math.sign(p.x - o.x || 1) === o.fc; S.b.forEach((o, j) => { if (j === i || shields(o) || o.wet > 0) return; if (dist(o.x, o.y + 24, p.x, p.y) < R2) { o.wet = 1.2; n++; const l = dist(o.x, o.y, p.x, p.y) || 1; o.vx += (o.x - p.x) / l * 200; o.vy += (o.y - p.y) / l * 200; } }); S.b.forEach((o, j) => { if (j !== i && shields(o) && dist(o.x, o.y + 24, p.x, p.y) < R2) { MGH.pop('Blocked — umbrella flipped!', o.x, o.y - 60, '#9fe0ff', 16); o.ulock = true; o.ue = 0; o.umb = false; o.ufull = false; o.uo = 0; o.flip = 0.6; } }); if (n) { b.pts += n; MGH.pop(`SPLASH +${n}`, b.x, b.y - 70, '#9fe0ff', 26); Sfx.coin(); } else Sfx.noise(0.25, 1200, 0.05, 'lowpass'); for (let q = 0; q < 16; q++) { const an = q / 16 * Math.PI * 2; S.drops.push({ x: p.x, y: p.y, vx: Math.cos(an) * R.range(150, 280) * p.s, vy: Math.sin(an) * R.range(60, 120) * p.s, vz: R.range(200, 360), z: 0 }); } p.s = Math.max(0.3, p.s - 0.45); MGH.shake(2); } }
     });
     MGH.collide(S.b, 0.6);
     S.rings.forEach(r => { r.r += 520 * dt; }); S.rings = S.rings.filter(r => r.r < r.R);
@@ -468,8 +470,9 @@ MG.def({
   },
   bot(m, S, i) {
     const b = S.b[i], v = m.vin[i]; v.a = false; v.b = false;
-    const threat = S.b.find((o, j) => j !== i && o.z > 20 && o.vz < 0 && S.pd.some(p => dist(p.x, p.y, o.x, o.y + 24) < 70 * p.s && dist(p.x, p.y, b.x, b.y + 24) < 100 + 110 * p.s));
-    if (threat && Math.random() < 0.75) { v.b = true; v.ax = v.ay = 0; return; }
+    const threat = S.b.find((o, j) => j !== i && o.z > 6 && S.pd.some(p => dist(p.x, p.y, o.x, o.y + 24) < 70 * p.s && dist(p.x, p.y, b.x, b.y + 24) < 100 + 110 * p.s));
+    if (threat) { if (b.tid !== threat || b.tz > threat.z + 40) { b.tid = threat; b.tok = Math.random() < 0.4; } b.tz = threat.z;
+      if (b.tok && !b.ulock) { const sd = Math.sign(threat.x - b.x) || 1; if (b.fc !== sd && !b.umb) { v.ax = sd; v.ay = 0; return; } v.b = true; v.ax = v.ay = 0; return; } } else b.tid = null;
     const score = p => S.b.filter((o, j) => j !== i && dist(o.x, o.y + 24, p.x, p.y) < 90 + 110 * p.s).length * 300 - dist(p.x, p.y, b.x, b.y + 24);
     const p = S.pd.slice().sort((p, q) => score(q) - score(p))[0];
     if (!p) { MGH.aim(m, i, 640, 440, b, 30); return; }
@@ -510,7 +513,11 @@ MG.def({
     const ents2 = S.b.map((b, i) => ({ y: b.y, f: () => {
       const p = m.players[i];
       HOP.draw(g, m, i, b, b.wet > 0 ? 'shock' : b.z > 0 ? 'cheer' : 'happy');
-      if (b.umb) { const ux = b.x, uy = b.y - 72; g.strokeStyle = '#3a3a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(ux, uy); g.lineTo(ux, uy + 50); g.stroke(); g.fillStyle = p.color; g.beginPath(); g.moveTo(ux - 46, uy + 8); g.quadraticCurveTo(ux, uy - 40, ux + 46, uy + 8); for (let q = 3; q >= 0; q--) g.quadraticCurveTo(ux - 46 + (q + 0.5) * 23, uy + 1, ux - 46 + q * 23, uy + 8); g.fill(); g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.moveTo(ux - 30, uy); g.quadraticCurveTo(ux - 10, uy - 28, ux, uy - 28); g.lineTo(ux - 6, uy - 2); g.fill(); }
+      if (b.umb || b.flip > 0) { const k = b.flip > 0 ? 1 : 0.25 + 0.75 * (b.uo || 0), fc = b.fc || 1; g.save(); g.translate(b.x + fc * 22, b.y - 30); g.rotate(fc * (b.flip > 0 ? 0.3 : 1.0)); g.scale(k, b.flip > 0 ? -k : k);
+        g.strokeStyle = '#3a3a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -42); g.lineTo(0, 10); g.arc(-5, 10, 5, 0, Math.PI); g.stroke();
+        g.fillStyle = p.color; g.beginPath(); g.moveTo(-46, -34); g.quadraticCurveTo(0, -82, 46, -34); for (let q = 3; q >= 0; q--) g.quadraticCurveTo(-46 + (q + 0.5) * 23, -41, -46 + q * 23, -34); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.moveTo(-30, -42); g.quadraticCurveTo(-10, -70, 0, -70); g.lineTo(-6, -44); g.fill(); g.restore();
+        if (b.umb && !b.ufull) MGH.text(g, 'opening…', b.x, b.y - 118, 12, '#fff', 'center', 'bold'); }
       if (b.ue < 1 || b.umb) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(b.x - 22, b.y - 104, 44, 6); g.fillStyle = b.ulock ? '#ff6a6a' : p.color; g.fillRect(b.x - 22, b.y - 104, 44 * b.ue, 6); }
       if (b.wet > 0) for (let q = 0; q < 6; q++) { const ph = (m.t * 2 + q / 6) % 1; g.fillStyle = `rgba(150,210,255,${1 - ph})`; g.beginPath(); g.ellipse(b.x - 20 + q * 8, b.y - 40 + ph * 50, 2, 4, 0, 0, 7); g.fill(); }
     } }));
