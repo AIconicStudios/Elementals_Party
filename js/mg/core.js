@@ -149,8 +149,9 @@ const MG = {
         const dt = Math.min(0.05, (nowT - last) / 1000); last = nowT;
         // pause toggle: Esc, any gamepad Start, or the on-screen button
         const pin = this.pauseInput();
-        document.getElementById('mgSkipPr').classList.toggle('hidden', phase !== 'practice');
-        document.getElementById('mgHow').classList.toggle('hidden', phase !== 'practice');
+        if (phase !== 'practice') this.pracHide = false;
+        document.getElementById('mgSkipPr').classList.toggle('hidden', phase !== 'practice' || !!this.pracHide);
+        document.getElementById('mgHow').classList.toggle('hidden', phase !== 'practice' || !!this.pracHide);
         // the how-to-play sheet (practice): opened from the pause menu or with H / Tab; any button closes it
         if (phase === 'practice' && this.howKey) { this.howKey = false; this.howOpen = !this.howOpen; this.howT = 0; }
         if (this.howOpen) {
@@ -188,12 +189,16 @@ const MG = {
         } else if (phase === 'practice') {
           // X / Y on a gamepad that isn't tied to a seat readies the first human still practising
           // Start / Select on a seat's own gamepad (or on a gamepad no seat owns) ends practice for that player
-          const freeS = this.freePadTap([8, 9]);
-          if (phaseT > 0.6) m.players.forEach((p, i) => { if (p.human && !skip[i] && (pm.pressed(i, 'start') || pm.pressed(i, 'select'))) { skip[i] = true; Sfx.tone(700 + i * 90, 0.1, 'triangle', 0.06); } });
+          const freeS = this.freePadTap([9]);
+          // SELECT hides / shows the practice panel (so it doesn't cover the game); START means ready
+          { const pads = Input.pads(), prev = this._selPrev || []; let tog = false; this._selPrev = pads.map((pd, k) => { const on = !!(pd.buttons[8] && pd.buttons[8].pressed); if (on && !prev[k]) tog = true; return on; });
+            m.players.forEach((p, i) => { const st = Input.state(i), on = !!(p.human && st.select && !st.start && !Input.pad(i)); if (on && !(this._kSel || [])[i]) tog = true; (this._kSel = this._kSel || [])[i] = on; });
+            if (tog && phaseT > 0.3) { this.pracHide = !this.pracHide; Sfx.tone(this.pracHide ? 500 : 760, 0.05, 'triangle', 0.05); } }
+          if (phaseT > 0.6) m.players.forEach((p, i) => { if (p.human && !skip[i] && pm.pressed(i, 'start')) { skip[i] = true; Sfx.tone(700 + i * 90, 0.1, 'triangle', 0.06); } });
           if (freeS && phaseT > 0.6) { const i = m.players.findIndex((p, j) => p.human && !skip[j]); if (i >= 0) { skip[i] = true; Sfx.tone(700 + i * 90, 0.1, 'triangle', 0.06); } }
           if (!game.noPadSkip) Input.pads().forEach((pd, k) => { const on = !!((pd.buttons[2] && pd.buttons[2].pressed) || (pd.buttons[3] && pd.buttons[3].pressed)); this._xyPrev = this._xyPrev || []; if (on && !this._xyPrev[k] && Input.seatForPad(k) === null) { const i = m.players.findIndex((p, j) => p.human && !skip[j]); if (i >= 0) { skip[i] = true; Sfx.tone(700 + i * 90, 0.1, 'triangle', 0.06); } } this._xyPrev[k] = on; });
           // (a game that needs X / Y itself ends practice only from the keyboard keys or Start ▸ End practice)
-          m.players.forEach((p, i) => { const st = Input.state(i), k = p.human && (game.noPadSkip ? st.skip && !st.padSkip : st.skip); if (k && !skipPrev[i] && !skip[i]) { skip[i] = true; Sfx.tone(700 + i * 90, 0.1, 'triangle', 0.06); } skipPrev[i] = k; });
+          m.players.forEach((p, i) => { const st = Input.state(i), selOnly = st.select && !st.start && !(st.padSkip && !game.noPadSkip), k = p.human && !selOnly && (game.noPadSkip ? st.skip && !st.padSkip : st.skip); if (k && !skipPrev[i] && !skip[i]) { skip[i] = true; Sfx.tone(700 + i * 90, 0.1, 'triangle', 0.06); } skipPrev[i] = k; });
           for (let i = 0; i < 4; i++) if (pm.bot(i) && game.bot) game.bot(pm, pS, i, dt);
           if (!pm.done) { pm.t += dt; game.update(pm, pS, dt); if (game.dur && pm.t >= game.dur && !pm.done) pm.finish(game.score(pm, pS)); }
           this.drawGame(g, game, pm, pS, dt);
@@ -308,13 +313,14 @@ const MG = {
   // banner shown over the practice round
   drawPractice(g, m, left, skip, over) {
     const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 260);
+    if (this.pracHide) { g.save(); g.globalAlpha = 0.75; g.fillStyle = 'rgba(10,6,30,0.7)'; MGH.rr(g, 1040, 690, 230, 24, 12); g.fill(); MGH.text(g, 'PRACTICE · SELECT: show panel', 1155, 707, 12, '#ffe680'); g.restore(); return; }
     g.save();
     g.fillStyle = 'rgba(10,6,30,0.78)'; MGH.rr(g, 380, 592, 520, 120, 16); g.fill();
     g.strokeStyle = `rgba(255,230,128,${0.55 + pulse * 0.45})`; g.lineWidth = 3; g.stroke();
     MGH.text(g, 'PRACTICE ROUND — no timer', 640, 652, 24, '#ffe680', 'center', 'bold');
     MGH.text(g, "Just for fun — this doesn't count  ·  📖 How to play: Pause ▸ How to play (or F1)", 640, 676, 15, '#d8d0f0');
     const hum = m.players.filter(p => p.human);
-    MGH.text(g, 'Ready for the real thing? Press  START  or  SELECT  on your gamepad  ·  keys X, V, M, Backspace (P1–P4)', 640, 700, 13, '#ddd');
+    MGH.text(g, 'Ready? Press  START  (keys Tab, V, M, Backspace)  ·  SELECT (key X) hides this panel', 640, 700, 13, '#ddd');
     hum.forEach((p, k) => { const x = 640 + (k - (hum.length - 1) / 2) * 120; g.fillStyle = p.color; g.globalAlpha = skip[p.i] ? 1 : 0.35; MGH.rr(g, x - 54, 600, 108, 24, 12); g.fill(); g.globalAlpha = 1; MGH.text(g, skip[p.i] ? `P${p.i + 1} ✔ ready` : `P${p.i + 1} practising`, x, 617, 13, '#fff', 'center', 'bold'); });
     g.restore();
   },

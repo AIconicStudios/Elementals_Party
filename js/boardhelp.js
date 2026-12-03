@@ -46,6 +46,7 @@
     if (this.mapView) { const M = this.mapView; M.t += dt; const sp = 700 / M.z;
       if (held('left')) M.x -= sp * dt; if (held('right')) M.x += sp * dt; if (held('up')) M.y -= sp * dt; if (held('down')) M.y += sp * dt;
       if (Shell.any('a')) M.z = M.z < 0.7 ? 1.0 : 0.36;
+      if (Shell.any('select')) { M.noLegend = !M.noLegend; Sfx.tone(700, 0.04, 'triangle', 0.04); }
       M.x = clamp(M.x, 0, BD.W); M.y = clamp(M.y, 0, BD.H);
       this.cam.x += (M.x - this.cam.x) * Math.min(1, dt * 8); this.cam.y += (M.y - this.cam.y) * Math.min(1, dt * 8); this.camZ += (M.z - this.camZ) * Math.min(1, dt * 6);
       if (M.t > 0.25 && (Shell.any('b') || (Shell.ev.esc && Shell.ev.esc.b) || Shell.any('start'))) closeOverlay(this);
@@ -86,9 +87,10 @@
     G.players.forEach((p, i) => { const T = this.tok[i], s = this.toScreen(T.x, T.y - 120 * this.camZ); g.fillStyle = 'rgba(20,12,44,0.85)'; Shell.rr(g, s.x - 44, s.y - 14, 88, 22, 11); g.fill(); g.strokeStyle = p.color; g.lineWidth = 2; g.stroke(); Shell.text(g, p.name, s.x, s.y + 3, 13, p.color); });
     const sb = BD.spaces[G.starBank * 10 + 5], s = this.toScreen(sb.x, sb.y); MGH.star(g, s.x, s.y - 50 * this.camZ - 20, 14, '#ffe680', this.t * 2, false);
     // a legend of the space types, bottom-left
-    const types = Object.keys(BD.SPACE), cols = 3, w = 210, rows = Math.ceil(types.length / cols), x0 = 20, y0 = 720 - rows * 26 - 30;
+    if (this.mapView && this.mapView.noLegend) { Shell.text(g, 'Select: show the legend', 20, 706, 14, 'rgba(255,255,255,0.75)', 'left'); return; }
+    const onBoard = new Set(BD.spaces.filter(s2 => !s2.hidden).map(s2 => s2.type)), types = Object.keys(BD.SPACE).filter(k => onBoard.has(k)), cols = 3, w = 210, rows = Math.ceil(types.length / cols), x0 = 20, y0 = 720 - rows * 26 - 30;
     g.fillStyle = 'rgba(20,12,44,0.8)'; Shell.rr(g, x0 - 10, y0 - 26, cols * w + 20, rows * 26 + 40, 14); g.fill();
-    Shell.text(g, 'Spaces', x0, y0 - 6, 14, '#ffe680', 'left');
+    Shell.text(g, 'Spaces on this board   (Select: hide)', x0, y0 - 6, 14, '#ffe680', 'left');
     types.forEach((k, n) => { const T = BD.SPACE[k], x = x0 + (n % cols) * w, y = y0 + 14 + Math.floor(n / cols) * 26; g.fillStyle = T.col; g.beginPath(); g.arc(x + 10, y - 4, 10, 0, 7); g.fill(); g.strokeStyle = T.dark; g.lineWidth = 2; g.stroke(); Shell.text(g, T.icon, x + 10, y + 1, 11, '#fff'); Shell.text(g, T.name, x + 26, y + 1, 13, '#fff', 'left'); });
   };
 
@@ -135,7 +137,7 @@
         ['🎮', 'Minigames', 'After every round: 1st gets 10 coins, 2nd 5, 3rd 2. Last place picks which game.'],
         ['📜', 'Bounty', 'The Bounty Board puts a price on the leader. Land on the WANTED player to collect it.'],
         ['🔥', 'Final Frenzy', 'The last 5 rounds: blue and red spaces count double.'],
-        ['🎁', 'Comebacks', 'Every third round the player in last place gets a random item.'],
+        ['🎁', 'Comebacks', 'When the Final Frenzy is announced, the player in last place gets 10 coins and an item.'],
         ['🏆', 'The end', 'Secret bonus stars are handed out, then most stars wins — coins break ties.'],
       ]; R2.forEach(([i, t, d]) => line(i, '#6b5bd6', null, t, '', d)); }
     H.maxScroll = Math.max(0, y - 640); H.scroll = Math.min(H.scroll, H.maxScroll);

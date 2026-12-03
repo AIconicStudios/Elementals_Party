@@ -3,9 +3,12 @@
 //   • steal coins: pick a rival — he snatches a random 1–10 coins for you (free);
 //   • steal a STAR: pay him 40 coins and pick a rival with a star… but 1 time in 3 he runs off with your money!
 (() => {
-  BD.SPACE.scoundrel = { name: 'Scoundrel Monkey', col: '#a8703a', dark: '#5a3418', icon: '🐒', desc: 'Behind the Locked Gate. Land here: the monkey steals 1–10 coins from a rival you pick (free), or a STAR for 40 coins — but 1 time in 3 he runs off with your money!' };
-  // only ONE monkey on a board: just behind the first Locked Gate
-  const place = G => { if (!G || !G.guard) return; const f = BD.BRANCHES.findIndex((B, k) => G.guard[k] === 'gate' && !B.off); if (f >= 0) BD.spaces[BD.BRANCHES[f].ids[0]].type = 'scoundrel'; };
+  BD.SPACE.scoundrel = { name: 'Scoundrel Monkey', col: '#a8703a', dark: '#5a3418', icon: '🐒', desc: 'Behind the Locked Gate, or hiding on a side path. Land here: the monkey steals 1–10 coins from a rival you pick (free), or a STAR for 40 coins — but 1 time in 3 he runs off with your money!' };
+  // only ONE monkey on a board: just behind the first Locked Gate, or (boards without one) on a side path
+  const place = G => { if (!G || !G.guard) return; const f = BD.BRANCHES.findIndex((B, k) => G.guard[k] === 'gate' && !B.off); if (f >= 0) { BD.spaces[BD.BRANCHES[f].ids[0]].type = 'scoundrel'; return; }
+    // no locked gate on this board: the monkey hides somewhere along one of the side paths (never on a junction)
+    const vis = BD.BRANCHES.filter(B => !B.off), cand = vis.map(B => BD.spaces[B.ids[1]]).filter(s => !s.hidden && !s.junction);
+    const s = cand.length ? R.pick(cand) : R.pick(BD.spaces.filter(q => q.i < 40 && q.type === 'red')); if (s) s.type = 'scoundrel'; };
   const start0 = Board.start;
   Board.start = function (players, opts = {}) { const r = start0.call(this, players, opts); place(this.game); return r; };
 
@@ -37,5 +40,5 @@
   P2.land = async function (i) { const s = BD.spaces[this.P(i).pos]; if (s && s.type === 'scoundrel') { await job(this, i); return; } return land0.call(this, i); };
   // the guide mentions him whenever he is on the board
   const gp0 = Board.guidePages;
-  Board.guidePages = G => { const P = gp0(G); if (BD.spaces.some(s => s.type === 'scoundrel' && !s.hidden)) P.splice(Math.min(2, P.length), 0, ['🐒', 'The Scoundrel Monkey', 'Behind the Locked Gate (you need a Gate Key). Land on his space and he steals 1–10 coins from a rival you choose for free — or a STAR for 40 coins, but 1 time in 3 he runs off with your money!']); return P; };
+  Board.guidePages = G => { const P = gp0(G); if (BD.spaces.some(s => s.type === 'scoundrel' && !s.hidden)) P.splice(Math.min(2, P.length), 0, ['🐒', 'The Scoundrel Monkey', (G && G.guard && G.guard.includes('gate') ? 'Behind the Locked Gate (you need a Gate Key). ' : 'Hiding on one of the side paths. ') + 'Land on his space and he steals 1–10 coins from a rival you choose for free — or a STAR for 40 coins, but 1 time in 3 he runs off with your money!']); return P; };
 })();

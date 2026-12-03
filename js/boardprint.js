@@ -13,6 +13,7 @@
   const emo = (g, e, x, y, size) => { g.font = `${Math.round(size)}px "Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(e, x, y); g.textBaseline = 'alphabetic'; };
   function background(TH) { // screen-space sunburst, zigzag rings and a bubble border (baked once per theme)
     if (bgCache[TH.key]) return bgCache[TH.key]; const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'), cx = 640, cy = 360;
+    if (TH.paint) { TH.paint(g); return (bgCache[TH.key] = c); }
     const gr = g.createRadialGradient(cx, cy, 30, cx, cy, 760); gr.addColorStop(0, TH.bg[0]); gr.addColorStop(0.35, TH.bg[1]); gr.addColorStop(1, TH.bg[2]); g.fillStyle = gr; g.fillRect(0, 0, 1280, 720);
     g.save(); g.translate(cx, cy); for (let k = 0; k < 36; k++) { g.rotate(Math.PI / 18); g.fillStyle = TH.ray[k % 2]; g.beginPath(); g.moveTo(0, 0); g.lineTo(900, -50); g.lineTo(900, 50); g.fill(); } g.restore();
     g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2.5; for (let R = 80; R < 760; R += 60) { g.beginPath(); for (let a = 0; a <= 72; a++) { const an = a / 72 * Math.PI * 2, rr = R + (a % 2 ? 10 : -10); g.lineTo(cx + Math.cos(an) * rr * 1.3, cy + Math.sin(an) * rr * 0.85); } g.stroke(); }
@@ -72,7 +73,8 @@
     g.save(); g.translate(640, 360); g.scale(this.camZ, this.camZ); g.translate(-this.cam.x, -this.cam.y);
     // centre: pink stars and the title
     const cx = 1400, cy = 825; if (!TH.centre) [[-230, -150, 80], [210, -130, 70], [-260, 170, 60], [240, 180, 74], [0, -230, 44]].forEach(([dx, dy, r]) => star(g, cx + dx, cy + dy, r, TH.star));
-    for (let k = 0; k < 30; k++) star(g, cx - 600 + (k * 211) % 1200, cy - 300 + (k * 97) % 600, 9 + (k % 3) * 4, 'rgba(255,170,200,0.7)');
+    if (TH.ground) TH.ground(g, G, t);
+    if (!TH.ground) for (let k = 0; k < 30; k++) star(g, cx - 600 + (k * 211) % 1200, cy - 300 + (k * 97) % 600, 9 + (k % 3) * 4, 'rgba(255,170,200,0.7)');
     const logo = (txt, y, size, fill) => { g.font = `900 ${size}px "Arial Black", Impact, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = NAVY; g.lineWidth = size * 0.28; g.strokeText(txt, cx, y); g.strokeStyle = '#fff'; g.lineWidth = size * 0.14; g.strokeText(txt, cx, y); const lg = g.createLinearGradient(0, y - size, 0, y); fill.forEach((c, k) => lg.addColorStop(k / (fill.length - 1), c)); g.fillStyle = lg; g.fillText(txt, cx, y); };
     if (TH.centre) TH.centre(g, G, t, cx, cy);
     if (!TH.centre) logo(TH.title, cy + 20, 96, TH.logo);

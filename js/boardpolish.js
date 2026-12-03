@@ -55,7 +55,7 @@
       const a = Math.atan2(b.y - s.y, b.x - s.x), mx = (s.x + b.x) / 2, my = (s.y + b.y) / 2; g.save(); g.translate(mx, my); g.rotate(a); g.beginPath(); g.moveTo(-9, -11); g.lineTo(9, 0); g.lineTo(-9, 11); g.lineTo(-4, 0); g.closePath(); g.fill(); g.stroke(); g.restore(); }); });
     g.restore();
     // inner lane name tags (with the guardian who stands there)
-    BD.BRANCHES.forEach((B, f) => { if (B.off) return; const s = BD.spaces[B.ids[2]], dx = s.x - 1400, dy = s.y - 825, l = Math.hypot(dx, dy) || 1, kind = G.guard && G.guard[f], Gd = kind && BD.GUARDS[kind];
+    BD.BRANCHES.forEach((B, f) => { if (B.off) return; const m2 = BD.spaces[B.ids[2]], s = BD.spaces[m2.hidden || m2.junction ? B.ids[1] : B.ids[2]], dx = s.x - 1400, dy = s.y - 825, l = Math.hypot(dx, dy) || 1, kind = G.guard && G.guard[f], Gd = kind && BD.GUARDS[kind];
       const x = s.x - dy / l * 120, y = s.y + dx / l * 60 - 70; pill(g, x, y, `${B.icon} ${B.name}${Gd ? ' · ' + Gd.icon : ''}`, 'rgba(255,240,250,0.95)', '#8a1a4a', 26); });
     if (da0) da0.call(this, g, G, t);
   };

@@ -67,9 +67,9 @@
   C0.centre = function (g, G, t, cx, cy) {
     cCentre.call(this, g, G, t, cx, cy);
     const C = G.clock, till = (4 - ((G.round + 1) % 4)) % 4, A = Board.area ? Board.area(C.side) : '';
-    g.save(); g.fillStyle = 'rgba(20,16,60,0.85)'; MGH.rr(g, cx - 250, cy + 250, 500, 92, 20); g.fill(); g.strokeStyle = '#d8a020'; g.lineWidth = 4; MGH.rr(g, cx - 250, cy + 250, 500, 92, 20); g.stroke();
-    MGH.text(g, C.flip ? '🔔 MIDNIGHT: blue costs, red pays!' : `👉 ${A}: blue pays ×3`, cx, cy + 286, 26, C.flip ? '#ff8ab0' : '#ffe680', 'center', 'bold');
-    MGH.text(g, till === 0 ? '🔔 Midnight chime at the end of this round!' : `🔔 Midnight in ${till + 1} round${till ? 's' : ''}`, cx, cy + 322, 20, '#c8c0ff', 'center', 'bold');
+    g.save(); g.fillStyle = 'rgba(20,16,60,0.85)'; MGH.rr(g, cx - 250, cy + 390, 500, 92, 20); g.fill(); g.strokeStyle = '#d8a020'; g.lineWidth = 4; MGH.rr(g, cx - 250, cy + 390, 500, 92, 20); g.stroke();
+    MGH.text(g, C.flip ? '🔔 MIDNIGHT: blue costs, red pays!' : `👉 ${A}: blue pays ×3`, cx, cy + 426, 26, C.flip ? '#ff8ab0' : '#ffe680', 'center', 'bold');
+    MGH.text(g, till === 0 ? '🔔 Midnight chime at the end of this round!' : `🔔 Midnight in ${till + 1} round${till ? 's' : ''}`, cx, cy + 462, 20, '#c8c0ff', 'center', 'bold');
     g.restore();
   };
 
