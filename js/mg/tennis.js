@@ -194,7 +194,7 @@
         g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x - r * 0.9, p.y, r * 0.8, -0.9, 0.9); g.stroke(); g.beginPath(); g.arc(p.x + r * 0.9, p.y, r * 0.8, Math.PI - 0.9, Math.PI + 0.9); g.stroke();
       },
       drawP(m, S, g, i) {
-        const b = S.b[i], p = m.players[i], q = prj(b.x, b.y), r = 32 * q.s, tc = MG.TEAMC[m.teamOf(i)];
+        const b = S.b[i], p = m.players[i], q = prj(b.x, b.y), r = 30 + 4 * q.s, tc = MG.TEAMC[m.teamOf(i)];
         g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(q.x, q.y, r * 0.9, r * 0.28, 0, 0, 7); g.fill();
         g.strokeStyle = tc; g.lineWidth = 3; g.globalAlpha = 0.85; g.beginPath(); g.ellipse(q.x, q.y, r * 0.95, r * 0.3, 0, 0, 7); g.stroke(); g.globalAlpha = 1;
         const moving = Math.abs(m.axis(i).x) + Math.abs(m.axis(i).y) > 0.3 && S.ph !== 'point';
