@@ -4,7 +4,7 @@
 // springy bumpers or sliding blocks.
 // Everything that moves in the arena — players, balls, ghosts, sheep — feels the terrain.
 (() => {
-  const GAMES = ['chase', 'hill', 'ember', 'dodgeball', 'pillow', 'ghosthunt', 'glowbugs', 'magnets', 'fetch', 'mice', 'conga', 'beach', 'shade', 'gauntlet'];
+  const GAMES = ['chase', 'hill', 'ember', 'dodgeball', 'pillow', 'glowbugs', 'magnets', 'fetch', 'mice', 'conga', 'beach', 'shade', 'gauntlet', 'sheep', 'puddles', 'fireball', 'masquerade', 'paintwars'];
   // only solid pieces that sit in the arena like real props (no floor patches drawn over the ground)
   const KINDS = {
     pillars: { name: 'STONE PILLARS', icon: '🗿', parts: ['pillar', 'pillar', 'pillar', 'pillar', 'pillar'] },

@@ -26,7 +26,7 @@
     if (label) { g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.strokeText(label, x, y + size + 18); g.fillStyle = NAVY; g.fillText(label, x, y + size + 18); }
   }
   function space(g, s, G) {
-    const ty = s.type, br = s.branch !== undefined, r = 44;
+    const look = Board.spaceLook ? Board.spaceLook(s) : null, ty = look ? look.ty : s.type, br = s.branch !== undefined, r = 44;
     if (ty === 'bank') { g.save(); g.translate(s.x, s.y); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(-46, -42, 100, 100); g.fillStyle = '#ffd0e0'; g.fillRect(-50, -50, 100, 100); g.strokeStyle = NAVY; g.lineWidth = 6; g.strokeRect(-50, -50, 100, 100); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(-40, -40, 80, 80); star(g, 0, 0, 32, s.bank === G.starBank ? '#ffc02a' : '#ff8ab8'); g.restore(); return; }
     if (ty === 'gate') { const col = G.P(s.owner).color; g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.arc(s.x + 4, s.y + 7, 66, 0, 7); g.fill(); g.fillStyle = NAVY; g.beginPath(); g.arc(s.x, s.y, 64, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(s.x, s.y, 54, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, 40, 0, 7); g.fill(); emo(g, '🏰', s.x, s.y + 3, 44); return; }
     g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.arc(s.x + 5, s.y + 8, r + 11, 0, 7); g.fill();
@@ -34,7 +34,7 @@
     const fill = ty === 'blue' ? ['#9ad8ff', '#2a7aff'] : ty === 'red' ? ['#ffb0b0', '#e8304a'] : ['#fff6a0', '#ffc02a'];
     const rg = g.createRadialGradient(s.x - 12, s.y - 16, 3, s.x, s.y, r); rg.addColorStop(0, fill[0]); rg.addColorStop(1, fill[1]); g.fillStyle = rg; g.beginPath(); g.arc(s.x, s.y, r - 1, 0, 7); g.fill();
     g.strokeStyle = ty === 'blue' || ty === 'red' ? 'rgba(255,255,255,0.5)' : '#5ab84a'; g.lineWidth = 4; g.beginPath(); g.arc(s.x, s.y, r - 8, 0, 7); g.stroke();
-    if (ty === 'blue' || ty === 'red') { g.font = '900 34px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,40,0.4)'; const tx = (BD.SPACE[ty] && BD.SPACE[ty].icon) || (ty === 'blue' ? '+3' : '−3'); g.strokeText(tx, s.x, s.y + 2); g.fillStyle = '#fff'; g.fillText(tx, s.x, s.y + 2); g.textBaseline = 'alphabetic'; }
+    if (ty === 'blue' || ty === 'red') { g.font = '900 34px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,40,0.4)'; const tx = look ? look.txt : (BD.SPACE[ty] && BD.SPACE[ty].icon) || (ty === 'blue' ? '+3' : '−3'); if (look && look.boosted) { g.save(); g.strokeStyle = '#ffe680'; g.lineWidth = 6; g.shadowColor = '#ffe680'; g.shadowBlur = 16; g.beginPath(); g.arc(s.x, s.y, r + 13, 0, 7); g.stroke(); g.restore(); } g.strokeText(tx, s.x, s.y + 2); g.fillStyle = '#fff'; g.fillText(tx, s.x, s.y + 2); g.textBaseline = 'alphabetic'; }
     else emo(g, Board.hideSpace && Board.hideSpace(s) ? '❔' : (ICON[ty] || (BD.SPACE[ty] && BD.SPACE[ty].icon) || '⭐'), s.x, s.y + 3, 40);
   }
   function hold(g, h, k, G, t) {
