@@ -64,6 +64,8 @@
     golf: 'Aim, hold A and let go to putt. Fewest strokes over three holes. Water costs a stroke.',
     hockey: '2v2. Skate into the puck. A shoots, B passes (or checks without the puck). Red scores right, blue left.',
     volley: '2v2. Run under the ball to bump it over. Jump to spike. First to 5.',
+    tennis: '2v2 tennis. Run to the ball, A to swing as it reaches you. Stick aims, B lobs, high ball = SMASH. First to 5.',
+    tennisduel: '1v1 tennis. Run to the ball, A to swing as it reaches you. Stick aims, B lobs, high ball = SMASH. First to 5.',
     snowfort: '1 vs 3. Runners carry flags home. The fort aims (stick) and fires snowballs (A) — a hit drops the flag.',
     cushions: 'Dance around. When the music stops, dash onto a cushion — one too few! Left standing = out.',
     freezetag: '1 vs 3. IT tags runners into ice blocks. Stand by a frozen friend to thaw them. A = dash.',
