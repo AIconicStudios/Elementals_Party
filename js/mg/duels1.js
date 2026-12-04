@@ -29,7 +29,7 @@ const NC = {
     return -R.int(6, 21);
   },
   apply(tot, op, v) { if (op === '+') return tot + v; if (op === '−') return tot - v; if (op === '×') return tot * v; if (op === '÷') return tot % v === 0 ? tot / v : null; return tot; },
-  near(r, d) { const rx = this.ROPES[r]; let best = -1, bd = 1e9; this.ROPES.forEach((qx, q) => { const dd = (qx - rx) * d; if (q !== r && dd > 0 && dd < 130 && dd < bd) { bd = dd; best = q; } }); return best; },
+  near(r, d) { const rx = this.ROPES[r]; let best = -1, bd = 1e9; this.ROPES.forEach((qx, q) => { const dd = (qx - rx) * d; if (q !== r && dd > 0 && dd < 210 && dd < bd) { bd = dd; best = q; } }); return best; },
   islandAt(x) { return this.ISL.find(([a, b]) => x >= a && x <= b); },
   standOn(x, y) { return (Math.abs(y - this.GY) < 1 && this.islandAt(x)) || this.PLAT.some(([a, b, py]) => x >= a && x <= b && Math.abs(y - py) < 1); },
 };
@@ -171,7 +171,7 @@ const NCART = {
 };
 const ncDef = (spec) => MG.def(Object.assign({
   type: 'Duel', controls: 'Move + A', dur: 0,
-  rows: [['stick', 'Walk · climb the twin vines · LEFT/RIGHT = reach to the next pair · UP at a sign = take it'], ['a', 'Jump (from vines too)']],
+  rows: [['stick', 'Walk · climb the vines · LEFT/RIGHT = swing to the next vine · UP at a sign = take it'], ['a', 'Jump (from vines too)'], ['b', 'GRAB the number you are touching']],
   wins: 'Most rounds won (5 rounds).',
   init(m, S) {
     S.who = this.who(m); S.round = 0; S.wins = [0, 0, 0, 0]; S.fx = [];
@@ -231,7 +231,9 @@ const ncDef = (spec) => MG.def(Object.assign({
       }
       // grab numbers (reach from the vine or mid-jump)
       // your board: a number first, then a sign, then a number (the answer becomes your new number), and so on
-      if (P.st !== 'ground') S.tags.forEach(t => { if (t.t > 0 || Math.abs(t.x - P.x) > 16 || Math.abs(t.y - (P.y - 46)) > 34) return;
+      // numbers are only taken when you press B — climbing and swinging past them is always free
+      if (m.pressed(i, 'b')) P.grabBuf = 0.25; P.grabBuf = Math.max(0, (P.grabBuf || 0) - dt);
+      if (P.st !== 'ground' && P.grabBuf > 0) S.tags.forEach(t => { if (t.t > 0 || P.grabBuf <= 0 || Math.abs(t.x - P.x) > 22 || Math.abs(t.y - (P.y - 46)) > 34) return; P.grabBuf = 0;
         if (P.tot !== null && P.op === null) return; // you need a sign first: climb straight past
         const res = P.tot === null ? t.v : NC.apply(P.tot, P.op, t.v);
         if (res === null) { if (P.nope <= 0) { P.nope = 0.6; P.last = `${P.tot} ÷ ${t.v} ✖`; P.lastT = 1.2; if (!m.bot(i)) Sfx.bad(); } return; }
@@ -267,6 +269,7 @@ const ncDef = (spec) => MG.def(Object.assign({
     const G = P.goal;
     if (P.tot !== null && P.op === null) { const o = S.ops.find(q => q.o === G.op) || S.ops[0]; this.botGo(m, S, i, o.x, NC.GY, true); return; }
     if (!G.tag) return; this.botGo(m, S, i, G.tag.x, G.tag.y + 46, false);
+    if (P.st !== 'ground' && Math.abs(G.tag.x - P.x) < 20 && Math.abs(G.tag.y - (P.y - 46)) < 26) v.b = !m.prev[i].b;
   },
   botGo(m, S, i, tx, ty, ground) {
     const v = m.vin[i], P = S.p[i]; this.botGo2(m, S, i, tx, ty, ground);
@@ -336,7 +339,8 @@ const ncDef = (spec) => MG.def(Object.assign({
     g.fillStyle = 'rgba(40,20,10,0.6)'; MGH.rr(g, 572, 214, 136, 24, 12); g.fill(); MGH.text(g, `Round ${S.round + 1} of 5`, 640, 231, 14, '#ffe8b0', 'center', 'bold');
     for (let q = 0; q < 5; q++) { g.fillStyle = q < S.round ? '#ffd34d' : q === S.round ? '#fff' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(612 + q * 14, 250, 4, 0, 7); g.fill(); }
     // hanging number fruit
-    S.tags.forEach(tg => { let a = 1; if (tg.t > 0) { const k = 1 - tg.t / 2.2; if (k > 0.75) a = (k - 0.75) * 4; else return; } NCART.tag(g, tg, t, a); });
+    S.tags.forEach(tg => { let a = 1; if (tg.t > 0) { const k = 1 - tg.t / 2.2; if (k > 0.75) a = (k - 0.75) * 4; else return; } NCART.tag(g, tg, t, a);
+      if (tg.t <= 0 && S.who.some(j => { const P = S.p[j]; return P.st !== 'ground' && P.fall <= 0 && Math.abs(tg.x - P.x) < 22 && Math.abs(tg.y - (P.y - 46)) < 34; })) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(tg.x, tg.y + 2, 22 + Math.sin(t * 8) * 2, 0, 7); g.stroke(); MGH.text(g, 'Ⓑ', tg.x + 26, tg.y - 14, 16, '#ffe680', 'center', 'bold'); } });
     // butterflies
     for (let k = 0; k < 3; k++) { const x = 200 + k * 420 + Math.sin(t * 0.6 + k * 2) * 120, y = 420 + Math.sin(t * 0.9 + k) * 70, fl = Math.abs(Math.sin(t * 14 + k)); g.fillStyle = ['#ff8ac8', '#ffd34d', '#8ae0ff'][k]; g.beginPath(); g.ellipse(x - 5 * fl, y, 6 * fl + 1, 4, -0.5, 0, 7); g.ellipse(x + 5 * fl, y, 6 * fl + 1, 4, 0.5, 0, 7); g.fill(); g.fillStyle = '#3a2a2a'; g.fillRect(x - 1, y - 4, 2, 8); }
     // climbers
@@ -362,7 +366,7 @@ const ncDef = (spec) => MG.def(Object.assign({
 }, spec));
 
 ncDef({ id: 'numclimb', name: 'Number Climb', mode: 'duel',
-  how: 'A maths duel in the jungle! The host holds up a TARGET number. Climb the vines and grab the hanging numbers 1–9 — each one is applied to your total using your current sign. Change your sign at the + − × ÷ stones on the islands (stand at one and press UP) — it then vanishes and pops up somewhere else! ÷ only works when it divides evenly. Hold LEFT/RIGHT on a vine to swing to the next vine. Climbers are solid: you cannot climb through each other. Hit the target EXACTLY to win the round! Grabbed numbers grow back as new ones. Five rounds: easy sums, times, mixed, big numbers — and finally a NEGATIVE target. Fall in the water and you swim back.',
+  how: 'A maths duel in the jungle! The host holds up a TARGET number. Climb the vines and press B to grab a hanging number 1–9 you are touching (climbing past numbers never takes them) — each one is applied to your total using your current sign. Change your sign at the + − × ÷ stones on the islands (stand at one and press UP) — it then vanishes and pops up somewhere else! ÷ only works when it divides evenly. Hold LEFT/RIGHT on a vine to swing to the next vine. Climbers are solid: you cannot climb through each other. Hit the target EXACTLY to win the round! Grabbed numbers grow back as new ones. Five rounds: easy sums, times, mixed, big numbers — and finally a NEGATIVE target. Fall in the water and you swim back.',
   who(m) { return DU.pair(m); } });
 ncDef({ id: 'numclimb4', name: 'Number Climb Party', type: 'Wits',
   how: 'Everyone climbs at once! The host holds up a TARGET number. Climb the vines and grab hanging numbers 1–9 — each is applied to your total with your current sign. Stand at a + − × ÷ stone and press UP to change sign — the stone then pops up somewhere else (÷ only when it divides evenly). Swing between vines with LEFT/RIGHT; climbers block each other, so get out of the way! First to hit the target EXACTLY wins the round. Five rounds getting harder, ending with a NEGATIVE target. Bump rivals off your vine and mind the water!',

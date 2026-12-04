@@ -160,7 +160,7 @@
     magnets: 'Hold A to pull in parts, bring them to your bin. B = repel pulse. Gold gears = 3.',
     glowbugs: 'Swing your net (A) to catch glowbugs. Blue moths = 3. Swing at a rival to knock one out.',
     pipepanic: 'Jump and bump a ledge under a critter to flip it, then kick it for 2. POW block flips everything.',
-    numclimb: 'Your board starts empty. Climb to grab a number, walk onto a sign (+ − × ÷) on an island to make it active, then grab another number — it works out the answer. First to make the target exactly wins the round! Taken signs hop to another island.',
+    numclimb: 'Your board starts empty. Climb freely and press B to grab a number you are touching, walk onto a sign (+ − × ÷) on an island to make it active, then grab another number — it works out the answer. First to make the target exactly wins the round! Taken signs hop to another island.',
     numclimb4: 'Your board starts empty. Grab a number, walk onto a sign on an island, then grab another number — the answer becomes your number. Land on a different sign to switch. First to make the target exactly wins the round!',
     slugger: 'Press A to swing as the ball reaches the plate. Let the black bomb balls go by. Longest total wins.',
     qdpie: 'When the picture is a PIE, press A first! Throw on anything else and you get the pie. First to 3.',

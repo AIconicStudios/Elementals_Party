@@ -81,7 +81,7 @@
       const starts = S.who.length === 2 ? [1178, 580] : [1150, 1205, 560, 600];
       S.who.forEach((i, k) => { const P2 = S.p[i]; P2.x = starts[k]; P2.y = NC.GY; P2.face = -1; });
     };
-    G.rows = [['stick', 'Climb · LEFT/RIGHT = move across to the next chain (dodge numbers you don\'t want) · walk onto a sign to take it'], ['a', 'Jump']];
+    G.rows = [['stick', 'Climb · LEFT/RIGHT = move across to the next chain any time · walk onto a sign to take it'], ['a', 'Jump'], ['b', 'Grab the number you are touching']];
     G.draw = function (m, S, g) {
       const t = m.t;
       GX.blit(g, GX.bake('numclimb_retro', b => NCART.bg(b)));
@@ -93,7 +93,8 @@
       Char.npc(g, 600, 102, 24, 'host', { mood: S.ph === 'won' ? 'cheer' : 'happy', t, look: { x: 1, y: 0 }, hands: { n: { x: 1.3, y: -1.4, d: -60, o: true, m: true }, f: { x: -0.6, y: 0.2, d: 0, o: true, m: false } } });
       const pulse = S.ph === 'show' && Math.sin(t * 12) > 0 ? 1 : 0; box(g, 640, 46, 120, 64); ptext(g, String(S.target), 700, 96, 40, pulse ? P.chainHi : P.white);
       ptext(g, `ROUND ${S.round + 1}`, 700, 130, 18, P.white);
-      S.tags.forEach(tg => { let a = 1; if (tg.t > 0) { const k = 1 - tg.t / 2.2; if (k > 0.75) a = (k - 0.75) * 4; else return; } NCART.tag(g, tg, t, a); });
+      S.tags.forEach(tg => { let a = 1; if (tg.t > 0) { const k = 1 - tg.t / 2.2; if (k > 0.75) a = (k - 0.75) * 4; else return; } NCART.tag(g, tg, t, a);
+        if (tg.t <= 0 && S.who.some(j => { const Q = S.p[j]; return Q.st !== 'ground' && !(Q.fall > 0) && Math.abs(tg.x - Q.x) < 22 && Math.abs(tg.y - (Q.y - 46)) < 34; })) { const on = Math.sin(t * 10) > 0; g.strokeStyle = on ? P.chainHi : P.white; g.lineWidth = 3; g.strokeRect(tg.x - 19, tg.y - 24, 38, 42); ptext(g, 'B', tg.x + 30, tg.y - 10, 18, P.chainHi); } });
       S.who.forEach(i => this.climber(g, m, S, i, S.p[i]));
       S.fx.forEach(f => { const k = f.t / 1.2; if (f.k === 'splash') { for (let q = 0; q < 8; q++) { g.fillStyle = `rgba(60,188,252,${1 - k})`; g.fillRect(f.x - 40 + q * 10, 650 - Math.sin(q / 7 * Math.PI) * k * 60, U, U); } } else if (f.k !== 'opgo') ptext(g, String(f.v), f.x, f.y - k * 60, 26, f.c); });
       // score boxes along the top: current total with sign, and wins
