@@ -108,16 +108,17 @@ MG.def({
 
 // 22 ---------------------------------------------------------------- Spot the Counterfeit
 MG.def({
-  id: 'counterfeit', name: 'Spot the Counterfeit', type: 'Search', controls: 'Move + A',
-  how: 'A grid of coins with one subtle fake. Hop your marker from coin to coin with the stick / arrows and press A on the fake. The first to find it scores; a wrong pick costs a point. Five rounds.',
+  id: 'counterfeit', name: 'Odd Star Out', type: 'Search', controls: 'Move + A',
+  rows: [['stick', 'Hop between coins'], ['a', 'Pick the odd one']],
+  how: 'One star coin is NOT like the others — it might be silver, smaller, upside-down, hollow or a different shape. Hop your ring onto it and press A. First to find it scores! A wrong pick just freezes you for a moment. If nobody spots it, it starts to shimmer. Five rounds.',
   wins: 'Most points.',
   init(m, S) { S.pts = [0, 0, 0, 0]; S.round = 0; this.next(S); },
   next(S) {
-    S.round++; S.cols = 9; S.rows = 5; S.fake = R.int(0, 44); S.t = 0; S.lock = [0, 0, 0, 0]; S.found = -1; S.pause = 0;
-    S.kind = R.int(0, 2); S.delta = 0.14 - S.round * 0.012;
-    S.botT = [0, 1, 2, 3].map(() => R.range(2, 7)); S.botTarget = [0, 1, 2, 3].map(() => Math.random() < 0.8 ? S.fake : R.int(0, 44));
+    S.round++; S.cols = 6; S.rows = 3; S.fake = R.int(0, 17); S.t = 0; S.lock = [0, 0, 0, 0]; S.found = -1; S.pause = 0;
+    S.kind = S.round <= 2 ? R.pick([1, 3, 4]) : R.int(0, 4);
+    S.botT = [0, 1, 2, 3].map(() => R.range(2, 7)); S.botTarget = [0, 1, 2, 3].map(() => Math.random() < 0.75 ? S.fake : R.int(0, 17));
     // each player's marker starts in a different corner of the grid
-    if (!S.sel) S.sel = [0, 8, 36, 44]; S.rep = [0, 0, 0, 0]; S.held = [false, false, false, false];
+    if (!S.sel || S.sel.some(k => k > 17)) S.sel = [0, 5, 12, 17]; S.rep = [0, 0, 0, 0]; S.held = [false, false, false, false];
   },
   // move a marker one coin in the pushed direction (holding repeats)
   hop(m, S, i, dt) {
@@ -131,7 +132,7 @@ MG.def({
     S.sel[i] = nr * S.cols + nc; S.rep[i] = S.held[i] ? 0.11 : 0.3; S.held[i] = true;
     if (!m.bot(i)) Sfx.tone(560, 0.02, 'triangle', 0.02);
   },
-  cell(S, k) { return { x: 200 + (k % S.cols) * 110, y: 170 + Math.floor(k / S.cols) * 100 }; },
+  cell(S, k) { return { x: 240 + (k % S.cols) * 160, y: 225 + Math.floor(k / S.cols) * 160 }; },
   update(m, S, dt) {
     if (S.pause > 0) { S.pause -= dt; if (S.pause <= 0) { if (S.round >= 5) m.finish(S.pts.slice()); else this.next(S); } return; }
     S.t += dt;
@@ -139,11 +140,11 @@ MG.def({
       S.lock[i] -= dt;
       this.hop(m, S, i, dt);
       if (S.lock[i] > 0 || !m.pressed(i, 'a')) continue;
-      for (let k = 0; k < 45; k++) {
+      for (let k = 0; k < 18; k++) {
         const p = this.cell(S, k);
         if (k === S.sel[i]) {
           if (k === S.fake) { S.pts[i]++; S.found = i; S.pause = 1.5; Sfx.coin(); MGH.burst(p.x, p.y, ['#ffe680', '#fff', m.players[i].color], 30, { speed: 300, kind: 'spark', size: 3 }); MGH.ring(p.x, p.y, '#ffe680', 30, 90); }
-          else { S.pts[i]--; S.lock[i] = 1; MGH.pop('−1', p.x, p.y - 20, '#ff6b6b', 26); if (!m.bot(i)) Sfx.bad(); }
+          else { S.lock[i] = 0.8; MGH.pop('Not that one!', p.x, p.y - 20, '#ffb0b0', 22); if (!m.bot(i)) Sfx.bad(); }
           break;
         }
       }
@@ -157,31 +158,31 @@ MG.def({
     v.ax = v.ay = 0;
     const tg = S.botTarget[i], dc = tg % S.cols - S.sel[i] % S.cols, dr = Math.floor(tg / S.cols) - Math.floor(S.sel[i] / S.cols);
     if (dc || dr) { if (!S.held[i]) { if (dc) v.ax = Math.sign(dc); else v.ay = Math.sign(dr); } return; }
-    if (S.t >= S.botT[i] && S.lock[i] <= 0) { v.a = true; S.botT[i] = S.t + R.range(1.5, 3); S.botTarget[i] = Math.random() < 0.7 ? S.fake : R.int(0, 44); }
+    if (S.t >= S.botT[i] && S.lock[i] <= 0) { v.a = true; S.botT[i] = S.t + R.range(1.5, 3); S.botTarget[i] = Math.random() < 0.7 ? S.fake : R.int(0, 17); }
   },
   score(m, S) { return S.pts.slice(); },
   hud(m, S, i) { return S.pts[i]; },
   draw(m, S, g) {
     MGH.scene(g, 'temple', m.t);
     g.fillStyle = 'rgba(40,20,10,0.6)'; MGH.rr(g, 150, 130, 980, 560, 30); g.fill(); g.strokeStyle = 'rgba(255,210,120,0.4)'; g.lineWidth = 3; g.stroke();
-    MGH.label(g, `Round ${S.round} / 5 — find the fake!`, 640, 100, 26, '#ffe680');
-    for (let k = 0; k < 45; k++) {
-      const p = this.cell(S, k), f = k === S.fake;
-      let r = 34, col = '#ffd34d';
-      if (f && S.kind === 0) r = 34 * (1 - S.delta * 0.6);
-      if (f && S.kind === 1) col = '#f0cf5a';
+    MGH.label(g, `Round ${S.round} / 5 — which star coin is DIFFERENT?`, 640, 100, 26, '#ffe680');
+    for (let k = 0; k < 18; k++) {
+      const p = this.cell(S, k), f = k === S.fake, K = f ? S.kind : -1;
+      const r = K === 0 ? 38 : 52, col = K === 1 ? '#c8d2de' : '#ffd34d', edge = K === 1 ? '#6a7484' : '#8a6d1a';
+      const hint = f && S.pause <= 0 && S.t > 7 ? Math.max(0, Math.sin(m.t * 5)) * Math.min(1, (S.t - 7) / 6) : 0;
+      if (hint > 0) MGH.glow(g, p.x, p.y, r * 1.6, `rgba(255,255,255,${0.55 * hint})`);
       const gr = g.createRadialGradient(p.x - r * 0.35, p.y - r * 0.35, 3, p.x, p.y, r); gr.addColorStop(0, Char.shade(col, 0.45)); gr.addColorStop(1, Char.shade(col, -0.25));
-      g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(p.x + 3, p.y + 5, r, r * 0.95, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(p.x + 4, p.y + 6, r, r * 0.95, 0, 0, 7); g.fill();
       g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
-      g.strokeStyle = '#8a6d1a'; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(138,109,26,0.5)'; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, r * 0.78, 0, 7); g.stroke();
-      g.fillStyle = '#b8901a'; g.font = 'bold 26px Georgia'; g.textAlign = 'center';
-      g.save(); g.translate(p.x, p.y + 9); if (f && S.kind === 2) g.rotate(0.35); g.fillText('★', 0, 0); g.restore();
-      if ((m.t * 0.7 + k * 0.13) % 3 < 0.1) MGH.glow(g, p.x - 10, p.y - 10, 20, 'rgba(255,255,255,0.8)');
-      if (S.pause > 0 && f) { g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(p.x, p.y, 44 + Math.sin(m.t * 10) * 3, 0, 7); g.stroke(); }
+      g.strokeStyle = edge; g.lineWidth = 4; g.stroke(); g.strokeStyle = edge + '88'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, r * 0.8, 0, 7); g.stroke();
+      const sym = K === 3 ? '♥' : K === 4 ? '☆' : '★'; g.fillStyle = K === 1 ? '#5a6474' : '#a8801a'; g.font = `bold ${Math.round(r * 0.95)}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.save(); g.translate(p.x, p.y + 2); if (K === 2) g.rotate(Math.PI); g.fillText(sym, 0, 0); g.restore(); g.textBaseline = 'alphabetic';
+      if ((m.t * 0.7 + k * 0.13) % 3 < 0.1) MGH.glow(g, p.x - 14, p.y - 14, 24, 'rgba(255,255,255,0.8)');
+      if (S.pause > 0 && f) { g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(p.x, p.y, r + 12 + Math.sin(m.t * 10) * 3, 0, 7); g.stroke(); }
     }
     // markers: a ring in each player's colour (stacked when several sit on the same coin)
     for (let i = 0; i < 4; i++) {
-      const p = this.cell(S, S.sel[i]), same = [0, 1, 2, 3].filter(j => j < i && S.sel[j] === S.sel[i]).length, rr = 40 + same * 6;
+      const p = this.cell(S, S.sel[i]), same = [0, 1, 2, 3].filter(j => j < i && S.sel[j] === S.sel[i]).length, rr = 64 + same * 7;
       g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 7; g.beginPath(); g.arc(p.x, p.y, rr, 0, 7); g.stroke();
       g.strokeStyle = m.players[i].color; g.lineWidth = 4; g.beginPath(); g.arc(p.x, p.y, rr, 0, 7); g.stroke();
       const ang = -Math.PI * 0.75 + i * Math.PI / 2; MGH.av(g, m, i, p.x + Math.cos(ang) * (rr + 8), p.y + Math.sin(ang) * (rr + 8), 11, S.pause > 0 && S.found === i ? 'cheer' : S.lock[i] > 0 ? 'hurt' : 'determined', { headOnly: true });

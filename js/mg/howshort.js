@@ -16,7 +16,7 @@
     cloud: 'You run by yourself — press to jump between platforms. Collect coins (you keep them, max 20).',
     burrow: 'Press A when the marker crosses the green zone to dig (gold = perfect). Left/right to avoid boulders.',
     hoard: 'Watch the coin go into a chest, follow the shuffle, then pick the right chest. Four rounds.',
-    counterfeit: 'One coin is fake. Move your marker onto it and press A. First to find it scores; a wrong pick costs a point.',
+    counterfeit: 'One star coin is different (colour, size, shape or upside-down). Hop onto it and press A. First to find it scores.',
     constellation: 'Remember the star pattern. Hop between stars with the stick and press A to link them in order. The sky turns!',
     lowest: 'Secretly pick 1–4 (A=1, X=2, B=3, Y=4). The highest number nobody else picked scores its value.',
     streak: 'Hold to grow your pot, let go to bank it. The skull wipes your pot! First to bank 30 wins.',
@@ -172,6 +172,9 @@
     boxing: 'A = jab, toward + A = hook. Hold B to guard — guard right before a punch to parry. Three knockdowns wins.',
     treasuredig: 'Sweep your detector — faster beeps mean closer. Press A to dig. First to find the chest wins.',
     yearspassed: 'Hold → to ride. Refill at stations with A. Roadblock? Smash through (tank shrinks) or B to hop off and hold A to clear it — you find a fuel stash: full and bigger tank!',
+    squadron: 'Hold A to fire. Shoot red ships and whole groups for orange capsules — each moves the light on your power bar; B takes the lit power. Avoid walls and fire. Most points wins.',
+    sillyfair: 'Six silly fair sports: sack hop, boot toss, pogo hurdles, plank push, pizza tower and river vault.',
+    marblevs: 'Turn your shooter, A fires a marble, B swaps. Match 3+ of a colour to burst them. Combos send marbles to rivals. Clear your chain first!',
     clockduel: 'A = jump, B = power (UP+B recover). Ride the clock hands. Knock your rival out 3 times.',
   };
   Object.entries(H).forEach(([id, s]) => { const g = MG.byId[id]; if (g) { g.howLong = g.how; g.how = s; } });
