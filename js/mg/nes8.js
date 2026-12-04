@@ -15,43 +15,51 @@
     for (let k = 0; k < 70; k++) { const x = R.int(0, LW - 2), y = R.int(0, LH - 2), d = R.pick([0, 1]); W[y][x][d] = 0; W[y + DIRS[d][1]][x + DIRS[d][0]][(d + 2) % 4] = 0; }
     return W; };
   MG.def({
-    id: 'lanternmaze', name: 'Lantern Labyrinth', type: 'Search', controls: 'Move + B flare', dur: 75,
-    rows: [['stick', 'Walk the maze'], ['b', 'Flare: big light for a moment, stuns ghosts nearby']],
-    how: 'The labyrinth is pitch dark — only your lantern lights the way. Find the glowing keys (+1 each). A ghost drifts through the walls and can only be seen in lantern light: if it touches you, you drop a key and get spooked back to your corner. Press B to fire a flare: it lights up a big area and stuns any ghost close by. After a while, a second ghost joins in. Most keys wins!',
-    wins: 'Most keys.',
-    init(m, S) { S.W = lmaze(); S.p = [[0, 0], [LW - 1, 0], [0, LH - 1], [LW - 1, LH - 1]].map(([x, y]) => ({ cx: x, cy: y, hx: x, hy: y, x, y, tx: x, ty: y, keys: 0, flare: 0, fcd: 0, spook: 0, inv: 0 }));
-      S.keys = []; for (let k = 0; k < 4; k++) this.addKey(S); S.gh = [{ x: 12, y: 6, tx: 12, ty: 6, stun: 0 }]; },
+    id: 'lanternmaze', name: 'Lantern Labyrinth', type: 'Search', controls: 'Move + A lantern zap + B flare', dur: 90,
+    rows: [['stick', 'Walk the maze'], ['a', 'Lantern zap: stuns rivals right next to you — they drop a key'], ['b', 'Flare: big light for a moment, stuns ghosts nearby']],
+    how: 'The labyrinth is pitch dark — only your lantern lights the way. Pick up the glowing keys, but they only COUNT once you carry them back to your home corner (🏠). Keys you are holding can be lost: a ghost (only visible in light) makes you drop one, and a rival can zap you with their lantern (A) when right beside you — you\'re stunned and drop a key they can grab. Press B to fire a flare that lights a big area and stuns ghosts. Most keys banked at home wins!',
+    wins: 'Most keys taken home.',
+    init(m, S) { S.W = lmaze(); S.p = [[0, 0], [LW - 1, 0], [0, LH - 1], [LW - 1, LH - 1]].map(([x, y]) => ({ cx: x, cy: y, hx: x, hy: y, x, y, tx: x, ty: y, keys: 0, carry: 0, flare: 0, fcd: 0, acd: 0, zap: 0, stun: 0, spook: 0, inv: 0 }));
+      S.keys = []; for (let k = 0; k < 5; k++) this.addKey(S); S.gh = [{ x: 12, y: 6, tx: 12, ty: 6, stun: 0 }]; },
     addKey(S) { let x, y, tries = 0; do { x = R.int(2, LW - 3); y = R.int(1, LH - 2); } while ((S.keys.some(k => k.x === x && k.y === y) || S.p.some(P => Math.abs(P.x - x) + Math.abs(P.y - y) < 5)) && ++tries < 100); S.keys.push({ x, y }); },
+    dropKey(S, P) { if (P.carry <= 0) return false; P.carry--; const x = Math.round(P.x), y = Math.round(P.y); S.keys.push({ x, y, drop: true, t: 0.8 }); return true; },
     open(S, x, y, d) { return !S.W[y][x][d]; },
     update(m, S, dt) {
       if (m.t > 30 && S.gh.length < 2) S.gh.push({ x: 12, y: 6, tx: 12, ty: 6, stun: 0 });
-      S.p.forEach((P, i) => { P.flare = Math.max(0, P.flare - dt); P.fcd = Math.max(0, P.fcd - dt); P.inv = Math.max(0, P.inv - dt);
-        if (P.spook > 0) { P.spook -= dt; if (P.spook <= 0) { P.x = P.tx = P.hx; P.y = P.ty = P.hy; P.inv = 2; } return; }
+      S.keys.forEach(k => { if (k.t) k.t = Math.max(0, k.t - dt); });
+      S.p.forEach((P, i) => { P.flare = Math.max(0, P.flare - dt); P.fcd = Math.max(0, P.fcd - dt); P.acd = Math.max(0, P.acd - dt); P.zap = Math.max(0, P.zap - dt); P.inv = Math.max(0, P.inv - dt);
+        if (P.stun > 0) { P.stun -= dt; return; }
         if (m.pressed(i, 'b') && P.fcd <= 0) { P.flare = 2; P.fcd = 8; S.gh.forEach(G => { if (Math.hypot(G.x - P.x, G.y - P.y) < 4.5) G.stun = 3; }); if (!m.bot(i)) Sfx.star(); }
+        if (m.pressed(i, 'a') && P.acd <= 0) { P.acd = 3.5; P.zap = 0.35; if (!m.bot(i)) Sfx.tone(900, 0.08, 'square', 0.04, 300);
+          S.p.forEach((Q, j) => { if (j === i || Q.inv > 0 || Q.stun > 0 || Math.hypot(Q.x - P.x, Q.y - P.y) > 1.7) return; Q.stun = 1.4; Q.inv = 2.5; const lost = this.dropKey(S, Q); MGH.pop(lost ? 'ZAPPED! dropped 🔑' : 'ZAPPED!', LOX + Q.x * LC + 24, LOY + Q.y * LC, m.players[i].color, 18); if (!m.bot(j)) Sfx.bad(); }); }
         const spd = 4.2 * dt, dx = P.tx - P.x, dy = P.ty - P.y, d = Math.hypot(dx, dy);
         if (d > spd) { P.x += dx / d * spd; P.y += dy / d * spd; } else { P.x = P.tx; P.y = P.ty; const dir = stickDir(m.axis(i)); if (dir >= 0 && this.open(S, P.tx, P.ty, dir)) { P.tx += DIRS[dir][0]; P.ty += DIRS[dir][1]; } }
-        const kk = S.keys.findIndex(k => Math.abs(k.x - P.x) < 0.4 && Math.abs(k.y - P.y) < 0.4); if (kk >= 0) { S.keys.splice(kk, 1); P.keys++; this.addKey(S); if (!m.bot(i)) Sfx.coin(); MGH.pop('+1 🔑', LOX + P.x * LC + 24, LOY + P.y * LC, m.players[i].color, 18); } });
+        const kk = S.keys.findIndex(k => !k.t && Math.abs(k.x - P.x) < 0.4 && Math.abs(k.y - P.y) < 0.4); if (kk >= 0) { const k = S.keys.splice(kk, 1)[0]; P.carry++; if (!k.drop) this.addKey(S); if (!m.bot(i)) Sfx.coin(); MGH.pop('🔑 picked up', LOX + P.x * LC + 24, LOY + P.y * LC, m.players[i].color, 16); }
+        if (P.carry > 0 && Math.abs(P.x - P.hx) < 0.3 && Math.abs(P.y - P.hy) < 0.3) { P.keys += P.carry; MGH.pop(`🏠 +${P.carry} BANKED!`, LOX + P.x * LC + 24, LOY + P.y * LC, m.players[i].color, 22); P.carry = 0; if (!m.bot(i)) Sfx.star(); } });
       S.gh.forEach((G, gi) => { if (G.stun > 0) { G.stun -= dt; return; }
-        const live = S.p.filter(P => P.spook <= 0 && P.inv <= 0), T = live.sort((a, b) => Math.hypot(a.x - G.x, a.y - G.y) - Math.hypot(b.x - G.x, b.y - G.y))[0];
+        const live = S.p.filter(P => P.stun <= 0 && P.inv <= 0), T = live.sort((a, b) => Math.hypot(a.x - G.x, a.y - G.y) - Math.hypot(b.x - G.x, b.y - G.y))[0];
         const spd = (1.5 + m.t * 0.012) * dt; if (Math.hypot(G.tx - G.x, G.ty - G.y) < 0.05) { if (T && Math.hypot(T.x - G.x, T.y - G.y) < 7) { G.tx = clamp(G.x + Math.sign(T.x - G.x) * 1.2, 0, LW - 1); G.ty = clamp(G.y + Math.sign(T.y - G.y) * 1.2, 0, LH - 1); } else { G.tx = clamp(G.x + R.range(-3, 3), 0, LW - 1); G.ty = clamp(G.y + R.range(-2, 2), 0, LH - 1); } }
         const dx = G.tx - G.x, dy = G.ty - G.y, d = Math.hypot(dx, dy) || 1; G.x += dx / d * Math.min(spd, d); G.y += dy / d * Math.min(spd, d);
-        S.p.forEach((P, i) => { if (P.spook > 0 || P.inv > 0) return; if (Math.hypot(P.x - G.x, P.y - G.y) < 0.6) { P.spook = 1.2; if (P.keys > 0) { P.keys--; S.keys.push({ x: Math.round(P.x), y: Math.round(P.y) }); } MGH.pop('BOO!', LOX + P.x * LC + 24, LOY + P.y * LC, '#c8d8ff', 24); if (!m.bot(i)) Sfx.bad(); } }); });
+        S.p.forEach((P, i) => { if (P.stun > 0 || P.inv > 0) return; if (Math.hypot(P.x - G.x, P.y - G.y) < 0.6) { P.stun = 1.2; P.inv = 2.5; P.spook = 1.2; const lost = this.dropKey(S, P); MGH.pop(lost ? 'BOO! dropped 🔑' : 'BOO!', LOX + P.x * LC + 24, LOY + P.y * LC, '#c8d8ff', 22); if (!m.bot(i)) Sfx.bad(); } }); });
+      S.p.forEach(P => { P.spook = Math.max(0, P.spook - dt); });
     },
     bot(m, S, i, dt) {
-      const v = m.vin[i], P = S.p[i]; v.ax = v.ay = 0; v.b = false; if (P.spook > 0) return;
+      const v = m.vin[i], P = S.p[i]; v.ax = v.ay = 0; v.a = v.b = false; if (P.stun > 0) return;
+      if (P.acd <= 0 && S.p.some((Q, j) => j !== i && Q.carry > 0 && Q.inv <= 0 && Q.stun <= 0 && Math.hypot(Q.x - P.x, Q.y - P.y) < 1.5) && Math.random() < 0.3) v.a = pulse(m, i, 'a');
       const ghostNear = S.gh.find(G => G.stun <= 0 && Math.hypot(G.x - P.x, G.y - P.y) < 2.2);
       if (ghostNear && P.fcd <= 0 && Math.random() < 0.08) v.b = pulse(m, i, 'b');
       if (P.x !== P.tx || P.y !== P.ty) return;
       // BFS to nearest key, avoiding cells next to visible ghosts
       const prev = new Map(), key = (x, y) => y * LW + x, q = [[P.tx, P.ty]]; prev.set(key(P.tx, P.ty), -1); let goal = null;
       const bad = (x, y) => S.gh.some(G => G.stun <= 0 && Math.hypot(G.x - x, G.y - y) < 1.4);
-      while (q.length) { const [x, y] = q.shift(); if (S.keys.some(k => k.x === x && k.y === y)) { goal = [x, y]; break; }
+      const goHome = P.carry >= 2 + (i % 2) || (P.carry > 0 && m.t > 80);
+      while (q.length) { const [x, y] = q.shift(); if (goHome ? (x === P.hx && y === P.hy) : S.keys.some(k => k.x === x && k.y === y)) { goal = [x, y]; break; }
         for (let d = 0; d < 4; d++) { if (!this.open(S, x, y, d)) continue; const nx = x + DIRS[d][0], ny = y + DIRS[d][1]; if (prev.has(key(nx, ny)) || bad(nx, ny)) continue; prev.set(key(nx, ny), [x, y, d]); q.push([nx, ny]); } }
       if (!goal) return; let c = goal, d = -1; while (true) { const pv = prev.get(key(c[0], c[1])); if (pv === -1) break; d = pv[2]; if (pv[0] === P.tx && pv[1] === P.ty) break; c = [pv[0], pv[1]]; }
       if (d >= 0 && Math.random() > 0.05 * i) { v.ax = DIRS[d][0]; v.ay = DIRS[d][1]; }
     },
     score(m, S) { return S.p.map(P => P.keys); },
-    hud(m, S, i) { return `🔑 ${S.p[i].keys}`; },
+    hud(m, S, i) { const P = S.p[i]; return `🏠 ${P.keys}${P.carry ? `  ✋🔑${P.carry}` : ''}`; },
     draw(m, S, g) {
       const t = m.t, cx = x => LOX + x * LC + LC / 2, cy = y => LOY + y * LC + LC / 2;
       g.fillStyle = '#3a3448'; g.fillRect(0, 40, 1280, 680);
@@ -61,16 +69,20 @@
       g.stroke(); g.lineCap = 'butt';
       S.keys.forEach(k => { const x = cx(k.x), y = cy(k.y) + Math.sin(t * 4 + k.x) * 2; g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(x - 6, y, 7, 0, 7); g.fill(); g.fillRect(x - 2, y - 2, 16, 4); g.fillRect(x + 8, y, 3, 7); g.fillStyle = '#5a5068'; g.beginPath(); g.arc(x - 6, y, 3, 0, 7); g.fill(); });
       S.gh.forEach(G => { const x = cx(G.x), y = cy(G.y) + Math.sin(t * 3) * 4; g.globalAlpha = G.stun > 0 ? 0.5 : 0.9; g.fillStyle = '#e8f0ff'; g.beginPath(); g.arc(x, y - 6, 18, Math.PI, 0); g.lineTo(x + 18, y + 16); for (let q = 0; q < 4; q++) g.lineTo(x + 18 - (q + 0.5) * 9, y + 16 - (q % 2 ? 0 : 7)); g.lineTo(x - 18, y + 16); g.closePath(); g.fill(); g.fillStyle = '#1a1a3a'; g.beginPath(); g.arc(x - 7, y - 6, 4, 0, 7); g.arc(x + 7, y - 6, 4, 0, 7); g.fill(); g.globalAlpha = 1; if (G.stun > 0) MGH.text(g, '✦', x, y - 30, 16, '#ffe680', 'center', 'bold'); });
-      S.p.forEach((P, i) => { if (P.spook > 0 && Math.sin(t * 30) > 0) return; if (P.inv > 0 && Math.sin(t * 20) > 0.5) return; const x = cx(P.x), y = cy(P.y); hero(g, m, i, x, y + 18, 13, P.spook > 0 ? 'scared' : 'nervous', {}); g.fillStyle = '#ffd86a'; g.beginPath(); g.arc(x + 12, y - 4, 5, 0, 7); g.fill(); });
+      S.p.forEach((P, i) => { if (P.spook > 0 && Math.sin(t * 30) > 0) return; if (P.inv > 0 && Math.sin(t * 20) > 0.5) return; const x = cx(P.x), y = cy(P.y); hero(g, m, i, x, y + 18, 13, P.stun > 0 ? 'dizzy' : P.carry ? 'excited' : 'nervous', {}); g.fillStyle = '#ffd86a'; g.beginPath(); g.arc(x + 12, y - 4, 5, 0, 7); g.fill(); });
       // darkness with lantern holes
       const D = S.dark || (S.dark = document.createElement('canvas')); D.width = 1280; D.height = 720; const d = D.getContext('2d');
       d.fillStyle = 'rgba(4,2,12,0.97)'; d.fillRect(0, 40, 1280, 680); d.globalCompositeOperation = 'destination-out';
       S.p.forEach((P, i) => { const r = P.flare > 0 ? 250 : 92 + Math.sin(t * 9 + i) * 3, x = cx(P.x), y = cy(P.y), gr = d.createRadialGradient(x, y, r * 0.35, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.beginPath(); d.arc(x, y, r, 0, 7); d.fill(); });
+      S.p.forEach(P => { const x = cx(P.hx), y = cy(P.hy), gr = d.createRadialGradient(x, y, 4, x, y, 40); gr.addColorStop(0, 'rgba(0,0,0,0.95)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.beginPath(); d.arc(x, y, 40, 0, 7); d.fill(); });
       S.keys.forEach(k => { const x = cx(k.x), y = cy(k.y), gr = d.createRadialGradient(x, y, 2, x, y, 22); gr.addColorStop(0, 'rgba(0,0,0,0.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.beginPath(); d.arc(x, y, 22, 0, 7); d.fill(); });
       d.globalCompositeOperation = 'source-over'; g.drawImage(D, 0, 0);
       S.p.forEach((P, i) => { const x = cx(P.x), y = cy(P.y); MGH.glow(g, x + 12, y - 4, 26, 'rgba(255,210,100,0.25)'); g.strokeStyle = m.players[i].color; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 22, 0, 7); g.stroke(); });
-      // home corners
-      S.p.forEach((P, i) => { g.fillStyle = m.players[i].color; g.globalAlpha = 0.5; g.fillRect(LOX + P.hx * LC + 4, LOY + P.hy * LC + 4, 10, 10); g.globalAlpha = 1; });
+      // home corners, carried keys, zaps
+      S.p.forEach((P, i) => { const X = LOX + P.hx * LC, Y = LOY + P.hy * LC, col = m.players[i].color; g.strokeStyle = col; g.lineWidth = 4; g.strokeRect(X + 3, Y + 3, LC - 6, LC - 6); g.globalAlpha = 0.25; g.fillStyle = col; g.fillRect(X + 3, Y + 3, LC - 6, LC - 6); g.globalAlpha = 1; MGH.text(g, `🏠${P.keys}`, X + LC / 2, Y + LC / 2 + 6, 15, '#fff', 'center', 'bold'); });
+      S.p.forEach((P, i) => { const x = cx(P.x), y = cy(P.y); if (P.carry) { g.fillStyle = 'rgba(0,0,0,0.6)'; MGH.rr(g, x - 22, y - 50, 44, 18, 9); g.fill(); MGH.text(g, `🔑×${P.carry}`, x, y - 36, 13, '#ffd84a', 'center', 'bold'); }
+        if (P.zap > 0) { g.strokeStyle = `rgba(255,240,150,${P.zap / 0.35})`; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 30 + (0.35 - P.zap) * 160, 0, 7); g.stroke(); }
+        if (P.stun > 0) MGH.text(g, '✦ ✦', x, y - 28, 14, '#ffe680', 'center', 'bold'); });
     },
   });
 
@@ -78,10 +90,13 @@
   const QW = 640, QH = 340, QG = 326;
   const bAt = (() => { const cache = new Map(); return k => { if (!cache.has(k)) { const s = Math.sin(k * 127.1) * 43758.5453, r = s - Math.floor(s), s2 = Math.sin(k * 311.7) * 43758.5453, r2 = s2 - Math.floor(s2); cache.set(k, { x: k * 170, w: 130 + r2 * 30, h: 70 + r * 150, col: ['#6a7a9a', '#8a6a7a', '#7a8a6a', '#9a8a6a', '#5a6a8a'][Math.floor(r2 * 5)] }); } return cache.get(k); }; })();
   const roofY = b => QG - b.h;
+  // birds: a flock spread along the route, flapping slowly to the left; same birds for everyone
+  const hash = (k, s) => { const v = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const birdsNear = (x, t) => { const out = []; const k0 = Math.floor((x + t * 55) / 280); for (let k = k0 - 2; k <= k0 + 4; k++) { if (k < 2 || hash(k, 1) > 0.62) continue; out.push({ k, x: k * 280 + hash(k, 2) * 140 - t * 55, y: 60 + hash(k, 3) * 150 + Math.sin(t * 1.8 + k) * 22 }); } return out; };
   MG.def({
     id: 'skycourier', name: 'Sky Courier', type: 'Skill', controls: 'Up/down climb · hold A throttle · B slow down', dur: 75,
     rows: [['stick', 'Up / down to climb and dive'], ['a', 'Hold for throttle'], ['b', 'Air brake / flaps to slow down']],
-    how: 'Fly your biplane over the rooftops and deliver parcels to the glowing landing pad. Touch down gently for big points: SLOW and LEVEL is a PERFECT landing (+3), a bit fast is +2, a bumpy one +1. Come in too fast or too steep and you crash! Bumping into other buildings bounces you and wastes time. After each delivery you take off for the next pad. Most points wins!',
+    how: 'Fly your biplane over the rooftops and deliver parcels to the glowing landing pad. Touch down gently for big points: SLOW and LEVEL is a PERFECT landing (+3), a bit fast is +2, a bumpy one +1. Come in too fast or too steep and you crash! Bumping into other buildings bounces you and wastes time. Dodge the birds — a bird strike sends your plane spinning! After each delivery you take off for the next pad. Most points wins!',
     wins: 'Most delivery points.',
     init(m, S) { S.p = [0, 1, 2, 3].map(() => ({ x: 80, y: 120, vx: 220, vy: 0, pts: 0, n: 0, pad: 5, stun: 0, sit: 0, msg: '', msgT: 0, tilt: 0 })); S.p.forEach(P => this.nextPad(P, 0)); },
     nextPad(P, from) { let k = Math.floor(from / 170) + 5 + R.int(0, 3); for (let n = 0; n < 8 && bAt(k - 1).h > bAt(k).h + 10; n++) k++; P.pad = k; },
@@ -102,6 +117,8 @@
               P.y = ry - 14; P.vy = -200; P.vx = Math.max(140, P.vx * 0.8); P.msg = 'wrong roof!'; P.msgT = 0.8; }
             else { P.msg = 'BONK!'; P.msgT = 1; P.stun = 1.2; P.vy = 0; if (!m.bot(i)) Sfx.bad(); } } }
         { const pb = bAt(P.pad); if (P.x > pb.x + pb.w + 160) { this.nextPad(P, P.x); P.msg = 'missed the pad!'; P.msgT = 1.2; } }
+        for (const bd of birdsNear(P.x, m.t)) if (Math.abs(bd.x - P.x) < 30 && Math.abs(bd.y - P.y) < 20) { P.msg = 'BIRD STRIKE!'; P.msgT = 1.2; P.stun = 1.3; P.vy = 0; if (!m.bot(i)) Sfx.bad(); MGH.pop('🪶', 0, 0, '#fff', 1); break; }
+        if (P.stun > 0) return;
         if (P.y > QG - 12) { P.msg = 'CRASH!'; P.msgT = 1; P.stun = 1.2; P.vy = 0; } });
     },
     bot(m, S, i, dt) {
@@ -113,6 +130,8 @@
       if (dist > 420) { v.a = true; ty = Math.min(clearY, ry - 60); }
       else { v.b = P.vx > 172 + i * 6; ty = over ? ry : Math.min(clearY, ry - 14 - Math.max(0, pb.x - P.x) * sl); }
       const e = ty - P.y; v.ay = over ? (e > 30 ? 0.5 : 0.2) : clamp(e / 40, -1, 0.8);
+      const bd = birdsNear(P.x, m.t).find(b => b.x > P.x - 10 && b.x - P.x < 150 + P.vx * 0.3 && Math.abs(b.y - P.y) < 46);
+      if (bd && Math.random() > 0.08 * i) { const up = bd.y > P.y ? -1 : 1; v.ay = (P.y < 70 && up < 0) || (P.y > ty + 20 && up > 0) ? -up : up; if (bd.x - P.x < 80) v.b = true; }
     },
     score(m, S) { return S.p.map(P => P.pts); },
     hud(m, S, i) { return `📦 ${S.p[i].pts}`; },
@@ -130,6 +149,10 @@
         g.fillStyle = '#4a4a52'; g.fillRect(0, QG, QW, QH - QG);
         // pad arrow when off-screen
         const pb = bAt(P.pad), px = pb.x + pb.w / 2 - cam; if (px > QW - 10) { MGH.text(g, `▶ ${Math.round((pb.x - P.x) / 10)}m`, QW - 60, 60, 16, '#ffe04a', 'center', 'bold'); }
+        // birds
+        for (const bd of birdsNear(cam + 200, t)) { const bx = bd.x - cam, by = bd.y; if (bx < -30 || bx > QW + 30) continue; const fl = Math.sin(t * 10 + bd.k) * 8;
+          g.fillStyle = '#2a2a3a'; g.beginPath(); g.ellipse(bx, by, 11, 6, 0, 0, 7); g.fill(); g.beginPath(); g.arc(bx - 10, by - 3, 5, 0, 7); g.fill(); g.fillStyle = '#ffb030'; g.beginPath(); g.moveTo(bx - 15, by - 4); g.lineTo(bx - 21, by - 2); g.lineTo(bx - 15, by); g.fill();
+          g.strokeStyle = '#2a2a3a'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(bx - 2, by - 2); g.quadraticCurveTo(bx + 4, by - 12 - fl, bx + 14, by - 6 - fl); g.moveTo(bx - 2, by + 1); g.quadraticCurveTo(bx + 6, by - 4 + fl * 0.5, bx + 16, by + fl * 0.6); g.stroke(); g.lineCap = 'butt'; g.fillStyle = '#fff'; g.beginPath(); g.arc(bx - 11, by - 4, 1.8, 0, 7); g.fill(); }
         // plane
         const x = P.x - cam, y = P.y; g.save(); g.translate(x, y); g.rotate(P.stun > 0 ? t * 8 : P.tilt * 0.8);
         g.fillStyle = col; g.fillRect(-28, -6, 50, 14); g.fillStyle = Char.shade(col, -0.3); g.fillRect(-10, -18, 26, 5); g.fillRect(-10, 10, 26, 5); g.fillRect(-30, -14, 8, 10); g.strokeStyle = '#444'; g.lineWidth = 2; g.beginPath(); g.moveTo(-4, -14); g.lineTo(-4, 10); g.moveTo(12, -14); g.lineTo(12, 10); g.stroke();

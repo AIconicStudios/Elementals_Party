@@ -6,148 +6,6 @@
   const nearestBy = (arr, f) => arr.reduce((b, o) => (b === null || f(o) < f(b) ? o : b), null);
   const ORD = ['1st', '2nd', '3rd', '4th'];
 
-  // ====================================================================== HIGHWAY RUSH — weave through traffic on a scrolling highway
-  const RL = 340, RR = 940, LANE = 120, laneX = k => RL + LANE / 2 + k * LANE;
-  MG.def({
-    id: 'highwayrush', name: 'Highway Rush', type: 'Race', controls: 'Steer + hold A gas + B brake', dur: 60,
-    rows: [['stick', 'Steer left / right'], ['a', 'Hold for gas'], ['b', 'Brake']],
-    how: 'Race up the highway! Hold A for gas and weave between the slow cars. Crash into traffic or roadworks and you spin out. Oil slicks spin you too. Grab ⚡ for a nitro boost. Bump into rivals to shove them — off the road the grass slows you right down. Fall too far behind and the screen tows you along, but towing doesn\'t count. Most distance driven wins!',
-    wins: 'Most distance driven.',
-    init(m, S) { S.p = [0, 1, 2, 3].map(i => ({ x: laneX(i) + (i > 1 ? 60 : -60) * 0, d: 0 - i * 0, v: 260, lx: 0, spin: 0, nitro: 0, drive: 0, tow: 0, face: 0 })); S.p.forEach((P, i) => { P.x = RL + 75 + i * 150; P.d = 0; }); S.cam = 0; S.obs = []; S.nextD = 500; S.fx = []; },
-    spawnRow(S) {
-      const d = S.nextD; S.nextD += R.range(170, 260);
-      const r = Math.random();
-      if (r < 0.12) { const k = R.int(0, 3); S.obs.push({ k: 'cones', d, x0: RL + k * LANE, x1: RL + (k + 2) * LANE }); return; }
-      if (r < 0.22) { S.obs.push({ k: 'oil', d, x: laneX(R.int(0, 4)) }); return; }
-      if (r < 0.3) { S.obs.push({ k: 'nitro', d, x: laneX(R.int(0, 4)) }); return; }
-      const n = R.int(1, 3), lanes = R.shuffle([0, 1, 2, 3, 4]).slice(0, n); lanes.forEach(k => S.obs.push({ k: 'car', d: d + R.range(-30, 30), x: laneX(k), v: R.range(110, 210), col: R.pick(['#e84a4a', '#4a8ae8', '#e8c84a', '#8ae84a', '#e88ae8', '#ffffff']), truck: Math.random() < 0.2 }));
-    },
-    update(m, S, dt) {
-      S.fx.forEach(f => f.t += dt); S.fx = S.fx.filter(f => f.t < 0.6);
-      while (S.nextD < S.cam + 900) this.spawnRow(S);
-      S.obs.forEach(o => { if (o.k === 'car') o.d += o.v * dt; }); S.obs = S.obs.filter(o => o.d > S.cam - 500 && !o.dead);
-      S.p.forEach((P, i) => { const a = m.axis(i); P.spin = Math.max(0, P.spin - dt); P.nitro = Math.max(0, P.nitro - dt);
-        const grass = P.x < RL + 6 || P.x > RR - 6, max = P.nitro > 0 ? 620 : grass ? 200 : 430;
-        if (P.spin > 0) { P.v = Math.max(40, P.v - 600 * dt); P.face += dt * 14; }
-        else { P.face *= 0.8; if (m.held(i, 'a')) P.v += (max - P.v) * Math.min(1, dt * (P.nitro > 0 ? 3 : 1.1)); else P.v += (Math.min(max, 220) - P.v) * Math.min(1, dt * 0.8); if (m.held(i, 'b')) P.v = Math.max(80, P.v - 500 * dt); if (P.v > max) P.v -= (P.v - max) * Math.min(1, dt * 3);
-          P.lx += ((Math.abs(a.x) > 0.2 ? a.x : 0) * 280 - P.lx) * Math.min(1, dt * 10); }
-        P.x = clamp(P.x + P.lx * dt, RL - 120, RR + 120); P.d += P.v * dt; P.drive += P.v * dt; });
-      // keep everyone on screen: the leader sets the camera, stragglers get towed
-      const lead = Math.max(...S.p.map(P => P.d)); S.cam = lead - 380;
-      S.p.forEach(P => { if (P.d < S.cam - 60) { P.d = S.cam - 60; P.tow = 0.3; } else P.tow = Math.max(0, P.tow - dt); });
-      // collisions
-      S.p.forEach((P, i) => {
-        S.obs.forEach(o => { if (o.dead) return; const dd = Math.abs(o.d - P.d);
-          if (o.k === 'car' && P.spin <= 0 && dd < (o.truck ? 52 : 38) && Math.abs(o.x - P.x) < 42) { P.spin = 0.9; P.v = 80; P.lx = Math.sign(P.x - o.x || 1) * 160; S.fx.push({ x: P.x, d: P.d, t: 0 }); if (!m.bot(i)) Sfx.bad(); }
-          if (o.k === 'cones' && P.spin <= 0 && dd < 22 && P.x > o.x0 - 14 && P.x < o.x1 + 14) { P.spin = 0.8; P.v = 60; S.fx.push({ x: P.x, d: P.d, t: 0 }); if (!m.bot(i)) Sfx.bad(); }
-          if (o.k === 'oil' && P.spin <= 0 && dd < 26 && Math.abs(o.x - P.x) < 40) { P.spin = 0.6; if (!m.bot(i)) Sfx.tone(200, 0.2, 'sine', 0.04, 80); }
-          if (o.k === 'nitro' && dd < 30 && Math.abs(o.x - P.x) < 40) { o.dead = true; P.nitro = 1.6; if (!m.bot(i)) Sfx.star(); MGH.pop('NITRO!', P.x, 300, m.players[i].color, 18); } });
-        S.p.forEach((Q, j) => { if (j <= i) return; const dx = Q.x - P.x, dd = Q.d - P.d; if (Math.abs(dx) < 44 && Math.abs(dd) < 50) { const push = Math.sign(dx || 1) * (44 - Math.abs(dx)); P.x -= push / 2; Q.x += push / 2; const tv = (P.lx + Q.lx) / 2; P.lx = tv - Math.sign(dx || 1) * 180; Q.lx = tv + Math.sign(dx || 1) * 180; if (Math.abs(dd) > 20) { if (dd > 0) P.v *= 0.9; else Q.v *= 0.9; } } }); });
-    },
-    bot(m, S, i, dt) {
-      const v = m.vin[i], P = S.p[i]; v.ax = 0; v.a = true; v.b = false; if (P.spin > 0) return;
-      const danger = x => S.obs.filter(o => (o.k === 'car' || o.k === 'cones' || o.k === 'oil') && o.d > P.d - 10 && o.d < P.d + 230 + (P.v - 200) * 0.4 && (o.k === 'cones' ? x > o.x0 - 30 && x < o.x1 + 30 : Math.abs(o.x - x) < 56)).reduce((s, o) => s + 1 / Math.max(10, o.d - P.d), 0);
-      if (P.goal === undefined || Math.abs(P.x - P.goal) < 12 || Math.random() < 0.05) { let best = P.x, bs = 1e9; for (let k = 0; k < 5; k++) { const x = laneX(k), s = danger(x) * 1000 + Math.abs(x - P.x) * 0.02 - (S.obs.some(o => o.k === 'nitro' && Math.abs(o.x - x) < 30 && o.d > P.d && o.d < P.d + 300) ? 3 : 0); if (s < bs) { bs = s; best = x; } } P.goal = best; }
-      if (Math.abs(P.goal - P.x) > 8) v.ax = Math.sign(P.goal - P.x);
-      if (danger(P.x) > 1 / 50) { v.a = false; v.b = true; }
-    },
-    score(m, S) { return S.p.map(P => Math.round(P.drive / 10)); },
-    hud(m, S, i) { return `${Math.round(S.p[i].drive / 10)} m`; },
-    draw(m, S, g) {
-      const t = m.t, sy = d => 600 - (d - S.cam);
-      g.fillStyle = '#3a8a3a'; g.fillRect(0, 40, 1280, 680);
-      for (let k = 0; k < 24; k++) { const yy = ((k * 97 + S.cam * 1) % 760) + 0; g.fillStyle = '#2a7a2a'; g.beginPath(); g.arc(k % 2 ? 120 + (k * 37) % 120 : 1100 + (k * 53) % 120, 760 - yy, 24 + (k % 3) * 8, 0, 7); g.fill(); }
-      g.fillStyle = '#4a4a52'; g.fillRect(RL, 40, RR - RL, 680); g.fillStyle = '#f0f0f0'; g.fillRect(RL - 8, 40, 8, 680); g.fillRect(RR, 40, 8, 680);
-      for (let k = 1; k < 5; k++) for (let y = -((S.cam * 1) % 80); y < 720; y += 80) { g.fillStyle = '#e8e8a0'; g.fillRect(RL + k * LANE - 3, y + 40, 6, 40); }
-      S.obs.forEach(o => { const y = sy(o.d); if (y < 0 || y > 760) return;
-        if (o.k === 'car') { const h = o.truck ? 90 : 60; g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(o.x - 24, y - h / 2 + 6, 52, h); g.fillStyle = o.col; g.fillRect(o.x - 26, y - h / 2, 52, h); g.fillStyle = '#20304a'; g.fillRect(o.x - 20, y - h / 2 + 10, 40, 12); g.fillRect(o.x - 20, y + h / 2 - 18, 40, 8); if (o.truck) { g.fillStyle = '#c8c8c8'; g.fillRect(o.x - 24, y - h / 2 + 26, 48, h - 32); } }
-        else if (o.k === 'cones') { for (let x = o.x0 + 12; x < o.x1; x += 28) { g.fillStyle = '#ff7a1a'; g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x + 10, y + 10); g.lineTo(x - 10, y + 10); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(x - 6, y - 2, 12, 4); } g.fillStyle = '#ffcc1a'; g.fillRect(o.x0 + 4, y + 12, o.x1 - o.x0 - 8, 6); }
-        else if (o.k === 'oil') { g.fillStyle = 'rgba(10,10,20,0.85)'; g.beginPath(); g.ellipse(o.x, y, 34, 18, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(120,80,200,0.4)'; g.beginPath(); g.ellipse(o.x - 8, y - 4, 12, 5, 0, 0, 7); g.fill(); }
-        else if (o.k === 'nitro') { MGH.glow(g, o.x, y, 30, 'rgba(120,220,255,0.6)'); g.fillStyle = '#7ae8ff'; g.beginPath(); g.moveTo(o.x + 4, y - 18); g.lineTo(o.x - 10, y + 2); g.lineTo(o.x, y + 2); g.lineTo(o.x - 4, y + 18); g.lineTo(o.x + 10, y - 2); g.lineTo(o.x, y - 2); g.closePath(); g.fill(); } });
-      S.p.forEach((P, i) => { const y = sy(P.d), col = m.players[i].color; g.save(); g.translate(P.x, y); g.rotate(P.face * 0.3 + (P.spin > 0 ? P.face : 0) + P.lx * 0.0008);
-        if (P.nitro > 0) { g.fillStyle = '#7ae8ff'; g.beginPath(); g.moveTo(-10, 34); g.lineTo(0, 60 + Math.sin(t * 40) * 8); g.lineTo(10, 34); g.fill(); }
-        g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(-20, -26, 44, 64); g.fillStyle = col; g.fillRect(-22, -30, 44, 64); g.fillStyle = Char.shade(col, -0.3); g.fillRect(-22, 20, 44, 10); g.fillStyle = '#1a1a2a'; g.fillRect(-26, -22, 6, 14); g.fillRect(20, -22, 6, 14); g.fillRect(-26, 12, 6, 14); g.fillRect(20, 12, 6, 14); g.restore();
-        hero(g, m, i, P.x, y + 6, 12, P.spin > 0 ? 'dizzy' : 'determined', { headOnly: true });
-        if (P.tow > 0) MGH.text(g, 'TOW', P.x, y + 52, 12, '#ffe680', 'center', 'bold'); });
-      S.fx.forEach(f => { const y = sy(f.d); for (let q = 0; q < 6; q++) MGH.star(g, f.x + Math.cos(q + f.t * 8) * 30, y + Math.sin(q + f.t * 8) * 20, 6, '#ffe070', q, false); });
-    },
-  });
-
-  // ====================================================================== ALLEY BRAWL — time your hits to the goons' openings; no mashing
-  MG.def({
-    id: 'alleybrawl', name: 'Alley Brawl', type: 'Arena', controls: 'Move + A punch + B dodge roll', dur: 75,
-    rows: [['stick', 'Walk around the street'], ['a', 'Punch — only lands while a goon is flashing white'], ['b', 'Dodge roll (you can\'t be hit while rolling)']],
-    how: 'Goons pour into the alley. A goon winds up (red "!") and swings: roll away with B or step back. Right after it swings — or when it stops to taunt — it flashes WHITE: that\'s your moment, punch with A for a knockout (+1). Punch a goon that isn\'t flashing and it blocks and swings right back! A knocked-out goon flies away and bowls over other goons in its path (+1 each). Get hit and you lose 1. Most knockouts wins!',
-    wins: 'Most knockouts.',
-    init(m, S) { S.p = [0, 1, 2, 3].map(i => ({ x: 380 + i * 170, y: 500 + (i % 2) * 90, face: i < 2 ? -1 : 1, stun: 0, inv: 0, cd: 0, punch: 0, roll: 0, rcd: 0, pts: 0 })); S.gn = []; S.fx = []; S.sp = 0; },
-    addGoon(S) { const side = R.pick([-1, 1]); S.gn.push({ x: side < 0 ? -40 : 1320, y: R.range(450, 680), face: -side, st: 'walk', t: 0, tgt: [0, 1, 2, 3].sort((a, b) => S.gn.filter(q => q.tgt === a && q.st !== 'fly').length - S.gn.filter(q => q.tgt === b && q.st !== 'fly').length + Math.random() - 0.5)[0], vx: 0, z: 0, vz: 0, col: R.pick(['#8a4ae8', '#e8564a', '#4ab0e8', '#5ac85a']), taunt: R.range(2, 5), by: -1 }); },
-    update(m, S, dt) {
-      S.fx.forEach(f => f.t += dt); S.fx = S.fx.filter(f => f.t < 0.5);
-      const want = Math.min(8, 3 + Math.floor(m.t / 12)); S.sp -= dt; if (S.gn.filter(q => q.st !== 'fly').length < want && S.sp <= 0) { this.addGoon(S); S.sp = 0.8; }
-      S.p.forEach((P, i) => { const a = m.axis(i); P.stun = Math.max(0, P.stun - dt); P.inv = Math.max(0, P.inv - dt); P.cd = Math.max(0, P.cd - dt); P.punch = Math.max(0, P.punch - dt); P.rcd = Math.max(0, P.rcd - dt);
-        if (P.roll > 0) { P.roll -= dt; P.x = clamp(P.x + P.face * 380 * dt, 40, 1240); return; }
-        if (P.stun > 0) return;
-        if (Math.abs(a.x) > 0.25) P.face = Math.sign(a.x); P.x = clamp(P.x + (Math.abs(a.x) > 0.2 ? a.x : 0) * 220 * dt, 40, 1240); P.y = clamp(P.y + (Math.abs(a.y) > 0.2 ? a.y : 0) * 160 * dt, 440, 690);
-        if (m.pressed(i, 'b') && P.rcd <= 0) { P.roll = 0.32; P.rcd = 0.9; if (Math.abs(a.x) > 0.25) P.face = Math.sign(a.x); }
-        if (m.pressed(i, 'a') && P.cd <= 0) { P.cd = 0.4; P.punch = 0.15;
-          const G = nearestBy(S.gn.filter(q => (q.st !== 'fly') && (q.x - P.x) * P.face > -10 && Math.abs(q.x - P.x) < 80 && Math.abs(q.y - P.y) < 28), q => Math.abs(q.x - P.x));
-          if (G) { if (G.st === 'open' || G.st === 'recover') { G.st = 'fly'; G.vx = P.face * 760; G.vz = 260; G.by = i; P.pts++; Sfx.boom(); MGH.pop('KO! +1', G.x, G.y - 90, m.players[i].color, 20); S.fx.push({ x: G.x, y: G.y - 40, t: 0 }); }
-            else { G.st = 'wind'; G.t = 0.35; G.face = Math.sign(P.x - G.x) || 1; G.tgt = i; MGH.pop('BLOCK', G.x, G.y - 90, '#ffd0d0', 16); if (!m.bot(i)) Sfx.tone(160, 0.06, 'square', 0.04); } }
-          else if (!m.bot(i)) Sfx.tone(400, 0.03, 'sine', 0.02); } });
-      S.gn.forEach(G => {
-        if (G.st === 'fly') { G.x += G.vx * dt; G.vz -= 900 * dt; G.z = Math.max(0, G.z + G.vz * dt); G.t += dt;
-          S.gn.forEach(H => { if (H !== G && H.st !== 'fly' && Math.abs(H.x - G.x) < 42 && Math.abs(H.y - G.y) < 34) { H.st = 'fly'; H.vx = G.vx * 0.85; H.vz = 220; H.by = G.by; if (G.by >= 0) { S.p[G.by].pts++; MGH.pop('BOWLED! +1', H.x, H.y - 90, m.players[G.by].color, 18); } Sfx.boom(); } });
-          if (G.x < -80 || G.x > 1360 || G.t > 1.6) G.dead = true; return; }
-        const P = S.p[G.tgt]; if (!P) return; G.t -= dt;
-        if (G.st === 'walk') { const dx = P.x - G.x, dy = P.y - G.y, stand = P.x - Math.sign(dx || 1) * 64; G.face = Math.sign(dx) || G.face; G.x += clamp(stand - G.x, -1, 1) * 120 * dt * (Math.abs(stand - G.x) > 4 ? 1 : 0); G.y += clamp(dy, -1, 1) * 90 * dt * (Math.abs(dy) > 4 ? 1 : 0);
-          G.taunt -= dt; if (G.taunt <= 0) { G.st = 'open'; G.t = 0.7; G.taunt = R.range(3, 6); }
-          else if (Math.abs(stand - G.x) < 14 && Math.abs(dy) < 16) { G.st = 'wind'; G.t = R.range(0.55, 0.8); }
-          if (Math.random() < 0.0015) G.tgt = R.int(0, 3); }
-        else if (G.st === 'wind' && G.t <= 0) { G.st = 'strike'; G.t = 0.14;
-          S.p.forEach((Q, j) => { if (Q.roll > 0 || Q.inv > 0) return; const d = (Q.x - G.x) * G.face; if (d > 0 && d < 84 && Math.abs(Q.y - G.y) < 26) { Q.stun = 0.9; Q.inv = 1.6; if (Q.pts > 0) Q.pts--; MGH.pop('OUCH −1', Q.x, Q.y - 90, '#ff8a8a', 16); if (!m.bot(j)) Sfx.bad(); } }); }
-        else if (G.st === 'strike' && G.t <= 0) { G.st = 'recover'; G.t = 0.75; }
-        else if ((G.st === 'recover' || G.st === 'open') && G.t <= 0) { G.st = 'walk'; } });
-      S.gn = S.gn.filter(G => !G.dead);
-    },
-    bot(m, S, i, dt) {
-      const v = m.vin[i], P = S.p[i]; v.ax = v.ay = 0; v.a = v.b = false; if (P.stun > 0 || P.roll > 0) return;
-      const near = S.gn.filter(G => G.st !== 'fly');
-      const danger = near.find(G => G.st === 'wind' && G.t < 0.35 && Math.abs(G.y - P.y) < 30 && (P.x - G.x) * G.face > 0 && Math.abs(P.x - G.x) < 95);
-      if (danger) { if (P.rcd <= 0 && Math.random() < 0.85) { v.ax = Math.sign(P.x - danger.x) || 1; v.b = pulse(m, i, 'b'); } else v.ax = Math.sign(P.x - danger.x) || 1; return; }
-      const T = nearestBy(near, G => Math.abs(G.x - P.x) + Math.abs(G.y - P.y) * 2 - (G.st === 'recover' || G.st === 'open' ? 200 : 0) - (G.tgt === i ? 160 : 0));
-      if (!T) return;
-      const side = Math.sign(P.x - T.x) || 1, stand = T.x + side * 62, dx = stand - P.x, dy = T.y - P.y;
-      if (Math.abs(dy) > 8) v.ay = Math.sign(dy);
-      if ((T.st === 'recover' || T.st === 'open') && Math.abs(P.x - T.x) < 76 && Math.abs(dy) < 24) { if (Math.sign(T.x - P.x) !== P.face) v.ax = Math.sign(T.x - P.x) * 0.4; else if (P.cd <= 0) v.a = pulse(m, i, 'a'); return; }
-      if (T.st === 'wind') { if (Math.abs(P.x - T.x) < 100) v.ax = side; return; }
-      if (Math.abs(dx) > 10) v.ax = Math.sign(dx); else if (Math.sign(T.x - P.x) !== P.face) v.ax = Math.sign(T.x - P.x) * 0.3;
-    },
-    score(m, S) { return S.p.map(P => P.pts); },
-    hud(m, S, i) { return `👊 ${S.p[i].pts}`; },
-    draw(m, S, g) {
-      const t = m.t;
-      g.fillStyle = '#1a1a2e'; g.fillRect(0, 40, 1280, 680);
-      for (let b = 0; b < 6; b++) { const x = b * 220 - 20; g.fillStyle = ['#3a2a3a', '#2a3a4a', '#4a3a2a'][b % 3]; g.fillRect(x, 90, 210, 330); for (let w = 0; w < 6; w++) { g.fillStyle = (w + b) % 4 ? '#5a4a6a' : '#ffd88a'; g.fillRect(x + 20 + (w % 3) * 64, 120 + Math.floor(w / 3) * 90, 40, 52); } }
-      g.fillStyle = '#ff4ab0'; g.font = 'bold 22px monospace'; g.textAlign = 'center'; if (Math.sin(t * 3) > -0.6) g.fillText('ARCADE', 330, 404);
-      g.fillStyle = '#2a2a34'; g.fillRect(0, 420, 1280, 300); g.fillStyle = '#3a3a46'; g.fillRect(0, 420, 1280, 16);
-      for (let x = 0; x < 1280; x += 90) { g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(x, 440, 2, 280); }
-      const ents = []; S.gn.forEach(G => ents.push({ y: G.y, f: () => {
-        g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(G.x, G.y, 22, 7, 0, 0, 7); g.fill();
-        const y = G.y - G.z, flash = (G.st === 'open' || G.st === 'recover') && Math.sin(t * 30) > -0.2, col = flash ? '#ffffff' : G.col;
-        g.save(); g.translate(G.x, y); g.scale(G.face, 1); if (G.st === 'fly') g.rotate(G.t * 10);
-        g.fillStyle = '#2a2a3a'; g.fillRect(-10, -26, 8, 26); g.fillRect(2, -26, 8, 26); g.fillStyle = col; g.fillRect(-14, -60, 28, 36); g.fillStyle = '#f0c090'; g.beginPath(); g.arc(0, -70, 12, 0, 7); g.fill(); g.fillStyle = '#1a1a1a'; g.fillRect(-12, -82, 24, 7); g.fillRect(3, -72, 6, 3);
-        const arm = G.st === 'wind' ? -0.9 : G.st === 'strike' ? 0 : 0.6; g.save(); g.translate(10, -54); g.rotate(-arm); g.fillStyle = col; g.fillRect(0, -5, 26, 10); g.fillStyle = '#f0c090'; g.beginPath(); g.arc(28, 0, 7, 0, 7); g.fill(); g.restore();
-        g.restore();
-        if (G.st === 'wind') MGH.text(g, '!', G.x, y - 92, 28, '#ff3a3a', 'center', 'bold'); } }));
-      S.p.forEach((P, i) => ents.push({ y: P.y, f: () => { if (P.inv > 0 && P.stun <= 0 && Math.sin(t * 30 + i) > 0.4) return;
-        if (P.roll > 0) { g.save(); g.translate(P.x, P.y - 22); g.rotate(P.face * (0.32 - P.roll) * 20); hero(g, m, i, 0, 22, 20, 'determined', { headOnly: true }); g.restore(); return; }
-        hero(g, m, i, P.x, P.y, 21, P.stun > 0 ? 'dizzy' : 'angry', { look: { x: P.face, y: 0 } });
-        if (P.punch > 0) { g.fillStyle = m.players[i].color; g.beginPath(); g.arc(P.x + P.face * 44, P.y - 36, 10, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); } } }));
-      ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
-      S.fx.forEach(f => { for (let q = 0; q < 8; q++) { const an = q * 0.785; g.strokeStyle = '#ffe680'; g.lineWidth = 3; g.beginPath(); g.moveTo(f.x + Math.cos(an) * 10, f.y + Math.sin(an) * 10); g.lineTo(f.x + Math.cos(an) * (16 + f.t * 60), f.y + Math.sin(an) * (16 + f.t * 60)); g.stroke(); } });
-    },
-  });
-
   // ====================================================================== RING BOUNCE — a rubber ball, rings to light, an exit to reach (split screen)
   const RT = 40, RCOLS = 163;
   const RLVL = (() => {
@@ -326,15 +184,17 @@
   MG.def({
     id: 'mudmoto', name: 'Mud Moto', type: 'Race', controls: 'Hold A throttle + B brake + lean left/right', dur: 0,
     rows: [['a', 'Hold to throttle'], ['b', 'Brake'], ['stick', 'Lean back (left) / forward (right) — balance the bike on the hills']],
-    how: 'A muddy hill-climb trial! Hold A to throttle, B to brake, and lean with left / right to keep your bike level on the steep bumps and jumps. Too much throttle up a hill and you\'ll wheelie over backwards; land nose-first and you crash. Mud patches are slippery: ease off. Crash and you restart from the last flag. First to the finish line wins!',
+    how: 'A muddy hill-climb trial! Hold A to throttle, B to brake, and lean with left / right to keep your bike level on the steep bumps and jumps. Too much throttle up a hill and you\'ll wheelie over backwards; land nose-first and you crash. Mud patches are slippery: ease off. Hold the throttle too long and the engine OVERHEATS (watch the 🌡️ bar) — it cuts out for a few seconds, so let go now and then to cool it down. Crash and you restart from the last flag. First to the finish line wins!',
     wins: 'First to the finish.',
     init(m, S) { S.p = [0, 1, 2, 3].map(() => this.bike(120)); S.nfin = 0; },
     bike(x) { return { R: { x, y: mGround(x) - 11, vx: 0, vy: 0, c: false }, F: { x: x + 46, y: mGround(x + 46) - 11, vx: 0, vy: 0, c: false }, crash: 0, cp: x, fin: 0, best: x }; },
     update(m, S, dt) {
       if (m.t > 150 || S.nfin >= 4 || (S.nfin && (S.after = (S.after || 0) + dt) > 15)) { m.finish(this.score(m, S)); return; }
       S.p.forEach((B, i) => { if (B.fin) return;
-        if (B.crash > 0) { B.crash -= dt; if (B.crash <= 0) { const nb = this.bike(B.cp); nb.cp = B.cp; nb.best = B.best; S.p[i] = nb; } return; }
-        const a = m.axis(i), thr = m.held(i, 'a'), brk = m.held(i, 'b'), lean = Math.abs(a.x) > 0.25 ? Math.sign(a.x) : 0, n = 4, h = dt / n;
+        if (B.crash > 0) { B.crash -= dt; if (B.crash <= 0) { const nb = this.bike(B.cp); nb.cp = B.cp; nb.best = B.best; nb.heat = B.heat; nb.cool = B.cool; S.p[i] = nb; } return; }
+        B.heat = B.heat || 0; B.cool = Math.max(0, (B.cool || 0) - dt);
+        if (m.held(i, 'a') && B.cool <= 0) { B.heat += dt / 3.5; if (B.heat >= 1) { B.heat = 1; B.cool = 2.5; MGH.pop('OVERHEAT!', 0, 0, '#fff', 1); if (!m.bot(i)) Sfx.bad(); } } else B.heat = Math.max(0, B.heat - dt / (B.cool > 0 ? 3 : 2.2));
+        const a = m.axis(i), thr = m.held(i, 'a') && B.cool <= 0, brk = m.held(i, 'b'), lean = Math.abs(a.x) > 0.25 ? Math.sign(a.x) : 0, n = 4, h = dt / n;
         for (let s = 0; s < n; s++) {
           [B.R, B.F].forEach(W => { W.vy += 1300 * h; W.x += W.vx * h; W.y += W.vy * h; });
           // keep the wheels 46px apart
@@ -358,7 +218,8 @@
       const v = m.vin[i], B = S.p[i]; v.ax = 0; v.a = v.b = false; if (B.fin || B.crash > 0 || B.ang === undefined) return;
       const mx = (B.R.x + B.F.x) / 2, want = Math.atan(mSlope(mx + 20)), err = B.ang - want, air = !(B.R.c || B.F.c);
       B.hes = (B.hes || 0) - dt; if (B.hes < -R.range(2, 6)) B.hes = R.range(0.1, 0.25) * (i + 1) * 0.6;
-      v.a = B.hes <= 0 && !(err < -0.45) && !(inMud(mx) && err < -0.3);
+      if (B.heat > 0.82 - i * 0.04) B.letOff = R.range(0.6, 1.2); B.letOff = Math.max(0, (B.letOff || 0) - dt);
+      v.a = B.letOff <= 0 && B.hes <= 0 && !(err < -0.45) && !(inMud(mx) && err < -0.3);
       if (err < -0.18) v.ax = 1; else if (err > 0.18) v.ax = -1;
       if (air && Math.abs(err) < 0.12) v.ax = 0;
     },
@@ -383,6 +244,7 @@
         g.restore();
         MGH.text(g, `${m.players[i].name}${B.fin ? `  🏁 ${ORD[B.fin - 1]}` : ''}`, 14, y0 + 22, 17, col, 'left', 'bold');
         g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(1080, y0 + 10, 180, 8); g.fillStyle = col; g.fillRect(1080, y0 + 10, 180 * Math.min(1, B.best / MLEN), 8);
+        { const ht = B.heat || 0, hot = (B.cool || 0) > 0; MGH.text(g, hot ? '🔥 OVERHEATED' : '🌡️', 1074, y0 + 40, 14, hot ? '#ff4a2a' : '#3a2a1a', 'right', 'bold'); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(1080, y0 + 28, 180, 12); g.fillStyle = hot ? (Math.sin(t * 20) > 0 ? '#ff2a1a' : '#ffaa3a') : ht > 0.75 ? '#ff5a2a' : ht > 0.45 ? '#ffb030' : '#5ac85a'; g.fillRect(1080, y0 + 28, 180 * ht, 12); }
         g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, y0 + 168, 1280, 2); });
     },
   });
