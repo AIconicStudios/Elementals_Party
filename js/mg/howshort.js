@@ -173,7 +173,7 @@
     treasuredig: 'Sweep your detector — faster beeps mean closer. Press A to dig. First to find the chest wins.',
     yearspassed: 'Hold → to ride. Refill at stations with A. Roadblock? Smash through (tank shrinks) or B to hop off and hold A to clear it — you find a fuel stash: full and bigger tank!',
     squadron: 'Hold A to fire. Shoot red ships and whole groups for orange capsules — each moves the light on your power bar; B takes the lit power. Avoid walls and fire. Most points wins.',
-    sillyfair: 'Six silly fair sports: sack hop, boot toss, pogo hurdles, plank push, pizza tower and river vault.',
+    sillyfair: 'Six silly fair sports: sack hop past the mud, boot in the barrel, pogo balloons, plank push, pizza tower and lily pad leap.',
     marblevs: 'Turn your shooter, A fires a marble, B swaps. Match 3+ of a colour to burst them. Combos send marbles to rivals. Clear your chain first!',
     clockduel: 'A = jump, B = power (UP+B recover). Ride the clock hands. Knock your rival out 3 times.',
   };

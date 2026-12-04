@@ -1,7 +1,8 @@
 'use strict';
 // ======================================================================== SILLY SPORTS FAIR — a six-event marathon of goofy county-fair sports
-// Sack Hop (hold & release hops), Boot Toss (spin & release at the right angle), Pogo Hurdles (bounce timing),
-// Plank Push (shove rivals off a rocking raft), Pizza Tower (catch & balance a stack) and River Vault (plant + push off).
+// Sack Hop (read the track: short or long hops past the mud), Boot in the Barrel (land the whirling boot in a barrel),
+// Pogo Balloons (steer and bounce to pop balloons), Plank Push (shove rivals off a rocking raft), Pizza Tower (catch &
+// balance a stack) and Lily Pad Leap (hop across drifting logs and pads).
 // Every event is about timing and control — no button mashing.
 (() => {
   const say = (T, i, text, col = '#ffe680') => { T.msg = T.msg || []; T.msg[i] = { text, col, t: 0 }; };
@@ -29,219 +30,214 @@
     tag(g, m, i, 8, L.y0 + 8);
   };
 
-  // ---------------------------------------------------------------- 1) SACK HOP: hold A to crouch, release in the green for a long hop
-  const SACK = 40, SPX = 24;
+  // ---------------------------------------------------------------- 1) SACK HOP: read the track — short hop (A) or long hop (B) to dodge the mud
+  const NT = 30, TW = 36, TX0 = 70;
   const sack = {
-    name: 'Sack Hop', icon: '🥔', how: 'HOLD A to crouch down in your sack, then LET GO to hop. Let go while the bar is in the GREEN for a big hop. Hold too long and you topple over! First across the line wins.',
-    init(m, S, T) { T.p = [0, 1, 2, 3].map(() => ({ x: 0, ch: 0, hold: false, air: 0, hopD: 0, hx0: 0, fall: 0, fin: 0, bR: R.range(0.68, 0.92) })); },
+    name: 'Sack Hop', icon: '🥔', how: 'The track is made of squares and some are MUD. Press A for a SHORT hop (1 square) or B for a LONG hop (2 squares). Land in the mud and you get stuck! Long hops are faster, so look ahead and pick the right hop. First across the line wins.',
+    init(m, S, T) {
+      T.mud = [false, false]; for (let k = 2; k <= NT + 2; k++) T.mud.push(!T.mud[k - 1] && k < NT && Math.random() < 0.38);
+      T.p = [0, 1, 2, 3].map(() => ({ k: 0, from: 0, to: 0, air: 0, dur: 0, stuck: 0, fin: 0, buf: null, bT: R.range(0.15, 0.3) }));
+    },
     update(m, S, T, dt, t) {
       tickMsgs(T, dt);
       T.p.forEach((P, i) => {
         if (P.fin) return;
-        if (P.fall > 0) { P.fall -= dt; P.hold = false; P.ch = 0; return; }
-        if (P.air > 0) { P.air -= dt; P.x = P.hx0 + P.hopD * (1 - Math.max(0, P.air) / 0.45); if (P.air <= 0) { P.x = P.hx0 + P.hopD; Sfx.thud(); } }
-        else {
-          if (m.held(i, 'a')) { P.hold = true; P.ch += dt / 0.85; if (P.ch > 1) { P.fall = 1.1; P.hold = false; P.ch = 0; say(T, i, 'TOPPLED!', '#ff6b6b'); Sfx.bad(); } }
-          else if (P.hold) {
-            P.hold = false; const c = P.ch; P.ch = 0;
-            const d = c >= 0.68 && c <= 0.95 ? 4.4 : c >= 0.4 ? 2.6 : 1.1;
-            if (d > 4) say(T, i, 'BIG HOP!', '#7cf06a');
-            P.air = 0.45; P.hopD = d; P.hx0 = P.x; Sfx.tone(d > 4 ? 760 : 520, 0.06, 'triangle', 0.04, 200);
+        if (m.pressed(i, 'a')) P.buf = { n: 1, t: 0.15 }; else if (m.pressed(i, 'b')) P.buf = { n: 2, t: 0.15 };
+        if (P.buf) { P.buf.t -= dt; if (P.buf.t < 0) P.buf = null; }
+        if (P.stuck > 0) { P.stuck -= dt; return; }
+        if (P.air > 0) {
+          P.air -= dt;
+          if (P.air <= 0) {
+            P.k = P.to; Sfx.thud();
+            if (P.k >= NT) { P.fin = t; say(T, i, 'FINISH!', '#ffe680'); Sfx.ok(); }
+            else if (T.mud[P.k]) { P.stuck = 1.0; say(T, i, 'SPLAT! stuck', '#c8a050'); Sfx.bad(); }
           }
+          return;
         }
-        if (P.x >= SACK) { P.fin = t; say(T, i, 'FINISH!', '#ffe680'); Sfx.ok(); }
+        if (P.buf) { const n = P.buf.n; P.buf = null; P.from = P.k; P.to = Math.min(NT, P.k + n); P.dur = n === 2 ? 0.5 : 0.32; P.air = P.dur; Sfx.tone(n === 2 ? 620 : 480, 0.05, 'triangle', 0.035, 200); }
       });
     },
     bot(m, S, T, i, dt) {
-      const P = T.p[i], v = m.vin[i];
-      if (P.fin || P.fall > 0 || P.air > 0) { v.a = false; return; }
-      if (P.ch < P.bR) v.a = true; else { v.a = false; P.bR = Math.random() < 0.12 ? R.range(0.3, 0.6) : R.range(0.7, 0.93); }
+      const P = T.p[i], v = m.vin[i]; v.a = v.b = false;
+      if (P.fin || P.air > 0 || P.stuck > 0) { P.bT = R.range(0.12, 0.32); return; }
+      P.bT -= dt; if (P.bT > 0) return;
+      let n = !T.mud[P.k + 2] && P.k + 2 <= NT ? 2 : !T.mud[P.k + 1] ? 1 : 2;
+      if (Math.random() < 0.08) n = 3 - n;
+      v[n === 2 ? 'b' : 'a'] = true; P.bT = 1;
     },
-    done(m, S, T, t) { return T.p.every(P => P.fin) || t > 32; },
-    result(m, S, T) { return T.p.map(P => P.fin ? 200 - P.fin : P.x); },
-    fmt: v => v > 100 ? `${(200 - v).toFixed(1)} s` : `${v.toFixed(1)} m`,
+    done(m, S, T, t) { return T.p.every(P => P.fin) || t > 34; },
+    result(m, S, T) { return T.p.map(P => P.fin ? 200 - P.fin : P.k); },
+    fmt: v => v > 100 ? `${(200 - v).toFixed(1)} s` : `${Math.round(v)} squares`,
     draw(m, S, T, g) {
       fair(g, m.t);
       for (let i = 0; i < 4; i++) {
         const P = T.p[i], L = ln(i); grassLane(g, i, m);
-        const X = x => 90 + x * SPX;
-        g.fillStyle = 'rgba(255,255,255,0.35)'; for (let k = 10; k < SACK; k += 10) { g.fillRect(X(k), L.y0 + 6, 3, L.h - 12); MGH.text(g, `${k}m`, X(k), L.y0 + 22, 12, 'rgba(255,255,255,0.8)'); }
-        for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#fff' : '#222'; g.fillRect(X(SACK), L.y0 + k * (L.h / 8), 12, L.h / 8); }
-        const hop = P.air > 0 ? Math.sin((1 - P.air / 0.45) * Math.PI) * 46 : 0, x = X(P.x), y = L.y0 + 96 - hop;
-        MGH.shadow(g, x, L.y0 + 128, 26, 0.3);
-        g.save(); if (P.fall > 0) { g.translate(x, L.y0 + 118); g.rotate(1.3); g.translate(-x, -(L.y0 + 118)); }
-        const sq = P.hold ? 1 - P.ch * 0.25 : 1;
-        g.save(); g.translate(x, L.y0 + 128); g.scale(1, sq); g.translate(-x, -(L.y0 + 128));
-        hero(g, m, i, x, y, 30, P.fall > 0 ? 'dizzy' : P.fin ? 'cheer' : 'determined', { look: { x: 1, y: 0 }, noIdle: true });
-        // the potato sack
-        g.fillStyle = '#b08850'; g.beginPath(); g.moveTo(x - 26, y + 2); g.quadraticCurveTo(x - 32, y + 34, x - 22, y + 34); g.lineTo(x + 22, y + 34); g.quadraticCurveTo(x + 32, y + 34, x + 26, y + 2); g.closePath(); g.fill();
-        g.strokeStyle = '#7a5a2a'; g.lineWidth = 2; g.stroke(); g.beginPath(); g.moveTo(x - 26, y + 4); for (let k = 0; k <= 8; k++) g.lineTo(x - 26 + k * 6.5, y + 4 + (k % 2) * 4); g.stroke();
-        g.fillStyle = 'rgba(90,60,20,0.5)'; MGH.text(g, 'No.' + (i + 1), x, y + 26, 11, 'rgba(90,60,20,0.8)', 'center', 'bold');
-        g.restore(); g.restore();
-        // the hop meter
-        if (P.hold) { const w = 70, bx = x - w / 2, by = y - 60; g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(bx - 2, by - 2, w + 4, 14); g.fillStyle = 'rgba(120,230,120,0.8)'; g.fillRect(bx + w * 0.68, by, w * 0.27, 10); g.fillStyle = '#ff6b6b'; g.fillRect(bx + w * 0.95, by, w * 0.05, 10); g.fillStyle = '#fff'; g.fillRect(bx + w * P.ch - 2, by - 3, 4, 16); }
-        msgAt(g, T, i, x, y - 70);
+        const gy = L.y0 + 118, X = k => TX0 + k * TW;
+        for (let k = 0; k <= NT; k++) {
+          const x = X(k);
+          if (T.mud[k]) { g.fillStyle = '#6a4a22'; MGH.rr(g, x - TW / 2 + 2, gy - 5, TW - 4, 16, 7); g.fill(); g.fillStyle = 'rgba(40,25,10,0.6)'; g.beginPath(); g.ellipse(x - 5, gy + 2, 6, 3, 0, 0, 7); g.ellipse(x + 7, gy + 4, 4, 2, 0, 0, 7); g.fill(); }
+          else { g.fillStyle = k % 2 ? '#e8e0c0' : '#f4ecd0'; MGH.rr(g, x - TW / 2 + 2, gy - 3, TW - 4, 12, 4); g.fill(); }
+        }
+        for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#fff' : '#222'; g.fillRect(X(NT) + TW / 2, L.y0 + 20 + k * 15, 10, 15); }
+        let x = X(P.k), y = gy - 30;
+        if (P.air > 0) { const f = 1 - P.air / P.dur; x = X(P.from) + (X(P.to) - X(P.from)) * f; y -= Math.sin(f * Math.PI) * (P.to - P.from > 1 ? 54 : 30); }
+        MGH.shadow(g, x, gy + 4, 20, 0.3);
+        const sink = P.stuck > 0 ? 8 : 0;
+        hero(g, m, i, x, y + sink, 24, P.stuck > 0 ? 'dizzy' : P.fin ? 'cheer' : 'determined', { look: { x: 1, y: 0 }, noIdle: true });
+        g.fillStyle = '#b08850'; g.beginPath(); g.moveTo(x - 21, y + sink + 2); g.quadraticCurveTo(x - 26, y + sink + 28, x - 18, y + sink + 28); g.lineTo(x + 18, y + sink + 28); g.quadraticCurveTo(x + 26, y + sink + 28, x + 21, y + sink + 2); g.closePath(); g.fill();
+        g.strokeStyle = '#7a5a2a'; g.lineWidth = 2; g.stroke();
+        if (P.stuck > 0) { g.fillStyle = 'rgba(90,60,25,0.85)'; g.beginPath(); g.ellipse(x, gy + 6, 26, 8, 0, 0, 7); g.fill(); }
+        msgAt(g, T, i, x, y - 40);
       }
+      MGH.text(g, 'A = short hop   ·   B = long hop', 640, 118, 18, '#1a0f3a', 'center', 'bold');
     },
   };
 
-  // ---------------------------------------------------------------- 2) BOOT TOSS: the boot whirls round faster and faster — let go at the right angle
+  // ---------------------------------------------------------------- 2) BOOT IN THE BARREL: whirl the boot and land it in a barrel
   const BPX = 11;
   const boot = {
-    name: 'Boot Toss', icon: '🥾', how: 'You whirl an old boot round and round — it speeds up. Press A to LET GO. Let go when the boot is heading UP and FORWARD (the yellow arrow) for the longest throw. Let go facing backwards and it\'s a foul! Best of 3 throws.',
-    init(m, S, T) { T.p = [0, 1, 2, 3].map(() => ({ n: 0, ph: 'spin', ang: Math.PI / 2, w: 2.5, st: 0, bx: 0, by: 0, vx: 0, vy: 0, best: 0, last: null, wait: 0, bA: null })); },
+    name: 'Boot in the Barrel', icon: '🥾', how: 'You whirl an old boot round and round — it speeds up and slows down, and a dotted marker slides along the field showing how far it would fly. Press A when the marker is over the BARREL — the boot flies at the next swing! Right in = 10 points, close = fewer. Three throws, each at a new barrel.',
+    init(m, S, T) { T.tg = [R.range(24, 40), R.range(48, 72), R.range(34, 60)]; T.p = [0, 1, 2, 3].map(() => ({ n: 0, ph: 'spin', ang: Math.PI / 2, w: 3, st: 0, bx: 0, by: 0, vx: 0, vy: 0, pts: 0, last: null, wait: 0, bTol: null })); },
+    // the boot always leaves at the best point of the swing (heading up & forward); its power is the spin speed when you pressed A
+    vel(P, w = P.w, a = Math.PI / 4) { const sp = 4 + w * 2.15; return { vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp, bx: Math.cos(a) * 1.1, by: Math.sin(a) * 1.1 }; },
+    pred(P) { const q = this.vel(P, P.lock || P.w), c = q.by - 1.4, t = (-q.vy + Math.sqrt(q.vy * q.vy - 4 * 4.9 * c)) / 9.8; return q.bx + q.vx * t; },
     update(m, S, T, dt) {
       tickMsgs(T, dt);
       T.p.forEach((P, i) => {
         if (P.ph === 'done') return;
         if (P.ph === 'spin') {
-          P.st += dt; P.w = Math.min(12, 2.5 + P.st * 1.9); P.ang -= P.w * dt;
-          const throwIt = m.pressed(i, 'a') || P.st > 6;
-          if (throwIt) {
-            // the boot moves along the circle's tangent (counter-clockwise on screen = forward over the top)
-            // the boot leaves along the circle's tangent: for a decreasing angle that is (sin a, -cos a)
-            const a = P.ang, sp = 4 + P.w * 2.15;
-            P.vx = Math.sin(a) * sp; P.vy = -Math.cos(a) * sp;
-            P.bx = Math.cos(a) * 1.1; P.by = Math.sin(a) * 1.1; P.ph = 'fly'; Sfx.whoosh ? Sfx.whoosh() : Sfx.tone(300, 0.1, 'sawtooth', 0.04, 600);
-            if (P.st > 6) say(T, i, 'DIZZY!', '#ffb13d');
-          }
+          P.st += dt; P.w = 7.2 + 4.2 * Math.sin(P.st * 1.4 - 1.4); const a0 = P.ang; P.ang -= P.w * dt;
+          if (!P.lock && (m.pressed(i, 'a') || P.st > 9)) { P.lock = P.w; Sfx.tone(520, 0.05, 'triangle', 0.04); }
+          // release as the boot sweeps through the up-and-forward point
+          const k0 = Math.floor((a0 - Math.PI / 4) / (Math.PI * 2)), k1 = Math.floor((P.ang - Math.PI / 4) / (Math.PI * 2));
+          if (P.lock && k1 !== k0) { P.ang = Math.PI / 4; Object.assign(P, this.vel(P, P.lock)); P.lock = 0; P.ph = 'fly'; Sfx.whoosh ? Sfx.whoosh() : Sfx.tone(300, 0.1, 'sawtooth', 0.04, 600); }
         } else if (P.ph === 'fly') {
-          // physics in metres, screen y is down so "up" is negative
           P.bx += P.vx * dt; P.by += P.vy * dt; P.vy += 9.8 * dt; P.spin = (P.spin || 0) + dt * 12;
           if (P.by >= 1.4) {
-            const d = P.bx > 0 ? P.bx : 0; P.last = d; P.ph = 'land'; P.wait = 1.1; P.n++;
-            if (d <= 0) say(T, i, 'FOUL!', '#ff6b6b'); else { say(T, i, `${d.toFixed(1)} m`, d > P.best ? '#7cf06a' : '#fff'); if (d > P.best) P.best = d; }
-            Sfx.thud();
+            const d = P.bx, off = Math.abs(d - T.tg[P.n]), pts = d <= 0 ? 0 : off < 1.6 ? 10 : Math.max(0, Math.round(8 - off / 1.5));
+            P.pts += pts; P.last = d; P.ph = 'land'; P.wait = 1.2; P.n++;
+            say(T, i, d <= 0 ? 'BACKWARDS!' : pts === 10 ? 'IN THE BARREL! +10' : pts ? `close! +${pts}` : 'missed', pts === 10 ? '#ffe680' : pts ? '#9fffa0' : '#ff9a9a');
+            if (pts === 10) Sfx.star(); else Sfx.thud();
           }
         } else if (P.ph === 'land') {
-          P.wait -= dt; if (P.wait <= 0) { if (P.n >= 3) P.ph = 'done'; else { P.ph = 'spin'; P.st = 0; P.w = 2.5; P.ang = Math.PI / 2; P.bA = null; } }
+          P.wait -= dt; if (P.wait <= 0) { if (P.n >= 3) P.ph = 'done'; else { P.ph = 'spin'; P.st = 0; P.ang = Math.PI / 2; P.bTol = null; } }
         }
       });
     },
     bot(m, S, T, i, dt) {
       const P = T.p[i], v = m.vin[i]; v.a = false;
-      if (P.ph !== 'spin') return;
-      if (P.bA === null) P.bA = { w: R.range(6, 11.5), err: R.range(-0.35, 0.35) * (Math.random() < 0.15 ? 2.5 : 1) };
-      // best release: velocity pointing 45° up-forward → angle where (sin a, -cos a) points up-right: a ≡ -3π/4 … approximate by checking velocity direction
-      const a = P.ang, vx = Math.sin(a), vy = -Math.cos(a), el = Math.atan2(-vy, vx);
-      if (P.w >= P.bA.w && vx > 0 && Math.abs(el - (Math.PI / 4 + P.bA.err)) < 0.2 && Math.random() < 0.55) v.a = !m.prev[i].a;
+      if (P.ph !== 'spin' || P.st < 0.8) return;
+      if (P.lock) return;
+      if (P.bTol === null) P.bTol = Math.random() < 0.2 ? R.range(3, 7) : R.range(0.5, 2.2);
+      const d = this.pred(P); if (d > 0 && Math.abs(d - T.tg[P.n]) < P.bTol && Math.random() < 0.3) v.a = !m.prev[i].a;
     },
     done(m, S, T) { return T.p.every(P => P.ph === 'done'); },
-    result(m, S, T) { return T.p.map(P => P.best); },
-    fmt: v => `${v.toFixed(1)} m`,
+    result(m, S, T) { return T.p.map(P => P.pts); },
+    fmt: v => `${Math.round(v)} pts`,
     draw(m, S, T, g) {
       fair(g, m.t);
       for (let i = 0; i < 4; i++) {
         const P = T.p[i], L = ln(i); grassLane(g, i, m);
-        const ox = 120, gy = L.y0 + 128, X = d => ox + d * BPX;
-        for (let k = 10; k <= 100; k += 10) { g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(X(k), L.y0 + 30, 2, L.h - 34); MGH.text(g, `${k}`, X(k), L.y0 + 26, 12, 'rgba(255,255,255,0.85)'); }
-        if (P.best > 0) { g.fillStyle = '#ffe680'; g.fillRect(X(P.best) - 1, L.y0 + 40, 3, L.h - 44); g.beginPath(); g.moveTo(X(P.best) + 2, L.y0 + 40); g.lineTo(X(P.best) + 18, L.y0 + 47); g.lineTo(X(P.best) + 2, L.y0 + 54); g.fill(); }
+        const ox = 120, gy = L.y0 + 128, X = d => ox + d * BPX, tg = T.tg[Math.min(2, P.n - (P.ph === 'land' ? 1 : 0))];
+        for (let k = 10; k <= 90; k += 10) { g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(X(k), L.y0 + 30, 2, L.h - 34); MGH.text(g, `${k}`, X(k), L.y0 + 26, 12, 'rgba(255,255,255,0.8)'); }
+        // the barrel
+        const bxr = X(tg); g.fillStyle = 'rgba(255,230,100,0.25)'; g.fillRect(bxr - 1.6 * BPX, gy - 40, 3.2 * BPX, 40);
+        g.fillStyle = '#8a5a2a'; MGH.rr(g, bxr - 16, gy - 34, 32, 34, 6); g.fill(); g.fillStyle = '#5a3a1a'; g.fillRect(bxr - 17, gy - 26, 34, 4); g.fillRect(bxr - 17, gy - 10, 34, 4); g.fillStyle = '#2a1a0a'; g.beginPath(); g.ellipse(bxr, gy - 34, 16, 5, 0, 0, 7); g.fill();
         g.fillStyle = '#d8c8a0'; g.fillRect(ox - 40, gy - 4, 80, 6);
         const hx = ox, hy = gy - 36;
         MGH.shadow(g, hx, gy, 24, 0.3);
-        hero(g, m, i, hx, hy, 28, P.st > 4.5 && P.ph === 'spin' ? 'dizzy' : 'determined', { look: { x: 1, y: 0 }, noIdle: true });
+        hero(g, m, i, hx, hy, 28, P.ph === 'spin' && P.w > 10 ? 'dizzy' : 'determined', { look: { x: 1, y: 0 }, noIdle: true });
         const R0 = 1.1 * 38;
         if (P.ph === 'spin') {
           const bx = hx + Math.cos(P.ang) * R0, by = hy - 8 + Math.sin(P.ang) * R0;
           g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy - 8, R0, 0, 7); g.stroke();
-          // ideal release arc (where the boot heads up & forward)
-          g.strokeStyle = 'rgba(255,230,80,0.7)'; g.lineWidth = 5; g.beginPath(); g.arc(hx, hy - 8, R0, Math.PI * 0.12, Math.PI * 0.38); g.stroke();
           g.strokeStyle = '#6a4a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(hx, hy - 8); g.lineTo(bx, by); g.stroke();
-          this.bootArt(g, bx, by, P.ang + Math.PI / 2);
-          // the arrow showing where the boot would fly now
-          const vx = Math.sin(P.ang), vy = -Math.cos(P.ang);
-          g.strokeStyle = vx > 0 && vy < 0 ? '#ffe680' : 'rgba(255,255,255,0.4)'; g.lineWidth = 3; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + vx * 30, by + vy * 30); g.stroke();
           for (let k = 1; k <= 3; k++) { g.globalAlpha = 0.2; this.bootArt(g, hx + Math.cos(P.ang + k * 0.25) * R0, hy - 8 + Math.sin(P.ang + k * 0.25) * R0, P.ang + k * 0.25 + Math.PI / 2); } g.globalAlpha = 1;
+          this.bootArt(g, bx, by, P.ang + Math.PI / 2);
+          // where it would land right now
+          const d = this.pred(P);
+          if (d > 0 && d < 100) { const px = X(d), inB = Math.abs(d - tg) < 1.6; g.strokeStyle = inB ? '#ffe680' : 'rgba(255,255,255,0.7)'; g.lineWidth = 3; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(px, gy - 50); g.lineTo(px, gy); g.stroke(); g.setLineDash([]); g.fillStyle = inB ? '#ffe680' : '#fff'; g.beginPath(); g.arc(px, gy - 52, 5, 0, 7); g.fill(); }
         } else if (P.ph === 'fly' || P.ph === 'land') {
           const bx = X(P.bx), by = gy - 8 + (P.by - 1.4) * 4.5;
           this.bootArt(g, bx, Math.min(gy - 6, by), P.spin || 0);
         }
-        MGH.text(g, `throw ${Math.min(3, P.n + (P.ph === 'spin' ? 1 : 0))}/3   best ${P.best.toFixed(1)} m`, 1260, L.y1 - 10, 15, '#fff', 'right', 'bold');
+        MGH.text(g, `throw ${Math.min(3, P.n + (P.ph === 'spin' ? 1 : 0))}/3   ${P.pts} pts`, 1260, L.y1 - 10, 15, '#fff', 'right', 'bold');
         msgAt(g, T, i, 300, L.y0 + 70);
       }
     },
     bootArt(g, x, y, a) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#6a3a1a'; g.beginPath(); g.moveTo(-5, -12); g.lineTo(5, -12); g.lineTo(5, 4); g.lineTo(14, 6); g.quadraticCurveTo(16, 12, 10, 12); g.lineTo(-6, 12); g.closePath(); g.fill(); g.fillStyle = '#3a1a08'; g.fillRect(-6, 10, 20, 3); g.strokeStyle = '#e8d8a0'; g.lineWidth = 1; g.beginPath(); g.moveTo(-3, -8); g.lineTo(3, -5); g.moveTo(-3, -4); g.lineTo(3, -1); g.stroke(); g.restore(); },
   };
 
-  // ---------------------------------------------------------------- 3) POGO HURDLES: press A just as the pogo lands for a power bounce
-  const PG = 1600, VS = 420, VB = 790, RUN = 230, PDUR = 30;
+  // ---------------------------------------------------------------- 3) POGO BALLOONS: bounce around your pen popping balloons
+  const COLW = 320, PGY = 690, PGG = 1400, PDUR = 32;
+  const colBox = (g, m, i, top) => { const ox = i * COLW; g.save(); g.beginPath(); g.rect(ox, top, COLW, 720 - top); g.clip(); g.translate(ox, 0); return ox; };
+  const colEnd = (g, i, top) => { g.restore(); if (i) { g.fillStyle = 'rgba(40,30,20,0.55)'; g.fillRect(i * COLW - 2, top, 4, 720 - top); } };
   const pogo = {
-    name: 'Pogo Hurdles', icon: '🦘', how: 'You bounce along on a pogo stick by yourself. Press A JUST as the stick lands to do a POWER BOUNCE — a big jump. Use power bounces to clear the hurdles (tall red ones need a well-timed one). Crash into one and you lose time. Go as far as you can!',
+    name: 'Pogo Balloons', icon: '🎈', how: 'You bounce on a pogo stick all by yourself. Steer LEFT and RIGHT, and HOLD A to bounce HIGH (let go for small bounces). Pop balloons with your head — gold ones are worth 3! Bumping a bee makes you dizzy. Most balloons wins.',
     init(m, S, T) {
-      T.h = []; let x = 700; while (x < RUN * PDUR + 800) { x += R.range(330, 560); T.h.push({ x, tall: Math.random() < 0.4 }); }
-      T.p = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, vy: VS, buf: 0, stun: 0, hits: 0, pb: 0, big: false, bP: false, lastH: -1 }));
+      T.seq = []; let t = 0.3; while (t < PDUR) { T.seq.push({ t, x: R.range(30, COLW - 30), y: R.range(230, 600), gold: Math.random() < 0.12, bee: Math.random() < 0.14, dir: R.pick([-1, 1]) }); t += R.range(0.45, 0.8); }
+      T.p = [0, 1, 2, 3].map(() => ({ x: COLW / 2, y: PGY, vy: 0, k: 0, pts: 0, dizzy: 0, items: [], face: 1 }));
     },
     update(m, S, T, dt, t) {
       tickMsgs(T, dt);
       if (t > PDUR) return;
       T.p.forEach((P, i) => {
-        P.pb = Math.max(0, P.pb - dt);
-        if (P.stun > 0) { P.stun -= dt; P.y = 0; return; }
-        if (m.pressed(i, 'a')) P.buf = 0.16;
-        P.buf = Math.max(0, P.buf - dt);
-        P.x += RUN * dt; P.vy -= PG * dt; P.y += P.vy * dt;
-        if (P.y <= 0) {
-          P.y = 0; P.big = P.buf > 0; P.vy = P.big ? VB : VS; P.buf = 0;
-          if (P.big) { P.pb = 0.3; Sfx.tone(880, 0.08, 'triangle', 0.04, 300); } else Sfx.tone(420, 0.04, 'triangle', 0.025);
+        while (P.k < T.seq.length && T.seq[P.k].t <= t) { const q = T.seq[P.k++]; P.items.push(Object.assign({ age: 0, x0: q.bee ? (q.dir > 0 ? -20 : COLW + 20) : q.x }, q)); }
+        P.dizzy = Math.max(0, P.dizzy - dt);
+        const ax = P.dizzy > 0 ? 0 : clamp(m.axis(i).x, -1, 1); if (Math.abs(ax) > 0.2) P.face = Math.sign(ax);
+        P.x = clamp(P.x + ax * 250 * dt, 22, COLW - 22);
+        P.vy += PGG * dt; P.y += P.vy * dt;
+        if (P.y >= PGY) { P.y = PGY; P.vy = P.dizzy > 0 ? -300 : m.held(i, 'a') ? -1080 : -720; Sfx.tone(m.held(i, 'a') ? 560 : 420, 0.03, 'triangle', 0.02); }
+        const hx = P.x, hy = P.y - 92;
+        for (const b of P.items) {
+          b.age += dt;
+          if (b.bee) { b.cx = b.x0 + b.dir * b.age * 110; b.cy = b.y + Math.sin(b.age * 6) * 12; if (b.cx < -40 || b.cx > COLW + 40) b.gone = true; }
+          else { b.cx = b.x + Math.sin(b.age * 1.4) * 10; b.cy = b.y - b.age * 14; if (b.age > 7) b.gone = true; }
+          if (!b.gone && Math.hypot(b.cx - hx, b.cy - hy) < 32) {
+            b.gone = true;
+            if (b.bee) { P.dizzy = 1.3; say(T, i, 'BZZT! dizzy', '#ffb13d'); Sfx.bad(); }
+            else { P.pts += b.gold ? 3 : 1; say(T, i, b.gold ? '+3!' : '+1', b.gold ? '#ffe680' : '#fff'); Sfx.pop(); MGH.burst(i * COLW + b.cx, b.cy, b.gold ? '#ffd23a' : '#ff6a8a', 10); }
+          }
         }
-        // hurdles: you must be above the bar as you pass it
-        for (let k = 0; k < T.h.length; k++) {
-          const h = T.h[k]; if (k <= P.lastH) continue; if (h.x > P.x + 12) break;
-          P.lastH = k;
-          const need = h.tall ? 140 : 66;
-          if (P.y < need) { P.stun = 1.0; P.hits++; P.vy = VS; say(T, i, 'CRASH!', '#ff6b6b'); Sfx.bad(); }
-          else say(T, i, h.tall ? 'CLEARED!' : 'hop!', '#7cf06a');
-        }
+        P.items = P.items.filter(b => !b.gone);
       });
     },
     bot(m, S, T, i, dt) {
-      const P = T.p[i], v = m.vin[i]; v.a = false;
-      if (P.stun > 0 || P.vy > 0) { P.bP = false; return; }
-      const tl = (P.vy + Math.sqrt(P.vy * P.vy + 2 * PG * P.y)) / PG;
-      if (tl > 0.09 || P.bP) return;
-      P.bP = true;
-      const nh = T.h.find((h, k) => k > P.lastH && h.x > P.x);
-      const d = nh ? nh.x - P.x : 999;
-      // a power bounce now clears the next hurdle if it is between ~60 and ~165 px ahead (tall) or 25–200 (low)
-      const lo = nh && nh.tall ? 70 : 30, hi = nh && nh.tall ? 160 : 195;
-      let go = d > lo && d < hi;
-      if (Math.random() < 0.08) go = !go;
-      if (go) v.a = true;
+      const P = T.p[i], v = m.vin[i]; v.a = false; v.ax = 0;
+      let best = null, bd = 1e9;
+      for (const b of P.items) if (!b.bee && b.cx !== undefined) { const d = Math.abs(b.cx - P.x) + (b.gold ? -80 : 0); if (d < bd) { bd = d; best = b; } }
+      if (best) { v.ax = clamp((best.cx - P.x) / 40, -1, 1) * (P.bNoise || 1); v.a = best.cy < 470; }
+      const bee = P.items.find(b => b.bee && Math.abs(b.cx - P.x) < 70 && Math.abs(b.cy - (P.y - 92)) < 120); if (bee) v.ax = P.x > bee.cx ? 1 : -1;
+      if (Math.random() < 0.02) P.bNoise = R.range(0.3, 1);
     },
     done(m, S, T, t) { return t > PDUR + 0.8; },
-    result(m, S, T) { return T.p.map(P => P.x / 40); },
-    fmt: v => `${v.toFixed(1)} m`,
+    result(m, S, T) { return T.p.map(P => P.pts); },
+    fmt: v => `${Math.round(v)} pts`,
     draw(m, S, T, g) {
       fair(g, m.t);
       for (let i = 0; i < 4; i++) {
-        const P = T.p[i], L = ln(i); grassLane(g, i, m, '#8ad06a', '#78c058');
-        const gy = L.y0 + 136, cam = P.x - 260, X = x => x - cam;
-        g.save(); g.beginPath(); g.rect(0, L.y0, 1280, L.h); g.clip();
-        g.fillStyle = '#c8a86a'; g.fillRect(0, gy, 1280, 12);
-        for (let k = Math.floor(cam / 200) * 200; k < cam + 1300; k += 200) { g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(X(k), L.y0 + 30, 2, 100); MGH.text(g, `${Math.round(k / 40)}m`, X(k) + 4, L.y0 + 42, 11, 'rgba(255,255,255,0.7)', 'left'); }
-        for (const h of T.h) {
-          const x = X(h.x); if (x < -30 || x > 1310) continue; const hh = h.tall ? 128 : 58;
-          g.fillStyle = '#ddd'; g.fillRect(x - 12, gy - hh, 3, hh); g.fillRect(x + 9, gy - hh, 3, hh);
-          for (let s = 0; s < 4; s++) { g.fillStyle = s % 2 ? '#fff' : (h.tall ? '#e8432a' : '#3f8ee8'); g.fillRect(x - 12 + s * 6, gy - hh - 4, 6, 9); }
+        const P = T.p[i]; colBox(g, m, i, 126);
+        g.fillStyle = MGH.grad(g, 126, 720, ['#bfe6ff', '#e8f6ff']); g.fillRect(0, 126, COLW, 600);
+        MGH.cloud(g, 60 + i * 30, 200, 0.4); g.fillStyle = '#7cc85a'; g.fillRect(0, PGY, COLW, 40); g.fillStyle = '#5aa840'; g.fillRect(0, PGY, COLW, 4);
+        tag(g, m, i, 8, 134);
+        for (const b of P.items) {
+          if (b.cx === undefined) continue;
+          if (b.bee) { g.save(); g.translate(b.cx, b.cy); g.scale(b.dir, 1); g.fillStyle = '#ffd23a'; g.beginPath(); g.ellipse(0, 0, 13, 9, 0, 0, 7); g.fill(); g.fillStyle = '#222'; g.fillRect(-5, -9, 4, 18); g.fillRect(3, -9, 4, 18); g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(-2, -12 + Math.sin(m.t * 40) * 2, 7, 4, -0.4, 0, 7); g.fill(); g.fillStyle = '#222'; g.beginPath(); g.arc(10, -2, 2, 0, 7); g.fill(); g.restore(); }
+          else { const c = b.gold ? '#ffd23a' : ['#ff5a7a', '#5aa8ff', '#7cf06a', '#c87aff'][Math.floor(b.t * 7) % 4]; g.strokeStyle = 'rgba(80,80,80,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(b.cx, b.cy + 22); g.quadraticCurveTo(b.cx + 6, b.cy + 34, b.cx, b.cy + 48); g.stroke(); const gr = g.createRadialGradient(b.cx - 6, b.cy - 8, 2, b.cx, b.cy, 22); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, c); gr.addColorStop(1, Char.shade(c, -0.3)); g.fillStyle = gr; g.beginPath(); g.ellipse(b.cx, b.cy, 18, 22, 0, 0, 7); g.fill(); if (b.gold) MGH.glow(g, b.cx, b.cy, 34, 'rgba(255,220,80,0.4)'); }
         }
-        const x = X(P.x), y = gy - P.y;
-        MGH.shadow(g, x, gy + 2, 18 * (1 - Math.min(0.6, P.y / 300)), 0.3);
-        g.save(); if (P.stun > 0) { g.translate(x, gy); g.rotate(-1.2); g.translate(-x, -gy); }
-        const comp = P.y < 14 ? (14 - P.y) / 14 * 8 : 0, peg = y - 24 + comp;
-        // the pogo: rubber tip, spring, foot pegs, shaft and handlebar
+        const x = P.x, y = P.y, comp = P.y >= PGY - 4 ? 6 : 0, peg = y - 24 + comp;
+        MGH.shadow(g, x, PGY + 4, 16, 0.3);
         g.fillStyle = '#222'; g.beginPath(); g.arc(x, y - 3, 4, 0, 7); g.fill();
-        g.strokeStyle = '#555'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x, y - 10); g.stroke();
-        g.strokeStyle = '#c0c0c8'; g.lineWidth = 2.5; g.beginPath(); for (let k = 0; k <= 6; k++) g.lineTo(x + (k % 2 ? 5 : -5), y - 10 - k * (peg - (y - 10)) / -6); g.stroke();
-        g.strokeStyle = '#e8432a'; g.lineWidth = 5; g.beginPath(); g.moveTo(x, peg); g.lineTo(x, peg - 66); g.stroke();
+        g.strokeStyle = '#c0c0c8'; g.lineWidth = 2.5; g.beginPath(); for (let k = 0; k <= 6; k++) g.lineTo(x + (k % 2 ? 5 : -5), y - 6 - k * (y - 6 - peg) / 6); g.stroke();
+        g.strokeStyle = '#e8432a'; g.lineWidth = 5; g.beginPath(); g.moveTo(x, peg); g.lineTo(x, peg - 62); g.stroke();
         g.fillStyle = '#333'; g.fillRect(x - 13, peg - 2, 26, 5);
-        hero(g, m, i, x - 2, peg - 30, 25, P.stun > 0 ? 'dizzy' : P.big && P.vy > 0 ? 'cheer' : 'determined', { look: { x: 1, y: 0 }, noIdle: true, hands: { n: { x: 0.25, y: -0.75, d: 0, o: false, m: true }, f: { x: 0.55, y: -0.75, d: 0, o: false, m: false } } });
-        g.strokeStyle = '#222'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 12, peg - 64); g.lineTo(x + 12, peg - 64); g.stroke(); g.lineCap = 'butt';
-        if (P.pb > 0) { g.globalAlpha = P.pb / 0.3; MGH.glow(g, x, gy, 50, 'rgba(255,230,100,0.8)'); g.globalAlpha = 1; }
-        g.restore(); g.restore();
-        MGH.text(g, `${(P.x / 40).toFixed(0)} m`, 1260, L.y0 + 26, 18, '#fff', 'right', 'bold');
-        msgAt(g, T, i, x + 60, y - 70);
+        hero(g, m, i, x - 2 * P.face, peg - 30, 24, P.dizzy > 0 ? 'dizzy' : 'happy', { look: { x: P.face, y: -0.4 }, noIdle: true });
+        g.strokeStyle = '#222'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 12, peg - 60); g.lineTo(x + 12, peg - 60); g.stroke(); g.lineCap = 'butt';
+        MGH.text(g, `${P.pts} 🎈`, COLW - 12, 152, 22, '#1a3a6a', 'right', 'bold');
+        msgAt(g, T, i, COLW / 2, 200);
+        colEnd(g, i, 126);
       }
-      const left = Math.max(0, PDUR - (S.stageT || 0)); MGH.text(g, `⏱ ${left.toFixed(0)}`, 640, 118, 22, '#1a0f3a', 'center', 'bold');
+      MGH.text(g, `⏱ ${Math.max(0, PDUR - (S.stageT || 0)).toFixed(0)}`, 640, 118, 20, '#1a0f3a', 'center', 'bold');
     },
   };
 
@@ -423,74 +419,77 @@
     },
   };
 
-  // ---------------------------------------------------------------- 6) RIVER VAULT: plant the pole near the bank, then push off at the top
-  const EDGE = 520, VPX = 40, WID = [5, 6.5, 8];
-  const vault = {
-    name: 'River Vault', icon: '🌊', how: 'You run at the river with a long pole. Press A to PLANT the pole — the closer to the water\'s edge, the farther you fly (too late and you run into the river!). Then press A again as the pole stands STRAIGHT UP to push off for extra distance. The river gets wider each round. Three rounds; total distance of good jumps counts.',
-    init(m, S, T) { T.r = 0; T.wait = 0; this.round(T); T.p.forEach(P => { P.tot = 0; }); },
-    round(T) { const keep = T.p ? T.p.map(P => P.tot) : [0, 0, 0, 0]; T.p = [0, 1, 2, 3].map(i => ({ ph: 'run', x: 80, q: 0, px: 0, f: 0, push: 1, pushed: false, d: 0, land: 0, ok: false, tot: keep[i], bP: R.range(8, 55), bQ: R.range(-0.08, 0.08) })); T.wait = 0; },
-    update(m, S, T, dt) {
+  // ---------------------------------------------------------------- 6) LILY PAD LEAP: hop across the river on drifting logs and lily pads
+  const RTOP = 150, RROWS = 6, RH = 76, RB = RTOP + 50 + RROWS * RH, RDUR = 40;
+  const rowY = r => r === 0 ? RB + 28 : r > RROWS ? RTOP + 25 : RB - (r - 0.5) * RH;
+  const ROWS = [];
+  const river = {
+    name: 'Lily Pad Leap', icon: '🐸', how: 'Cross the river by hopping onto drifting logs and lily pads. Press A (or UP) to hop forward a row, DOWN to hop back, and LEFT / RIGHT to walk along. Miss and you splash back to the start! Don\'t ride off the edge. Most crossings wins.',
+    init(m, S, T) {
+      ROWS.length = 0;
+      for (let r = 1; r <= RROWS; r++) { const n = R.int(2, 3), log = r % 2 === 0, sp = R.range(45, 95) * (r % 2 ? 1 : -1), pads = []; for (let k = 0; k < n; k++) pads.push({ o: k * (440 / n) + R.range(0, 40), w: log ? R.range(90, 120) : R.range(56, 70) }); ROWS.push({ sp, pads, log }); }
+      T.p = [0, 1, 2, 3].map(() => ({ r: 0, x: COLW / 2, hop: 0, from: 0, splash: 0, cross: 0, best: 0, bT: 0 }));
+    },
+    padX(r, k, t) { const R0 = ROWS[r - 1], p = R0.pads[k]; return ((p.o + R0.sp * t) % 440 + 440) % 440 - 60; },
+    on(r, x, t) { if (r === 0 || r > RROWS) return true; const R0 = ROWS[r - 1]; return R0.pads.some((p, k) => Math.abs(this.padX(r, k, t) - x) < p.w / 2 - 6); },
+    update(m, S, T, dt, t) {
       tickMsgs(T, dt);
-      if (T.r >= 3) return;
-      const W = WID[T.r] * VPX;
+      if (t > RDUR) return;
       T.p.forEach((P, i) => {
-        if (P.ph === 'run') {
-          P.x += 300 * dt;
-          if (m.pressed(i, 'a')) { const dd = EDGE - P.x; P.q = clamp(1 - dd / 220, 0, 1); P.px = P.x; P.ph = 'vault'; P.f = 0; Sfx.tone(500, 0.06, 'triangle', 0.04); if (P.q > 0.9) say(T, i, 'GREAT PLANT!', '#7cf06a'); }
-          else if (P.x > EDGE + 8) { P.ph = 'splash'; P.d = 0; P.land = 0; say(T, i, 'SPLASH!', '#8fe0ff'); Sfx.tone(180, 0.3, 'sine', 0.06, 60); MGH.burst(P.x, ln(i).y0 + 120, '#bfe8ff', 18); }
-        } else if (P.ph === 'vault') {
-          P.f += dt / 1.0;
-          if (m.pressed(i, 'a') && !P.pushed) { P.pushed = true; const e = Math.abs(P.f - 0.5); P.push = e < 0.06 ? 1.3 : e < 0.14 ? 1.15 : 0.95; say(T, i, P.push > 1.2 ? 'PERFECT PUSH!' : P.push > 1 ? 'good push' : 'mistimed', P.push > 1.2 ? '#ffe680' : P.push > 1 ? '#9fffa0' : '#ffb13d'); }
-          if (P.f >= 1) { P.d = (2.6 + 5.4 * P.q) * (P.pushed ? P.push : 0.9); P.land = P.px + P.d * VPX; P.ok = P.land >= EDGE + W + 10; P.ph = 'fly'; P.ft = 0; const tp = this.tip(P); P.fx0 = tp.x; P.fy0 = tp.y; }
-        } else if (P.ph === 'fly') {
-          P.ft += dt / 0.55;
-          if (P.ft >= 1) { P.ph = P.ok ? 'landed' : 'splash'; if (P.ok) { P.tot += P.d; say(T, i, `${P.d.toFixed(1)} m!`, '#7cf06a'); Sfx.ok(); } else { say(T, i, 'SPLASH!', '#8fe0ff'); Sfx.tone(180, 0.3, 'sine', 0.06, 60); MGH.burst(P.land, ln(i).y0 + 120, '#bfe8ff', 18); } }
-        }
+        if (P.splash > 0) { P.splash -= dt; if (P.splash <= 0) { P.r = 0; P.x = COLW / 2; } return; }
+        if (P.hop > 0) { P.hop -= dt; if (P.hop <= 0) {
+          if (!this.on(P.r, P.x, t)) { P.splash = 0.9; say(T, i, 'SPLASH!', '#8fe0ff'); Sfx.tone(200, 0.25, 'sine', 0.05, 70); MGH.burst(i * COLW + P.x, rowY(P.r), '#bfe8ff', 14); return; }
+          if (P.r > RROWS) { P.cross++; say(T, i, 'ACROSS! +1', '#ffe680'); Sfx.ok(); P.r = 0; P.x = COLW / 2; P.best = 0; }
+          else if (P.r > P.best) P.best = P.r;
+        } return; }
+        if (P.r >= 1 && P.r <= RROWS) { P.x += ROWS[P.r - 1].sp * dt; if (P.x < 8 || P.x > COLW - 8) { P.splash = 0.9; say(T, i, 'SWEPT AWAY!', '#8fe0ff'); Sfx.tone(200, 0.25, 'sine', 0.05, 70); return; } }
+        const a = m.axis(i); P.x = clamp(P.x + clamp(a.x, -1, 1) * 150 * dt, 14, COLW - 14);
+        const fwd = m.pressed(i, 'a') || m.pressed(i, 'up'), back = m.pressed(i, 'down');
+        if (fwd || (back && P.r > 0)) { P.from = P.r; P.r += fwd ? 1 : -1; P.hop = 0.24; Sfx.tone(700, 0.04, 'triangle', 0.03, 200); }
       });
-      if (T.p.every(P => P.ph === 'landed' || P.ph === 'splash')) { T.wait += dt; if (T.wait > 1.6) { T.r++; if (T.r < 3) this.round(T); } }
     },
-    tip(P) { const ang = -Math.PI * 0.85 + Math.min(1, P.f) * Math.PI * 0.7, bx = Math.min(P.px + 30, EDGE - 4); return { bx, x: bx + Math.cos(ang) * 84, y: Math.sin(ang) * 74 }; },
     bot(m, S, T, i, dt) {
-      const P = T.p[i], v = m.vin[i]; v.a = false;
-      if (P.ph === 'run' && EDGE - P.x < P.bP) v.a = true;
-      if (P.ph === 'vault' && !P.pushed && P.f >= 0.47 + P.bQ) v.a = true;
+      const P = T.p[i], v = m.vin[i]; v.a = false; v.ax = 0; v.down = false;
+      if (P.hop > 0 || P.splash > 0) return;
+      const t = S.stageT;
+      if (Math.random() < 0.004) { v.a = !m.prev[i].a; return; }
+      if (this.on(P.r + 1, P.x, t + 0.24) && this.on(P.r + 1, P.x, t + 0.5)) { P.bT -= dt; if (P.bT <= 0) { v.a = !m.prev[i].a; P.bT = R.range(0.05, 0.3); } return; }
+      // walk toward a spot the next row will reach, and away from the edges
+      let best = null, bd = 1e9;
+      if (P.r + 1 <= RROWS) ROWS[P.r].pads.forEach((p, k) => { const px = this.padX(P.r + 1, k, t + 0.5); if (px > 30 && px < COLW - 30) { const d = Math.abs(px - P.x); if (d < bd) { bd = d; best = px; } } });
+      if (best !== null) v.ax = clamp((best - P.x) / 30, -1, 1);
+      if (P.r >= 1 && (P.x < 40 || P.x > COLW - 40)) v.ax = P.x < 160 ? 1 : -1;
     },
-    done(m, S, T) { return T.r >= 3; },
-    result(m, S, T) { return T.p.map(P => P.tot); },
-    fmt: v => `${v.toFixed(1)} m`,
+    done(m, S, T, t) { return t > RDUR + 0.8; },
+    result(m, S, T) { return T.p.map(P => P.cross + P.best * 0.1); },
+    fmt: v => `${Math.floor(v + 1e-6)} crossings`,
     draw(m, S, T, g) {
-      fair(g, m.t);
-      const W = WID[Math.min(2, T.r)] * VPX;
-      MGH.text(g, `Round ${Math.min(3, T.r + 1)}/3 — river ${WID[Math.min(2, T.r)]} m wide`, 640, 120, 18, '#1a0f3a', 'center', 'bold');
+      fair(g, m.t, 110);
+      const t = S.stageT || 0;
       for (let i = 0; i < 4; i++) {
-        const P = T.p[i], L = ln(i), gy = L.y0 + 118;
-        grassLane(g, i, m);
-        // the river
-        g.fillStyle = MGH.grad(g, gy - 6, L.y1, ['#5ab8f0', '#2a78c0']); g.fillRect(EDGE, gy - 4, W, L.y1 - gy + 4);
-        for (let k = 0; k < 3; k++) { g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 2; g.beginPath(); for (let x = EDGE; x <= EDGE + W; x += 10) g.lineTo(x, gy + 6 + k * 8 + Math.sin(x * 0.05 + m.t * 3 + k) * 2); g.stroke(); }
-        g.fillStyle = '#8a6a3a'; g.fillRect(EDGE - 6, gy - 4, 6, 30); g.fillRect(EDGE + W, gy - 4, 6, 30);
-        let hx = P.x, hy = gy - 30, pole = null;
-        if (P.ph === 'vault') {
-          // the pole swings from behind to in front; the hero rides its top
-          const tp = this.tip(P);
-          pole = [tp.bx, gy, tp.x, gy + tp.y]; hx = tp.x; hy = gy + tp.y - 10;
-        } else if (P.ph === 'fly') {
-          const k = P.ft, ex = P.land, ey = P.ok ? gy - 30 : gy + 12;
-          hx = P.fx0 + (ex - P.fx0) * k; hy = (gy + P.fy0 - 10) + (ey - (gy + P.fy0 - 10)) * k - Math.sin(k * Math.PI) * 26;
-          const tp = this.tip({ px: P.px, f: 1 }); pole = [tp.bx, gy, tp.bx + (tp.x - tp.bx) * (1 - k * 0.3), gy + tp.y * (1 - k * 0.6)];
-        } else if (P.ph === 'landed') { hx = P.land; hy = gy - 30; }
-        else if (P.ph === 'splash') { hx = P.land || P.x; hy = gy + 12; }
-        if (pole) { g.strokeStyle = '#d8c070'; g.lineWidth = 4; g.beginPath(); g.moveTo(pole[0], pole[1]); g.lineTo(pole[2], pole[3]); g.stroke(); }
-        else if (P.ph === 'run') { g.strokeStyle = '#d8c070'; g.lineWidth = 4; g.beginPath(); g.moveTo(hx - 50, hy - 4); g.lineTo(hx + 80, hy + 6); g.stroke(); }
-        if (P.ph !== 'splash') MGH.shadow(g, hx, gy, 20, 0.25);
-        hero(g, m, i, hx, hy, 26, P.ph === 'splash' ? 'dizzy' : P.ph === 'landed' ? 'cheer' : 'determined', { look: { x: 1, y: 0 }, walk: P.ph === 'run' ? 1 : 0, noIdle: true });
-        if (P.ph === 'splash') { g.fillStyle = 'rgba(80,170,230,0.85)'; g.fillRect(hx - 30, gy + 14, 60, 20); }
-        if (P.ph === 'vault' && !P.pushed) { const bxm = 1100, w = 120; g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(bxm - 2, L.y0 + 50, w + 4, 14); g.fillStyle = 'rgba(255,230,100,0.8)'; g.fillRect(bxm + w * 0.44, L.y0 + 52, w * 0.12, 10); g.fillStyle = '#fff'; g.fillRect(bxm + w * P.f - 2, L.y0 + 48, 4, 18); MGH.text(g, 'push off!', bxm + w / 2, L.y0 + 44, 12, '#fff', 'center', 'bold'); }
-        MGH.text(g, `total ${P.tot.toFixed(1)} m`, 1260, L.y0 + 24, 15, '#fff', 'right', 'bold');
-        msgAt(g, T, i, Math.min(1100, hx), hy - 50);
+        const P = T.p[i]; colBox(g, m, i, RTOP);
+        g.fillStyle = '#7cc85a'; g.fillRect(0, RTOP, COLW, 50); g.fillRect(0, RB, COLW, 720 - RB);
+        g.fillStyle = MGH.grad(g, RTOP + 50, RB, ['#3a8ad0', '#5ab0e8']); g.fillRect(0, RTOP + 50, COLW, RB - RTOP - 50);
+        for (let r = 1; r <= RROWS; r++) {
+          const y = rowY(r), R0 = ROWS[r - 1];
+          g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= COLW; x += 12) g.lineTo(x, y + 26 + Math.sin(x * 0.06 + t * 3 * Math.sign(R0.sp) + r) * 2); g.stroke();
+          R0.pads.forEach((p, k) => {
+            const x = this.padX(r, k, t);
+            if (R0.log) { g.fillStyle = '#8a5a2a'; MGH.rr(g, x - p.w / 2, y - 14, p.w, 28, 14); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#c8a070'; g.beginPath(); g.ellipse(x + p.w / 2 - 6, y, 6, 12, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(90,60,30,0.5)'; g.beginPath(); g.moveTo(x - p.w / 2 + 10, y - 5); g.lineTo(x + p.w / 2 - 20, y - 5); g.moveTo(x - p.w / 2 + 16, y + 6); g.lineTo(x + p.w / 2 - 14, y + 6); g.stroke(); }
+            else { g.fillStyle = '#3fa040'; g.beginPath(); g.ellipse(x, y, p.w / 2, 18, 0, 0.35, Math.PI * 2); g.lineTo(x, y); g.fill(); g.strokeStyle = '#2a7a2a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ff9ad0'; g.beginPath(); g.arc(x - p.w / 5, y - 4, 4, 0, 7); g.fill(); }
+          });
+        }
+        tag(g, m, i, 8, RTOP + 8);
+        let x = P.x, y = rowY(P.r) - 22;
+        if (P.hop > 0) { const f = 1 - P.hop / 0.24; y = rowY(P.from) + (rowY(P.r) - rowY(P.from)) * f - 22 - Math.sin(f * Math.PI) * 26; }
+        if (P.splash > 0) { g.fillStyle = 'rgba(200,235,255,0.8)'; g.beginPath(); g.ellipse(x, rowY(P.r) + 6, 26 * (1 - P.splash / 0.9) + 8, 8, 0, 0, 7); g.fill(); }
+        else hero(g, m, i, x, y, 20, 'determined', { look: { x: 0, y: -1 }, noIdle: true });
+        MGH.text(g, `${P.cross} 🐸`, COLW - 12, RTOP + 30, 22, '#1a3a1a', 'right', 'bold');
+        msgAt(g, T, i, COLW / 2, RTOP + 80);
+        colEnd(g, i, RTOP);
       }
+      MGH.text(g, `⏱ ${Math.max(0, RDUR - t).toFixed(0)}`, 640, 140, 20, '#1a0f3a', 'center', 'bold');
     },
   };
-
-  MGM.def({ id: 'sillyfair', name: 'Silly Sports Fair', how: 'A goofy county-fair sports day — six silly events, one after another.', stages: [sack, boot, pogo, plank, pizza, vault] });
+  MGM.def({ id: 'sillyfair', name: 'Silly Sports Fair', how: 'A goofy county-fair sports day — six silly events, one after another.', stages: [sack, boot, pogo, plank, pizza, river] });
 })();
