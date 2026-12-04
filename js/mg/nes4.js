@@ -9,9 +9,9 @@
   MG.def({
     id: 'balloonjoust', name: 'Balloon Joust', type: 'Arena', controls: 'Move + hold A to rise', dur: 90,
     rows: [['pad', 'Drift left / right (off one side, back on the other)'], ['a', 'HOLD to flap up · let go to sink']],
-    how: 'Everyone floats on two balloons. HOLD A to flap upward, let go to sink. Bump into a rival from ABOVE to pop one of their balloons (+1) — pop their last one and they splash into the sea (+2 more)! Bump from below and YOU get popped. Stay away from the water: the big fish snaps at anyone flying too low. Splashed players come back after a moment. Most points wins!',
+    how: 'Everyone floats on two balloons. HOLD A to flap upward, let go to sink. Bump into a rival from ABOVE to pop one of their balloons (+1) — pop their last one and they splash into the sea (+2 more)! Bump from below and YOU get popped. Stay in the middle of the sky: storm clouds line the top and their lightning pops a balloon if you float up into them, and the big fish snaps at anyone flying too low over the water. Splashed players come back after a moment. Most points wins!',
     wins: 'Most points.',
-    init(m, S) { S.p = [0, 1, 2, 3].map(i => ({ x: SPAWN[i][0], y: SPAWN[i][1], vx: 0, vy: 0, bal: 2, ground: true, dead: 0, inv: 1.5, pts: 0, face: i % 2 ? -1 : 1, flap: 0, fall: false, bT: 0, tgt: null })); S.fish = null; S.fishCD = 3; S.splash = []; },
+    init(m, S) { S.p = [0, 1, 2, 3].map(i => ({ x: SPAWN[i][0], y: SPAWN[i][1], vx: 0, vy: 0, bal: 2, ground: true, dead: 0, inv: 1.5, pts: 0, face: i % 2 ? -1 : 1, flap: 0, fall: false, bT: 0, tgt: null })); S.fish = null; S.fishCD = 3; S.splash = []; S.zaps = []; },
     spawn(S, i) { const P = S.p[i]; Object.assign(P, { x: SPAWN[i][0], y: SPAWN[i][1], vx: 0, vy: 0, bal: 2, ground: true, dead: 0, inv: 2, fall: false }); },
     update(m, S, dt) {
       S.fishCD -= dt;
@@ -28,6 +28,8 @@
         const oy = P.y; P.x += P.vx * dt; P.y += P.vy * dt;
         if (P.x < -20) P.x += 1320; if (P.x > 1300) P.x -= 1320;
         if (P.y < 150) { P.y = 150; P.vy = Math.abs(P.vy) * 0.4; }
+        // storm clouds line the sky: float your balloons up into them and the lightning pops one
+        if (P.y < 162 && !P.fall && P.inv <= 0) this.zap(m, S, i);
         P.ground = false;
         if (!P.fall) for (const [px, py, pw] of PLAT) {
           if (P.x > px - 8 && P.x < px + pw + 8) {
@@ -51,6 +53,12 @@
         }
       }
       S.splash.forEach(s => { s.t += dt; }); S.splash = S.splash.filter(s => s.t < 1);
+      S.zaps.forEach(z => { z.t += dt; }); S.zaps = S.zaps.filter(z => z.t < 0.45);
+    },
+    zap(m, S, i) {
+      const P = S.p[i]; P.bal--; P.inv = 1.2; P.vy = 200; P.y = Math.max(P.y, 172); S.zaps.push({ x: P.x, t: 0 });
+      Sfx.zap ? Sfx.zap() : Sfx.pop(); MG.shakeAmt = 4; MGH.burst(P.x, P.y - 90, ['#fff7a0', '#9fe0ff'], 16, { speed: 240 }); MGH.pop('ZAP! Too high!', P.x, P.y - 120, '#fff7a0', 22);
+      if (P.bal <= 0) { P.fall = true; P.vy = 0; }
     },
     pop(m, S, lo, hi) {
       const P = S.p[lo]; P.bal--; P.inv = 1; S.p[hi].pts += 1; Sfx.pop(); MGH.burst(P.x, P.y - 70, m.players[lo].color, 14, { speed: 220 });
@@ -74,7 +82,7 @@
       if (P.tgt >= 0) { const Q = S.p[P.tgt], dx = dxTo(Q); if (Q.y > P.y - 10) { tx = P.x + dx; ty = Q.y - 45; } else { tx = P.x - Math.sign(dx || 1) * 120; ty = Math.max(P.alt || 300, Q.y + 140); } }
       // flee anyone hovering just above us
       S.p.forEach((Q, j) => { if (j !== i && Q.dead <= 0 && !Q.fall && Math.abs(dxTo(Q)) < 90 && Q.y < P.y - 10 && Q.y > P.y - 110) tx = P.x - Math.sign(dxTo(Q) || 1) * 150; });
-      ty = clamp(ty, 160, WATER - 130);
+      ty = clamp(ty, 230, WATER - 130);
       v.ax = clamp((tx - P.x) / 70, -1, 1);
       v.a = (P.y - ty + P.vy * 0.3) > 0 || P.y > WATER - 110;
     },
@@ -90,6 +98,12 @@
         g.fillStyle = '#3a8a2a'; for (let x = px + 6; x < px + pw; x += 14) { g.beginPath(); g.moveTo(x, py - 3); g.lineTo(x + 4, py - 10); g.lineTo(x + 8, py - 3); g.fill(); }
         g.fillStyle = '#4a3218'; for (let x = px + 20; x < px + pw - 10; x += 60) { g.beginPath(); g.moveTo(x, py + 22); g.lineTo(x + 12, py + 22); g.lineTo(x + 6, py + 40); g.fill(); }
       }
+      // the storm ceiling: dark clouds with crackling sparks, and lightning bolts when someone touches it
+      for (let x = -30, k = 0; x < 1320; x += 70, k++) { const y = 52 + Math.sin(k * 1.7 + m.t * 0.8) * 4; g.fillStyle = k % 2 ? '#3a3a5a' : '#2a2a48'; g.beginPath(); g.arc(x, y, 34, 0, 7); g.arc(x + 36, y + 10, 26, 0, 7); g.fill(); }
+      g.fillStyle = '#1e1e36'; g.fillRect(0, 40, 1280, 22);
+      for (let k = 0; k < 6; k++) { const sx = (k * 233 + Math.floor(m.t * 3) * 97) % 1280; if (Math.sin(m.t * 9 + k * 2) > 0.6) { g.strokeStyle = 'rgba(255,247,160,0.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx, 74); g.lineTo(sx + 6, 84); g.lineTo(sx - 2, 90); g.lineTo(sx + 5, 100); g.stroke(); } }
+      S.p.forEach(P => { if (P.dead <= 0 && !P.fall && P.y < 215) { const k = (215 - P.y) / 55; g.fillStyle = `rgba(255,240,140,${0.25 * k})`; g.beginPath(); g.ellipse(P.x, 78, 60, 16, 0, 0, 7); g.fill(); } });
+      (S.zaps || []).forEach(z => { const a = 1 - z.t / 0.45; g.strokeStyle = `rgba(255,250,190,${a})`; g.lineWidth = 5; g.beginPath(); g.moveTo(z.x - 10, 70); for (let q = 1; q <= 5; q++) g.lineTo(z.x + (q % 2 ? 12 : -12), 70 + q * 20); g.stroke(); g.strokeStyle = `rgba(160,220,255,${a})`; g.lineWidth = 2; g.stroke(); });
       // fish
       if (S.fish) { const F = S.fish, k = F.t < 0.7 ? F.t / 0.7 : Math.max(0, 1 - (F.t - 0.7) / 0.6), y = WATER + 30 - k * 110; g.save(); g.translate(F.x, y); g.fillStyle = '#4a7ab8'; g.beginPath(); g.ellipse(0, 0, 34, 48, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-26, -30); g.lineTo(26, -30); g.lineTo(0, -4 + (F.t > 0.6 && F.t < 0.9 ? -20 : 0)); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(-14, -14, 5, 0, 7); g.arc(14, -14, 5, 0, 7); g.fill(); g.restore(); }
       for (let i = 0; i < 4; i++) {
@@ -142,12 +156,19 @@
         P.inv = Math.max(0, P.inv - dt); P.cd = Math.max(0, P.cd - dt); P.star = Math.max(0, P.star - dt);
         const a = m.axis(i); let d = -1;
         if (Math.abs(a.x) > 0.4 || Math.abs(a.y) > 0.4) d = Math.abs(a.x) > Math.abs(a.y) ? (a.x > 0 ? 1 : 3) : (a.y > 0 ? 2 : 0);
+        P.turnT = Math.max(0, (P.turnT || 0) - dt);
         if (d >= 0) {
-          P.dir = d; const [dx, dy] = DIRS[d], sp = 3.4 * dt;
-          // slide into the lane centre so corners are easy to take
-          if (dx) { const off = Math.round(P.y) - P.y; if (Math.abs(off) > 0.02) P.y += Math.sign(off) * Math.min(Math.abs(off), sp); }
-          else { const off = Math.round(P.x) - P.x; if (Math.abs(off) > 0.02) P.x += Math.sign(off) * Math.min(Math.abs(off), sp); }
-          const nx = P.x + dx * sp, ny = P.y + dy * sp; if (this.free(S, nx, ny, i)) { P.x = nx; P.y = ny; }
+          // a new direction first just turns the tank on the spot (a short beat), so it never lurches somewhere you didn't push
+          if (d !== P.dir) { P.dir = d; P.turnT = 0.09; }
+          const [dx, dy] = DIRS[d], sp = 3.4 * dt;
+          if (P.turnT <= 0) {
+            const nx = P.x + dx * sp, ny = P.y + dy * sp;
+            if (this.free(S, nx, ny, i)) { P.x = nx; P.y = ny; }
+            else { // blocked: if you're only slightly off a lane, ease into it so corners are easy to take
+              if (dx) { const off = Math.round(P.y) - P.y; if (Math.abs(off) > 0.02 && Math.abs(off) < 0.5 && this.free(S, P.x + dx * 0.3, Math.round(P.y), i)) P.y += Math.sign(off) * Math.min(Math.abs(off), sp); }
+              else { const off = Math.round(P.x) - P.x; if (Math.abs(off) > 0.02 && Math.abs(off) < 0.5 && this.free(S, Math.round(P.x), P.y + dy * 0.3, i)) P.x += Math.sign(off) * Math.min(Math.abs(off), sp); }
+            }
+          }
         }
         if (S.star && Math.abs(P.x - S.star[0]) < 0.6 && Math.abs(P.y - S.star[1]) < 0.6) { P.star = 12; S.star = null; S.starT = 14; Sfx.star(); MGH.pop('⭐ POWER SHOTS!', TX + P.x * TT, TY + P.y * TT - 30, m.players[i].color, 22); }
         const mine = S.sh.filter(s => s.o === i).length;

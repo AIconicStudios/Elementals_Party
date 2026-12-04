@@ -13,9 +13,40 @@
   NC.ROPES = [];
   [190, 300, 410, 520, 760, 870, 980, 1090].forEach(c => NC.ROPES.push(c - 22, c + 22));
   // numbers sit on single chains at staggered heights, so you can switch chains to dodge the ones you don't want
-  // the bottom of every chain is kept clear (so you can always climb on from an island), and the two chains of a pair
-  // use opposite heights, so whichever number you want to dodge, the chain beside it is clear at that height
-  NC.makeTags = () => { const T = [], H = [0, 0.23, 0.46, 0.69]; NC.ROPES.forEach((rx, r) => { [r % 2, (r % 2) + 2].forEach(k => T.push({ r, x: rx, y: NC.TOP + 40 + H[k] * 290, v: R.int(1, 9), t: 0, sw: R.range(0, 6) })); }); return T; };
+  // Numbers are laid out at random, then CHECKED: a path-finder walks every hand height on every chain (climbing, and
+  // swinging sideways to the next chain) starting from the chain bottoms, and the layout is only used if every single
+  // number can be reached while touching no other number, and every chain can be reached. Otherwise it re-rolls.
+  const HY0 = NC.TOP - 6, HY1 = NC.BOT - 6, STEP = 2, TX = 22, TY = 34; // hand height range while on a chain, touch box
+  NC.HY = [HY0, HY1, STEP, TY];
+  NC.verify = (T, keep) => {
+    const nR = NC.ROPES.length, nY = Math.floor((HY1 - HY0) / STEP) + 1, on = [];
+    for (let r = 0; r < nR; r++) on.push(T.filter(t => t.r === r));
+    const touch = (r, y) => on[r].filter(t => Math.abs(t.y - y) < TY);
+    const free = (r, k) => !on[r].some(t => Math.abs(t.y - (HY0 + k * STEP)) < TY + 6); // a little safety margin
+    const seen = new Uint8Array(nR * nY), q = [];
+    const push = (r, k) => { if (k < 0 || k >= nY || seen[r * nY + k] || !free(r, k)) return; seen[r * nY + k] = 1; q.push([r, k]); };
+    // a chain can be boarded from the ground if it hangs over (or right at the edge of) an island
+    NC.ROPES.forEach((rx, r) => { if (NC.ISL.some(([a, b]) => rx > a - 12 && rx < b + 12)) push(r, nY - 1); });
+    while (q.length) { const [r, k] = q.pop(); push(r, k - 1); push(r, k + 1); for (const d of [-1, 1]) { const nb = NC.near(r, d); if (nb >= 0) push(nb, k); } }
+    const reachChains = NC.ROPES.every((_, r) => { for (let k = 0; k < nY; k++) if (seen[r * nY + k]) return true; return false; });
+    const bad = T.filter(t => { // some hand height touching ONLY this number, next to a reached free spot (same chain or a neighbour)
+      for (let k = 0; k < nY; k++) { const y = HY0 + k * STEP, tt = touch(t.r, y); if (tt.length !== 1 || tt[0] !== t) continue;
+        if ((k > 0 && seen[t.r * nY + k - 1]) || (k < nY - 1 && seen[t.r * nY + k + 1])) return false;
+        for (const d of [-1, 1]) { const nb = NC.near(t.r, d); if (nb >= 0 && seen[nb * nY + k]) return false; } }
+      return true; });
+    return { ok: reachChains && !bad.length, bad, reachChains, seen: keep ? seen : null, nY };
+  };
+  NC.makeTags = () => {
+    for (let tries = 0; tries < 400; tries++) {
+      const T = [];
+      NC.ROPES.forEach((rx, r) => { const n = Math.random() < 0.55 ? 2 : 1, ys = [];
+        for (let a = 0; a < 30 && ys.length < n; a++) { const y = Math.round(R.range(NC.TOP + 34, NC.BOT - 96)); if (ys.every(z => Math.abs(z - y) > 104)) ys.push(y); }
+        ys.forEach(y => T.push({ r, x: rx, y, v: R.int(1, 9), t: 0, sw: R.range(0, 6) })); });
+      if (T.length >= 22 && NC.verify(T).ok) return T;
+    }
+    // fallback (never needed in testing): one number per chain, alternating high/low
+    return NC.ROPES.map((rx, r) => ({ r, x: rx, y: r % 2 ? 300 : 400, v: R.int(1, 9), t: 0, sw: 0 }));
+  };
 
   // ---------------------------------------------------------------- the NES palette and pixel helpers
   const P = { brick: '#c84c0c', brickHi: '#fca044', brickLo: '#7c0800', grass: '#00a800', grassHi: '#b8f818', dirt: '#a85010', dirtLo: '#503000', water: '#0000a8', waterHi: '#3cbcfc', white: '#fcfcfc', green: '#b8f818', chain: '#ac7c00', chainHi: '#fcd800' };

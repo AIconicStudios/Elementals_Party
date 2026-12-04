@@ -181,9 +181,12 @@
     summit: 'A = jump. Bonk the ice above to smash a hole, jump through, ride the clouds. First to the flag on top wins.',
     germduel: 'Move/↓ drop, A/B turn. Line up 4 of a colour to bust germs. Clear your jar first — best of 3.',
     munchmaze: 'Steer the maze, eat dots. Big orbs power you up to chomp ghosts and rivals (+5). Most points wins.',
-    balloonjoust: 'Hold A to flap up, let go to sink. Bump rivals from ABOVE to pop their balloons. Avoid the fish. Most points.',
+    balloonjoust: 'Hold A to flap up, let go to sink. Bump rivals from ABOVE to pop their balloons. Too high and the storm clouds zap a balloon, too low and the fish bites. Most points.',
     bricktanks: 'Drive and fire (A). Smash bricks, hit tanks (+2) and rival bases (+3). Guard your own base. Most points.',
     rampriders: 'Hold A to ride, hold B for turbo (watch the heat). Lean with left/right in the air and land level. First to finish.',
+    roadhop: 'Hop across the traffic, then ride logs and turtles over the river. Reach a lily nook: +1, firefly nook +3. Hit or splash = back to the start.',
+    skyshot: 'Move your crosshair, A shoots. Puffbird or balloon +1, golden puffbird +3, storm cloud -2.',
+    neontrail: 'Turn with the stick, hold B to boost. Do not hit any wall. +1 each time a rival crashes, +2 for the last rider.',
     clockduel: 'A = jump, B = power (UP+B recover). Ride the clock hands. Knock your rival out 3 times.',
   };
   Object.entries(H).forEach(([id, s]) => { const g = MG.byId[id]; if (g) { g.howLong = g.how; g.how = s; } });

@@ -19,5 +19,6 @@ MG.retire([
   'statues', 'camo', 'nightfright', 'pinata', // removed on request
   'forge', 'sumo', 'rune', 'standoff', 'coinrun', 'rally',
   'mirror', 'hammer', 'whack', // removed on request
+  'rampriders', // replaced by new retro games
   'trail', 'doors', 'quickdraw', 'cliffdive', 'boomerang', 'storm', 'skijump', // removed on request // removed on request (Coin Run's coins now live in Cloud Hop)
 ]);

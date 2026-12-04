@@ -284,7 +284,7 @@
             if (b === 1) { const gr = g.createLinearGradient(0, y, 0, y + 22); gr.addColorStop(0, '#e8faff'); gr.addColorStop(1, '#7ac8f0'); g.fillStyle = gr; g.fillRect(x + 1, y, BW - 2, 22); g.strokeStyle = 'rgba(40,110,170,0.6)'; g.lineWidth = 1.5; g.strokeRect(x + 1.5, y + 0.5, BW - 3, 21); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(x + 4, y + 3, 12, 3); }
             else { g.fillStyle = '#7a7a86'; g.fillRect(x + 1, y, BW - 2, 22); g.fillStyle = '#9a9aa6'; g.fillRect(x + 3, y + 2, BW - 6, 5); }
           }
-          if (f.crit) { const cx = f.crit.x; g.save(); g.translate(cx, y); g.scale(f.crit.dir, 1); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, -10, 13, 11, 0, 0, 7); g.fill(); g.strokeStyle = '#bcd'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#223'; g.beginPath(); g.arc(6, -13, 2, 0, 7); g.fill(); g.fillStyle = '#f9a'; g.beginPath(); g.arc(11, -9, 2.5, 0, 7); g.fill(); g.restore(); }
+          if (f.crit) CUTE.puff(g, f.crit.x, y, f.crit.dir, m.t, k);
           if (k === NF) { g.fillStyle = '#5a3a1a'; g.fillRect(CW / 2 - 2, y - 70, 4, 70); g.fillStyle = m.players[i].color; g.beginPath(); g.moveTo(CW / 2 + 2, y - 70); g.lineTo(CW / 2 + 40, y - 58 + Math.sin(m.t * 5) * 3); g.lineTo(CW / 2 + 2, y - 46); g.fill(); }
           if (k < NF) MGH.text(g, String(k), 10, y - 6, 12, 'rgba(30,60,100,0.6)', 'left', 'bold');
         }

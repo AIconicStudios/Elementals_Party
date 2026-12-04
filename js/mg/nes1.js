@@ -208,7 +208,7 @@ const TR = {
         g.fillStyle = open ? '#ffe680' : '#6a3a1a'; g.fillRect(hx - 8, hy - 22, 16, 22); if (open) MGH.glow(g, hx, hy - 14, 40, `rgba(255,230,120,${0.5 + 0.3 * Math.sin(m.t * 8)})`);
         for (const f of D.fruit) if (!f.got) { const fx = f.c * 40 + 20, fy = f.r * 40 + 20 + Math.sin(m.t * 3 + f.c) * 3; g.font = '24px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(f.ic, fx, fy); g.textBaseline = 'alphabetic'; }
         // the grumpy nut
-        const N = D.nut; g.save(); g.translate(N.x, N.y - 14); g.scale(N.face || 1, 1); const ng = g.createRadialGradient(-4, -5, 2, 0, 0, 15); ng.addColorStop(0, '#d8a060'); ng.addColorStop(1, '#7a4a1a'); g.fillStyle = ng; g.beginPath(); g.ellipse(0, 0, 14, 13 + Math.abs(Math.sin(m.t * 10)) * 1.5, 0, 0, 7); g.fill(); g.fillStyle = '#4a2a0a'; g.beginPath(); g.moveTo(-6, -12); g.lineTo(0, -19); g.lineTo(6, -12); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(4, -2, 4, 0, 7); g.fill(); g.fillStyle = '#000'; g.beginPath(); g.arc(5, -2, 2, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -8); g.lineTo(8, -6); g.stroke(); g.restore();
+        const N = D.nut; CUTE.acorn(g, N.x, N.y, N.face || 1, m.t, k * 3, false);
         const P = D.p;
         if (D.bonk > 0) { g.globalAlpha = 0.5 + 0.5 * Math.sin(m.t * 30); }
         hero(g, m, i, P.x, P.y, 15, D.bonk > 0 ? 'dizzy' : S.roundWin === k ? 'cheer' : 'determined', { look: look(P), walk: walkK(P) });
