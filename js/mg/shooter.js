@@ -6,7 +6,7 @@
 // SPEED · MISSILE · RIPPLE · LASER · OPTION (a drone that copies your shots) · SHIELD. Most points wins.
 (() => {
   const SC = 120, T_CAVE = 20, T_FIRE = 46, T_BOSS = 66, DUR = 105;
-  const SLOTS = ['SPEED', 'MISSILE', 'RIPPLE', 'LASER', 'OPTION', 'SHIELD'], SHORT = ['SPD', 'MSL', 'RPL', 'LSR', 'OPT', 'SHD'];
+  const SLOTS = ['SPEED', 'MISSILE', 'RIPPLE', 'LASER', 'OPTION', 'SHIELD'], SHORT = ['SPEED', 'MISSILE', 'RIPPLE', 'LASER', 'OPTION', 'SHIELD'], MAXL = [4, 2, 1, 1, 3, 1];
   const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
   // terrain amplitude by world position: none in open space, walls in the caverns, low molten ridges in the corona
   const amp = wx => { const t = wx / SC; return smooth(T_CAVE - 1, T_CAVE + 3, t) * (1 - smooth(T_FIRE - 1, T_FIRE + 2, t)) + 0.55 * smooth(T_FIRE, T_FIRE + 3, t) * (1 - smooth(T_BOSS - 2, T_BOSS + 1, t)); };
@@ -64,14 +64,14 @@
   MG.def({
     id: 'squadron', name: 'Nebula Squadron', type: 'Arena', controls: 'Fly + hold A fire, B power-up', dur: DUR,
     rows: [['pad', 'Fly your ship'], ['a', 'Hold to fire'], ['b', 'Take the lit power-up']],
-    how: 'Fly through space as a squadron of four — hold A to keep firing. Shoot down red enemies and whole formations to drop orange CAPSULES. Each capsule moves the light along your power bar (at the bottom); press B to take the lit power: SPEED, MISSILE, RIPPLE, LASER, OPTION (a drone that copies your shots) or SHIELD. Fly through the asteroids, the living caverns (don\'t touch the walls!) and the fiery corona, then team up to beat the Hive Core boss. Crashing costs you some power. Most points wins!',
+    how: 'Fly through space as a squadron of four — hold A to keep firing. Shoot down red enemies and whole formations to drop orange CAPSULES. Each capsule moves the light one step along your power bar (at the bottom); press B to take the lit power, or keep collecting to reach a better one: SPEED (up to ×4), MISSILE (ground missiles, then twin up & down), RIPPLE (growing rings), LASER (a long piercing beam), OPTION (up to 3 drones that copy every shot) or SHIELD (a force field that takes 6 hits). Get shot and you lose ALL your power! Fly through the asteroids, the living caverns (don\'t touch the walls!) and the fiery corona, then team up to beat the Hive Core boss. Most points wins!',
     wins: 'Most points (enemies shot down, boss damage and the final blow).',
     init(m, S) {
       S.wx = 0; S.e = []; S.eb = []; S.pb = []; S.caps = []; S.flares = []; S.stars = [];
       for (let k = 0; k < 120; k++) S.stars.push({ x: R.range(0, 1280), y: R.range(40, 720), z: R.pick([0.2, 0.45, 1]) });
       S.spawnT = 1.5; S.wave = 0; S.waves = {}; S.zone = -1; S.banner = 0; S.boss = null; S.endT = 0; S.flareT = 0;
       S.p = [0, 1, 2, 3].map(i => ({
-        x: 150, y: 170 + i * 120, vy: 0, dead: 0, inv: 2, spd: 0, mis: false, wpn: 'shot', opts: 0, shield: 0, meter: -1, pts: 0,
+        x: 150, y: 170 + i * 120, vy: 0, dead: 0, inv: 2, spd: 0, mis: 0, wpn: 'shot', opts: 0, shield: 0, meter: -1, pts: 0,
         cd: 0, mcd: 0, trail: [], tilt: 0, kills: 0, msg: null, bT: 0, bY: 170 + i * 120,
       }));
       S.p.forEach(P => { for (let k = 0; k < 30; k++) P.trail.push({ x: P.x, y: P.y }); });
@@ -103,7 +103,7 @@
     },
     kill(m, S, e, owner) {
       e.dead = true;
-      const P = S.p[owner]; if (P) { P.pts += e.pts; P.kills++; }
+      const P = S.p[owner]; if (P) { P.pts += e.pts; P.kills++; if (P.kills % 8 === 0 && !e.red) S.caps.push({ x: e.x, y: e.y, t: 0 }); }
       MGH.burst(e.x, e.y, e.k === 'spore' ? '#c86aff' : e.k === 'bird' ? '#ffb040' : '#ffd080', e.r > 20 ? 22 : 12, { speed: 240, life: 0.5 });
       Sfx.tone(e.r > 20 ? 120 : 200, 0.12, 'sawtooth', 0.04, 60);
       if (e.red) S.caps.push({ x: e.x, y: e.y, t: 0 });
@@ -116,19 +116,29 @@
       if (P.shield > 0) { P.shield--; P.inv = 0.6; Sfx.tone(900, 0.08, 'square', 0.04); MGH.ring(P.x + 30, P.y, '#8fe0ff', 20, 50, 0.3); return; }
       P.dead = 1.6; P.pts = Math.max(0, P.pts - 250);
       MGH.burst(P.x, P.y, m.players[i].color, 30, { speed: 300, life: 0.8 }); MGH.burst(P.x, P.y, '#ffd080', 20); Sfx.boom(); MG.shakeAmt = Math.max(MG.shakeAmt, 6);
-      // a crash costs power: one level of speed, one drone, the shield, and the special gun
-      P.spd = Math.max(0, P.spd - 1); P.opts = Math.max(0, P.opts - 1); P.wpn = 'shot'; P.meter = -1;
+      // a crash costs EVERYTHING: back to a bare ship
+      const had = P.spd + P.mis + P.opts + (P.wpn !== 'shot' ? 1 : 0);
+      P.spd = 0; P.mis = 0; P.opts = 0; P.wpn = 'shot'; P.shield = 0; P.meter = -1;
+      if (had) this.say(P, 'ALL POWER LOST!', '#ff6b6b');
     },
     take(P) {
       const k = P.meter; if (k < 0) return false;
-      if (k === 0 && P.spd < 3) P.spd++; else if (k === 1 && !P.mis) P.mis = true; else if (k === 2 && P.wpn !== 'ripple') P.wpn = 'ripple';
-      else if (k === 3 && P.wpn !== 'laser') P.wpn = 'laser'; else if (k === 4 && P.opts < 2) P.opts++; else if (k === 5 && P.shield < 1) P.shield = 4; else return false;
-      this.say(P, SLOTS[k] + '!', '#8fe0ff'); P.meter = -1; Sfx.star(); return true;
+      if (this.maxed(P, k)) return false;
+      let txt;
+      if (k === 0) { P.spd++; txt = `SPEED UP! ×${P.spd}`; }
+      else if (k === 1) { P.mis++; txt = P.mis > 1 ? 'TWIN MISSILES!' : 'MISSILES!'; }
+      else if (k === 2) { P.wpn = 'ripple'; txt = 'RIPPLE LASER!'; }
+      else if (k === 3) { P.wpn = 'laser'; txt = 'MEGA LASER!'; }
+      else if (k === 4) { P.opts++; txt = `OPTION DRONE ×${P.opts}!`; }
+      else { P.shield = 6; txt = 'FORCE FIELD!'; }
+      this.say(P, txt, '#8fe0ff'); MGH.pop(txt, P.x, P.y - 40, '#8fe0ff', 26); MGH.ring(P.x, P.y, '#8fe0ff', 20, 120, 0.5); MGH.burst(P.x, P.y, '#ffd080', 16);
+      P.meter = -1; Sfx.star(); Sfx.tone(660, 0.12, 'triangle', 0.05, 1320); return true;
     },
-    maxed(P, k) { return [P.spd >= 3, P.mis, P.wpn === 'ripple', P.wpn === 'laser', P.opts >= 2, P.shield > 0][k]; },
+    maxed(P, k) { return [P.spd >= 4, P.mis >= 2, P.wpn === 'ripple', P.wpn === 'laser', P.opts >= 3, P.shield > 0][k]; },
+    lvl(P, k) { return [P.spd, P.mis, P.wpn === 'ripple' ? 1 : 0, P.wpn === 'laser' ? 1 : 0, P.opts, P.shield > 0 ? 1 : 0][k]; },
     fire(S, i, x, y, P) {
-      if (P.wpn === 'laser') S.pb.push({ k: 'laser', x: x + 10, y, vx: 1500, vy: 0, o: i, dmg: 1.4, len: 120, pierce: true, hits: new Set() });
-      else if (P.wpn === 'ripple') S.pb.push({ k: 'ripple', x: x + 10, y, vx: 760, vy: 0, o: i, dmg: 1.3, r0: 8, age: 0, hits: new Set() });
+      if (P.wpn === 'laser') S.pb.push({ k: 'laser', x: x + 10, y, vx: 1600, vy: 0, o: i, dmg: 2.2, len: 230, pierce: true, hits: new Set() });
+      else if (P.wpn === 'ripple') S.pb.push({ k: 'ripple', x: x + 10, y, vx: 800, vy: 0, o: i, dmg: 1.8, r0: 10, age: 0, hits: new Set() });
       else S.pb.push({ k: 'shot', x: x + 14, y, vx: 1000, vy: 0, o: i, dmg: 1 });
     },
 
@@ -155,7 +165,7 @@
           continue;
         }
         P.inv = Math.max(0, P.inv - dt);
-        const a = m.axis(i), sp = 250 + P.spd * 70;
+        const a = m.axis(i), sp = 240 + P.spd * 85;
         const ax = clamp(a.x, -1, 1), ay = clamp(a.y, -1, 1);
         P.x = clamp(P.x + ax * sp * dt, 40, 1180); P.y = clamp(P.y + ay * sp * dt, 62, 668);
         P.tilt += (ay - P.tilt) * Math.min(1, dt * 10);
@@ -172,7 +182,10 @@
             for (let k = 0; k < P.opts; k++) { const o = P.trail[Math.min(P.trail.length - 1, 8 * (k + 1))]; this.fire(S, i, o.x, o.y, P); }
             if (!m.bot(i)) Sfx.tone(P.wpn === 'laser' ? 1400 : 980, 0.03, 'square', 0.015, 400);
           }
-          if (P.mis && P.mcd <= 0) { P.mcd = 0.75; S.pb.push({ k: 'mis', x: P.x, y: P.y + 10, vx: 320, vy: 300, o: i, dmg: 2 }); for (let k = 0; k < P.opts; k++) { const o = P.trail[Math.min(P.trail.length - 1, 8 * (k + 1))]; S.pb.push({ k: 'mis', x: o.x, y: o.y + 8, vx: 320, vy: 300, o: i, dmg: 2 }); } }
+          if (P.mis && P.mcd <= 0) {
+            P.mcd = 0.6; const from = [{ x: P.x, y: P.y }].concat([...Array(P.opts)].map((_, k) => P.trail[Math.min(P.trail.length - 1, 8 * (k + 1))]));
+            for (const o of from) { S.pb.push({ k: 'mis', x: o.x, y: o.y + 10, vx: 340, vy: 320, o: i, dmg: 3 }); if (P.mis > 1) S.pb.push({ k: 'mis', up: true, x: o.x, y: o.y - 10, vx: 340, vy: -320, o: i, dmg: 3 }); }
+          }
         }
         // capsules
         for (const c of S.caps) if (!c.got && Math.hypot(c.x - P.x, c.y - P.y) < 34) { c.got = true; P.meter = (P.meter + 1) % 6; P.pts += 50; Sfx.coin(); MGH.ring(c.x, c.y, '#ffb040', 10, 40, 0.3); }
@@ -183,8 +196,8 @@
         if (b.k === 'mis') {
           const tb = terr(S.wx + b.x);
           b.x += b.vx * dt; b.y += b.vy * dt;
-          if (b.y > tb.bot - 10) { b.y = tb.bot - 10; b.vy = 0; b.vx = 420; }
-          if (b.y > 680) { b.vy = 0; b.vx = 420; b.y = 680; }
+          if (b.up) { if (b.y < tb.top + 10) { b.y = tb.top + 10; b.vy = 0; b.vx = 420; } if (b.y < 60) { b.vy = 0; b.vx = 420; b.y = 60; } }
+          else { if (b.y > tb.bot - 10) { b.y = tb.bot - 10; b.vy = 0; b.vx = 420; } if (b.y > 680) { b.vy = 0; b.vx = 420; b.y = 680; } }
         } else { b.x += b.vx * dt; b.y += b.vy * dt; }
         if (b.k === 'ripple') b.age += dt;
         if (b.x > 1300) b.dead = true;
@@ -294,7 +307,7 @@
         }
         P.bY = clamp(ty, tb.top + 50, tb.bot - 50); P.bX = tx;
         // take the lit power if it is one this pilot wants
-        const want = [P.spd < 2, !P.mis, false, P.wpn !== 'laser', P.opts < 2, P.shield === 0 && P.opts >= 1];
+        const want = [P.spd < 2, P.mis < 2, false, P.wpn !== 'laser', P.opts < 3, P.shield === 0 && P.opts >= 1];
         if (P.meter >= 0 && want[P.meter]) v.b = true;
       }
       let ty = P.bY;
@@ -382,11 +395,13 @@
         const P = S.p[i], x0 = i * 320 + 8, col = m.players[i].color;
         g.fillStyle = col; g.beginPath(); g.arc(x0 + 10, 706, 8, 0, 7); g.fill(); MGH.text(g, String(i + 1), x0 + 10, 710, 11, '#fff', 'center', 'bold');
         for (let k = 0; k < 6; k++) {
-          const x = x0 + 24 + k * 47, lit = P.meter === k, mx = this.maxed(P, k);
-          g.fillStyle = lit ? (Math.floor(t * 6) % 2 ? '#ffb040' : '#ff8a20') : mx ? 'rgba(80,80,100,0.6)' : 'rgba(40,60,120,0.85)';
-          MGH.rr(g, x, 696, 44, 20, 5); g.fill();
+          const x = x0 + 24 + k * 47, lit = P.meter === k, mx = this.maxed(P, k), lv = this.lvl(P, k);
+          g.fillStyle = lit ? (Math.floor(t * 6) % 2 ? '#ffb040' : '#ff8a20') : lv ? 'rgba(40,120,90,0.9)' : 'rgba(40,60,120,0.85)';
+          MGH.rr(g, x, 694, 44, 24, 5); g.fill();
           if (lit) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
-          MGH.text(g, SHORT[k], x + 22, 711, 12, lit ? '#1a0a00' : mx ? '#888' : '#cfe0ff', 'center', 'bold');
+          MGH.text(g, SHORT[k], x + 22, 707, 9, lit ? '#1a0a00' : mx ? '#9fffa0' : '#cfe0ff', 'center', 'bold');
+          // level pips: how much of this power you own
+          for (let q = 0; q < MAXL[k]; q++) { g.fillStyle = q < lv ? '#ffe680' : 'rgba(255,255,255,0.2)'; g.beginPath(); g.arc(x + 22 + (q - (MAXL[k] - 1) / 2) * 8, 713, 2.6, 0, 7); g.fill(); }
         }
       }
       // ---- zone banner

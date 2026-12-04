@@ -1,8 +1,7 @@
 'use strict';
 // ======================================================================== SILLY SPORTS FAIR — a six-event marathon of goofy county-fair sports
-// Sack Hop (read the track: short or long hops past the mud), Boot in the Barrel (land the whirling boot in a barrel),
-// Pogo Balloons (steer and bounce to pop balloons), Plank Push (shove rivals off a rocking raft), Pizza Tower (catch &
-// balance a stack) and Lily Pad Leap (hop across drifting logs and pads).
+// Sack Hop (read the track: short or long hops past the mud), Pogo Balloons (steer and bounce to pop balloons),
+// Plank Push (shove rivals off a rocking raft) and Pizza Tower (catch & balance a stack).
 // Every event is about timing and control — no button mashing.
 (() => {
   const say = (T, i, text, col = '#ffe680') => { T.msg = T.msg || []; T.msg[i] = { text, col, t: 0 }; };
@@ -91,81 +90,6 @@
       }
       MGH.text(g, 'A = short hop   ·   B = long hop', 640, 118, 18, '#1a0f3a', 'center', 'bold');
     },
-  };
-
-  // ---------------------------------------------------------------- 2) BOOT IN THE BARREL: whirl the boot and land it in a barrel
-  const BPX = 11;
-  const boot = {
-    name: 'Boot in the Barrel', icon: '🥾', how: 'You whirl an old boot round and round — it speeds up and slows down, and a dotted marker slides along the field showing how far it would fly. Press A when the marker is over the BARREL — the boot flies at the next swing! Right in = 10 points, close = fewer. Three throws, each at a new barrel.',
-    init(m, S, T) { T.tg = [R.range(24, 40), R.range(48, 72), R.range(34, 60)]; T.p = [0, 1, 2, 3].map(() => ({ n: 0, ph: 'spin', ang: Math.PI / 2, w: 3, st: 0, bx: 0, by: 0, vx: 0, vy: 0, pts: 0, last: null, wait: 0, bTol: null })); },
-    // the boot always leaves at the best point of the swing (heading up & forward); its power is the spin speed when you pressed A
-    vel(P, w = P.w, a = Math.PI / 4) { const sp = 4 + w * 2.15; return { vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp, bx: Math.cos(a) * 1.1, by: Math.sin(a) * 1.1 }; },
-    pred(P) { const q = this.vel(P, P.lock || P.w), c = q.by - 1.4, t = (-q.vy + Math.sqrt(q.vy * q.vy - 4 * 4.9 * c)) / 9.8; return q.bx + q.vx * t; },
-    update(m, S, T, dt) {
-      tickMsgs(T, dt);
-      T.p.forEach((P, i) => {
-        if (P.ph === 'done') return;
-        if (P.ph === 'spin') {
-          P.st += dt; P.w = 7.2 + 4.2 * Math.sin(P.st * 1.4 - 1.4); const a0 = P.ang; P.ang -= P.w * dt;
-          if (!P.lock && (m.pressed(i, 'a') || P.st > 9)) { P.lock = P.w; Sfx.tone(520, 0.05, 'triangle', 0.04); }
-          // release as the boot sweeps through the up-and-forward point
-          const k0 = Math.floor((a0 - Math.PI / 4) / (Math.PI * 2)), k1 = Math.floor((P.ang - Math.PI / 4) / (Math.PI * 2));
-          if (P.lock && k1 !== k0) { P.ang = Math.PI / 4; Object.assign(P, this.vel(P, P.lock)); P.lock = 0; P.ph = 'fly'; Sfx.whoosh ? Sfx.whoosh() : Sfx.tone(300, 0.1, 'sawtooth', 0.04, 600); }
-        } else if (P.ph === 'fly') {
-          P.bx += P.vx * dt; P.by += P.vy * dt; P.vy += 9.8 * dt; P.spin = (P.spin || 0) + dt * 12;
-          if (P.by >= 1.4) {
-            const d = P.bx, off = Math.abs(d - T.tg[P.n]), pts = d <= 0 ? 0 : off < 1.6 ? 10 : Math.max(0, Math.round(8 - off / 1.5));
-            P.pts += pts; P.last = d; P.ph = 'land'; P.wait = 1.2; P.n++;
-            say(T, i, d <= 0 ? 'BACKWARDS!' : pts === 10 ? 'IN THE BARREL! +10' : pts ? `close! +${pts}` : 'missed', pts === 10 ? '#ffe680' : pts ? '#9fffa0' : '#ff9a9a');
-            if (pts === 10) Sfx.star(); else Sfx.thud();
-          }
-        } else if (P.ph === 'land') {
-          P.wait -= dt; if (P.wait <= 0) { if (P.n >= 3) P.ph = 'done'; else { P.ph = 'spin'; P.st = 0; P.ang = Math.PI / 2; P.bTol = null; } }
-        }
-      });
-    },
-    bot(m, S, T, i, dt) {
-      const P = T.p[i], v = m.vin[i]; v.a = false;
-      if (P.ph !== 'spin' || P.st < 0.8) return;
-      if (P.lock) return;
-      if (P.bTol === null) P.bTol = Math.random() < 0.2 ? R.range(3, 7) : R.range(0.5, 2.2);
-      const d = this.pred(P); if (d > 0 && Math.abs(d - T.tg[P.n]) < P.bTol && Math.random() < 0.3) v.a = !m.prev[i].a;
-    },
-    done(m, S, T) { return T.p.every(P => P.ph === 'done'); },
-    result(m, S, T) { return T.p.map(P => P.pts); },
-    fmt: v => `${Math.round(v)} pts`,
-    draw(m, S, T, g) {
-      fair(g, m.t);
-      for (let i = 0; i < 4; i++) {
-        const P = T.p[i], L = ln(i); grassLane(g, i, m);
-        const ox = 120, gy = L.y0 + 128, X = d => ox + d * BPX, tg = T.tg[Math.min(2, P.n - (P.ph === 'land' ? 1 : 0))];
-        for (let k = 10; k <= 90; k += 10) { g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(X(k), L.y0 + 30, 2, L.h - 34); MGH.text(g, `${k}`, X(k), L.y0 + 26, 12, 'rgba(255,255,255,0.8)'); }
-        // the barrel
-        const bxr = X(tg); g.fillStyle = 'rgba(255,230,100,0.25)'; g.fillRect(bxr - 1.6 * BPX, gy - 40, 3.2 * BPX, 40);
-        g.fillStyle = '#8a5a2a'; MGH.rr(g, bxr - 16, gy - 34, 32, 34, 6); g.fill(); g.fillStyle = '#5a3a1a'; g.fillRect(bxr - 17, gy - 26, 34, 4); g.fillRect(bxr - 17, gy - 10, 34, 4); g.fillStyle = '#2a1a0a'; g.beginPath(); g.ellipse(bxr, gy - 34, 16, 5, 0, 0, 7); g.fill();
-        g.fillStyle = '#d8c8a0'; g.fillRect(ox - 40, gy - 4, 80, 6);
-        const hx = ox, hy = gy - 36;
-        MGH.shadow(g, hx, gy, 24, 0.3);
-        hero(g, m, i, hx, hy, 28, P.ph === 'spin' && P.w > 10 ? 'dizzy' : 'determined', { look: { x: 1, y: 0 }, noIdle: true });
-        const R0 = 1.1 * 38;
-        if (P.ph === 'spin') {
-          const bx = hx + Math.cos(P.ang) * R0, by = hy - 8 + Math.sin(P.ang) * R0;
-          g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy - 8, R0, 0, 7); g.stroke();
-          g.strokeStyle = '#6a4a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(hx, hy - 8); g.lineTo(bx, by); g.stroke();
-          for (let k = 1; k <= 3; k++) { g.globalAlpha = 0.2; this.bootArt(g, hx + Math.cos(P.ang + k * 0.25) * R0, hy - 8 + Math.sin(P.ang + k * 0.25) * R0, P.ang + k * 0.25 + Math.PI / 2); } g.globalAlpha = 1;
-          this.bootArt(g, bx, by, P.ang + Math.PI / 2);
-          // where it would land right now
-          const d = this.pred(P);
-          if (d > 0 && d < 100) { const px = X(d), inB = Math.abs(d - tg) < 1.6; g.strokeStyle = inB ? '#ffe680' : 'rgba(255,255,255,0.7)'; g.lineWidth = 3; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(px, gy - 50); g.lineTo(px, gy); g.stroke(); g.setLineDash([]); g.fillStyle = inB ? '#ffe680' : '#fff'; g.beginPath(); g.arc(px, gy - 52, 5, 0, 7); g.fill(); }
-        } else if (P.ph === 'fly' || P.ph === 'land') {
-          const bx = X(P.bx), by = gy - 8 + (P.by - 1.4) * 4.5;
-          this.bootArt(g, bx, Math.min(gy - 6, by), P.spin || 0);
-        }
-        MGH.text(g, `throw ${Math.min(3, P.n + (P.ph === 'spin' ? 1 : 0))}/3   ${P.pts} pts`, 1260, L.y1 - 10, 15, '#fff', 'right', 'bold');
-        msgAt(g, T, i, 300, L.y0 + 70);
-      }
-    },
-    bootArt(g, x, y, a) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#6a3a1a'; g.beginPath(); g.moveTo(-5, -12); g.lineTo(5, -12); g.lineTo(5, 4); g.lineTo(14, 6); g.quadraticCurveTo(16, 12, 10, 12); g.lineTo(-6, 12); g.closePath(); g.fill(); g.fillStyle = '#3a1a08'; g.fillRect(-6, 10, 20, 3); g.strokeStyle = '#e8d8a0'; g.lineWidth = 1; g.beginPath(); g.moveTo(-3, -8); g.lineTo(3, -5); g.moveTo(-3, -4); g.lineTo(3, -1); g.stroke(); g.restore(); },
   };
 
   // ---------------------------------------------------------------- 3) POGO BALLOONS: bounce around your pen popping balloons
@@ -419,77 +343,5 @@
     },
   };
 
-  // ---------------------------------------------------------------- 6) LILY PAD LEAP: hop across the river on drifting logs and lily pads
-  const RTOP = 150, RROWS = 6, RH = 76, RB = RTOP + 50 + RROWS * RH, RDUR = 40;
-  const rowY = r => r === 0 ? RB + 28 : r > RROWS ? RTOP + 25 : RB - (r - 0.5) * RH;
-  const ROWS = [];
-  const river = {
-    name: 'Lily Pad Leap', icon: '🐸', how: 'Cross the river by hopping onto drifting logs and lily pads. Press A (or UP) to hop forward a row, DOWN to hop back, and LEFT / RIGHT to walk along. Miss and you splash back to the start! Don\'t ride off the edge. Most crossings wins.',
-    init(m, S, T) {
-      ROWS.length = 0;
-      for (let r = 1; r <= RROWS; r++) { const n = R.int(2, 3), log = r % 2 === 0, sp = R.range(45, 95) * (r % 2 ? 1 : -1), pads = []; for (let k = 0; k < n; k++) pads.push({ o: k * (440 / n) + R.range(0, 40), w: log ? R.range(90, 120) : R.range(56, 70) }); ROWS.push({ sp, pads, log }); }
-      T.p = [0, 1, 2, 3].map(() => ({ r: 0, x: COLW / 2, hop: 0, from: 0, splash: 0, cross: 0, best: 0, bT: 0 }));
-    },
-    padX(r, k, t) { const R0 = ROWS[r - 1], p = R0.pads[k]; return ((p.o + R0.sp * t) % 440 + 440) % 440 - 60; },
-    on(r, x, t) { if (r === 0 || r > RROWS) return true; const R0 = ROWS[r - 1]; return R0.pads.some((p, k) => Math.abs(this.padX(r, k, t) - x) < p.w / 2 - 6); },
-    update(m, S, T, dt, t) {
-      tickMsgs(T, dt);
-      if (t > RDUR) return;
-      T.p.forEach((P, i) => {
-        if (P.splash > 0) { P.splash -= dt; if (P.splash <= 0) { P.r = 0; P.x = COLW / 2; } return; }
-        if (P.hop > 0) { P.hop -= dt; if (P.hop <= 0) {
-          if (!this.on(P.r, P.x, t)) { P.splash = 0.9; say(T, i, 'SPLASH!', '#8fe0ff'); Sfx.tone(200, 0.25, 'sine', 0.05, 70); MGH.burst(i * COLW + P.x, rowY(P.r), '#bfe8ff', 14); return; }
-          if (P.r > RROWS) { P.cross++; say(T, i, 'ACROSS! +1', '#ffe680'); Sfx.ok(); P.r = 0; P.x = COLW / 2; P.best = 0; }
-          else if (P.r > P.best) P.best = P.r;
-        } return; }
-        if (P.r >= 1 && P.r <= RROWS) { P.x += ROWS[P.r - 1].sp * dt; if (P.x < 8 || P.x > COLW - 8) { P.splash = 0.9; say(T, i, 'SWEPT AWAY!', '#8fe0ff'); Sfx.tone(200, 0.25, 'sine', 0.05, 70); return; } }
-        const a = m.axis(i); P.x = clamp(P.x + clamp(a.x, -1, 1) * 150 * dt, 14, COLW - 14);
-        const fwd = m.pressed(i, 'a') || m.pressed(i, 'up'), back = m.pressed(i, 'down');
-        if (fwd || (back && P.r > 0)) { P.from = P.r; P.r += fwd ? 1 : -1; P.hop = 0.24; Sfx.tone(700, 0.04, 'triangle', 0.03, 200); }
-      });
-    },
-    bot(m, S, T, i, dt) {
-      const P = T.p[i], v = m.vin[i]; v.a = false; v.ax = 0; v.down = false;
-      if (P.hop > 0 || P.splash > 0) return;
-      const t = S.stageT;
-      if (Math.random() < 0.004) { v.a = !m.prev[i].a; return; }
-      if (this.on(P.r + 1, P.x, t + 0.24) && this.on(P.r + 1, P.x, t + 0.5)) { P.bT -= dt; if (P.bT <= 0) { v.a = !m.prev[i].a; P.bT = R.range(0.05, 0.3); } return; }
-      // walk toward a spot the next row will reach, and away from the edges
-      let best = null, bd = 1e9;
-      if (P.r + 1 <= RROWS) ROWS[P.r].pads.forEach((p, k) => { const px = this.padX(P.r + 1, k, t + 0.5); if (px > 30 && px < COLW - 30) { const d = Math.abs(px - P.x); if (d < bd) { bd = d; best = px; } } });
-      if (best !== null) v.ax = clamp((best - P.x) / 30, -1, 1);
-      if (P.r >= 1 && (P.x < 40 || P.x > COLW - 40)) v.ax = P.x < 160 ? 1 : -1;
-    },
-    done(m, S, T, t) { return t > RDUR + 0.8; },
-    result(m, S, T) { return T.p.map(P => P.cross + P.best * 0.1); },
-    fmt: v => `${Math.floor(v + 1e-6)} crossings`,
-    draw(m, S, T, g) {
-      fair(g, m.t, 110);
-      const t = S.stageT || 0;
-      for (let i = 0; i < 4; i++) {
-        const P = T.p[i]; colBox(g, m, i, RTOP);
-        g.fillStyle = '#7cc85a'; g.fillRect(0, RTOP, COLW, 50); g.fillRect(0, RB, COLW, 720 - RB);
-        g.fillStyle = MGH.grad(g, RTOP + 50, RB, ['#3a8ad0', '#5ab0e8']); g.fillRect(0, RTOP + 50, COLW, RB - RTOP - 50);
-        for (let r = 1; r <= RROWS; r++) {
-          const y = rowY(r), R0 = ROWS[r - 1];
-          g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= COLW; x += 12) g.lineTo(x, y + 26 + Math.sin(x * 0.06 + t * 3 * Math.sign(R0.sp) + r) * 2); g.stroke();
-          R0.pads.forEach((p, k) => {
-            const x = this.padX(r, k, t);
-            if (R0.log) { g.fillStyle = '#8a5a2a'; MGH.rr(g, x - p.w / 2, y - 14, p.w, 28, 14); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#c8a070'; g.beginPath(); g.ellipse(x + p.w / 2 - 6, y, 6, 12, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(90,60,30,0.5)'; g.beginPath(); g.moveTo(x - p.w / 2 + 10, y - 5); g.lineTo(x + p.w / 2 - 20, y - 5); g.moveTo(x - p.w / 2 + 16, y + 6); g.lineTo(x + p.w / 2 - 14, y + 6); g.stroke(); }
-            else { g.fillStyle = '#3fa040'; g.beginPath(); g.ellipse(x, y, p.w / 2, 18, 0, 0.35, Math.PI * 2); g.lineTo(x, y); g.fill(); g.strokeStyle = '#2a7a2a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ff9ad0'; g.beginPath(); g.arc(x - p.w / 5, y - 4, 4, 0, 7); g.fill(); }
-          });
-        }
-        tag(g, m, i, 8, RTOP + 8);
-        let x = P.x, y = rowY(P.r) - 22;
-        if (P.hop > 0) { const f = 1 - P.hop / 0.24; y = rowY(P.from) + (rowY(P.r) - rowY(P.from)) * f - 22 - Math.sin(f * Math.PI) * 26; }
-        if (P.splash > 0) { g.fillStyle = 'rgba(200,235,255,0.8)'; g.beginPath(); g.ellipse(x, rowY(P.r) + 6, 26 * (1 - P.splash / 0.9) + 8, 8, 0, 0, 7); g.fill(); }
-        else hero(g, m, i, x, y, 20, 'determined', { look: { x: 0, y: -1 }, noIdle: true });
-        MGH.text(g, `${P.cross} 🐸`, COLW - 12, RTOP + 30, 22, '#1a3a1a', 'right', 'bold');
-        msgAt(g, T, i, COLW / 2, RTOP + 80);
-        colEnd(g, i, RTOP);
-      }
-      MGH.text(g, `⏱ ${Math.max(0, RDUR - t).toFixed(0)}`, 640, 140, 20, '#1a0f3a', 'center', 'bold');
-    },
-  };
-  MGM.def({ id: 'sillyfair', name: 'Silly Sports Fair', how: 'A goofy county-fair sports day — six silly events, one after another.', stages: [sack, boot, pogo, plank, pizza, river] });
+  MGM.def({ id: 'sillyfair', name: 'Silly Sports Fair', how: 'A goofy county-fair sports day — four silly events, one after another.', stages: [sack, pogo, plank, pizza] });
 })();

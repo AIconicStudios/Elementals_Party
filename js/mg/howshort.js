@@ -172,9 +172,15 @@
     boxing: 'A = jab, toward + A = hook. Hold B to guard — guard right before a punch to parry. Three knockdowns wins.',
     treasuredig: 'Sweep your detector — faster beeps mean closer. Press A to dig. First to find the chest wins.',
     yearspassed: 'Hold → to ride. Refill at stations with A. Roadblock? Smash through (tank shrinks) or B to hop off and hold A to clear it — you find a fuel stash: full and bigger tank!',
-    squadron: 'Hold A to fire. Shoot red ships and whole groups for orange capsules — each moves the light on your power bar; B takes the lit power. Avoid walls and fire. Most points wins.',
-    sillyfair: 'Six silly fair sports: sack hop past the mud, boot in the barrel, pogo balloons, plank push, pizza tower and lily pad leap.',
+    squadron: 'Hold A to fire. Capsules move the light on your power bar; B takes it: SPEED, MISSILE, RIPPLE, LASER, OPTION (drones), SHIELD. Get shot = lose ALL power. Most points wins.',
+    sillyfair: 'Four silly fair sports: sack hop past the mud, pogo balloons, plank push and pizza tower.',
     marblevs: 'Turn your shooter, A fires a marble, B swaps. Match 3+ of a colour to burst them. Combos send marbles to rivals. Clear your chain first!',
+    fruitdash: 'Duel race: grab all 6 fruit, then reach the house first. A = jump, climb ladders, dodge the grumpy nut. Best of 3.',
+    golddig: 'A = dig left, B = dig right. Grab gold, trap rivals in holes (they lose gold), dodge the robots. Most gold wins.',
+    blastarena: 'A = drop a bomb. Blast crates for power-ups and catch rivals in the + blast. Last one standing — win 2 rounds.',
+    summit: 'A = jump. Bonk the ice above to smash a hole, jump through, ride the clouds. First to the flag on top wins.',
+    germduel: 'Move/↓ drop, A/B turn. Line up 4 of a colour to bust germs. Clear your jar first — best of 3.',
+    munchmaze: 'Steer the maze, eat dots. Big orbs power you up to chomp ghosts and rivals (+5). Most points wins.',
     clockduel: 'A = jump, B = power (UP+B recover). Ride the clock hands. Knock your rival out 3 times.',
   };
   Object.entries(H).forEach(([id, s]) => { const g = MG.byId[id]; if (g) { g.howLong = g.how; g.how = s; } });
