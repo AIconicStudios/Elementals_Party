@@ -259,7 +259,7 @@ const ncDef = (spec) => MG.def(Object.assign({
       P.think = R.range(2.5, 4); P.goalState = state; let best = null;
       const cost = (x, y) => Math.abs(x - P.x) / 300 + Math.abs(y - P.y) / 300;
       // only the lowest number on each chain: climbing up to it never brushes another number first
-      const open = t => t.t <= 0 && !S.tags.some(q => q !== t && q.r === t.r && q.t <= 0 && q.y > t.y);
+      const open = t => t.t <= 0; // numbers are only taken with B, so climbing past others is fine
       if (P.tot === null) S.tags.forEach(t => { if (!open(t)) return; const sc = -cost(t.x, t.y) - Math.abs(t.v - S.target) * 0.02 + (t.v === S.target ? 50 : 0); if (!best || sc > best.sc) best = { sc, tag: t }; });
       else if (P.op === null) S.ops.forEach(o => S.tags.forEach(t => { if (!open(t)) return; const r = NC.apply(P.tot, o.o, t.v); if (r === null) return; const sc = -Math.abs(r - S.target) * 3 - cost(o.x, NC.GY) - Math.abs(t.x - o.x) / 300 + (r === S.target ? 50 : 0); if (!best || sc > best.sc) best = { sc, op: o.o, tag: t }; }));
       else S.tags.forEach(t => { if (!open(t)) return; const r = NC.apply(P.tot, P.op, t.v); if (r === null) return; const sc = -Math.abs(r - S.target) * 3 - cost(t.x, t.y) + (r === S.target ? 50 : 0); if (!best || sc > best.sc) best = { sc, tag: t }; });

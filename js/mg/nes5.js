@@ -240,4 +240,113 @@
       });
     },
   });
+  // ====================================================================== YOU GOT MAIL — find the right person in a busy street, round after round
+  const MW = 4200, STRIP = 170, MSKIN = ['#f8d8b8', '#e8b890', '#c88a5a', '#8a5a3a'], MHAIR = ['#2a1a10', '#8a4a1a', '#e8c050', '#c8382a', '#9a9aa6'],
+    MSHIRT = ['#e84a4a', '#4a8ae8', '#4ac86a', '#e8b84a', '#a05ae8', '#f08ac0'], MPANTS = ['#2a3a6a', '#6a4a2a', '#3a3a3a'], MHAT = ['none', 'cap', 'top', 'beanie', 'bow'];
+  const TRAITS = { skin: 4, hair: 5, shirt: 6, pants: 3, hat: 5, glass: 2, stache: 2 };
+  const randLook = () => { const o = {}; for (const k in TRAITS) o[k] = R.int(0, TRAITS[k] - 1); return o; };
+  const sameLook = (a, b) => Object.keys(TRAITS).every(k => a[k] === b[k]);
+  const nearLook = (base, d) => { for (;;) { const o = Object.assign({}, base); R.shuffle(Object.keys(TRAITS)).slice(0, d).forEach(k => { let v; do v = R.int(0, TRAITS[k] - 1); while (v === base[k]); o[k] = v; }); if (!sameLook(o, base)) return o; } };
+  // a townsperson: feet at (x, y), s = scale
+  const person = (g, x, y, s, L, t, walk, face) => {
+    const st = walk ? Math.sin(t * 9) : 0;
+    g.save(); g.translate(x, y); g.scale(s * (face || 1), s);
+    g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.ellipse(0, 0, 12, 3, 0, 0, 7); g.fill();
+    g.strokeStyle = MPANTS[L.pants]; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(-3, -16); g.lineTo(-4 - st * 4, -2); g.moveTo(3, -16); g.lineTo(4 + st * 4, -2); g.stroke();
+    g.fillStyle = '#2a2a2a'; g.beginPath(); g.ellipse(-4 - st * 4, -1, 4, 2.5, 0, 0, 7); g.ellipse(4 + st * 4, -1, 4, 2.5, 0, 0, 7); g.fill();
+    g.fillStyle = MSHIRT[L.shirt]; MGH.rr(g, -9, -36, 18, 22, 6); g.fill();
+    g.strokeStyle = MSHIRT[L.shirt]; g.lineWidth = 5; g.beginPath(); g.moveTo(-8, -32); g.lineTo(-11 + st * 3, -20); g.moveTo(8, -32); g.lineTo(11 - st * 3, -20); g.stroke();
+    g.fillStyle = MSKIN[L.skin]; g.beginPath(); g.arc(-11 + st * 3, -19, 2.6, 0, 7); g.arc(11 - st * 3, -19, 2.6, 0, 7); g.fill();
+    g.beginPath(); g.arc(0, -46, 10, 0, 7); g.fill();
+    g.fillStyle = MHAIR[L.hair]; g.beginPath(); g.arc(0, -48, 10.5, Math.PI * 1.05, Math.PI * 1.95); g.fill(); g.fillRect(-10.5, -50, 3, 8);
+    g.fillStyle = '#222'; g.beginPath(); g.arc(4, -46, 1.6, 0, 7); g.fill();
+    if (L.glass) { g.strokeStyle = '#222'; g.lineWidth = 1.4; g.beginPath(); g.arc(4, -46, 3.4, 0, 7); g.moveTo(0.6, -46); g.lineTo(-4, -47); g.stroke(); }
+    if (L.stache) { g.fillStyle = MHAIR[L.hair]; g.beginPath(); g.ellipse(5, -41, 4, 1.8, 0, 0, 7); g.fill(); } else { g.strokeStyle = '#6a2a1a'; g.lineWidth = 1.2; g.beginPath(); g.arc(5, -42, 2, 0.2, 2.6); g.stroke(); }
+    const hc = ['', '#c83a3a', '#2a2a32', '#3a8ac8', '#ff6aa8'][L.hat];
+    if (L.hat === 1) { g.fillStyle = hc; g.beginPath(); g.arc(0, -52, 9, Math.PI, 0); g.fill(); g.fillRect(0, -53, 14, 3); }
+    else if (L.hat === 2) { g.fillStyle = hc; g.fillRect(-8, -70, 16, 16); g.fillRect(-12, -56, 24, 3); g.fillStyle = '#c83a3a'; g.fillRect(-8, -59, 16, 3); }
+    else if (L.hat === 3) { g.fillStyle = hc; g.beginPath(); g.arc(0, -52, 10, Math.PI, 0); g.fill(); g.fillRect(-10, -53, 20, 4); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -63, 3, 0, 7); g.fill(); }
+    else if (L.hat === 4) { g.fillStyle = hc; g.beginPath(); g.moveTo(-2, -56); g.lineTo(-10, -61); g.lineTo(-10, -51); g.closePath(); g.moveTo(2, -56); g.lineTo(10, -61); g.lineTo(10, -51); g.closePath(); g.fill(); g.beginPath(); g.arc(0, -56, 2.5, 0, 7); g.fill(); }
+    g.restore();
+  };
+  MG.def({
+    id: 'gotmail', name: 'You Got Mail', type: 'Race', controls: 'Walk + A deliver', dur: 0,
+    rows: [['pad', 'Walk left / right along the street'], ['a', 'Hand the letter to the person you are next to']],
+    how: 'Each round everyone gets the SAME letter, with a picture of who it is for. Walk up and down the busy street, find that exact person and press A next to them to deliver it. First to deliver scores 5, then 3, then 2, then 1. Careful: lots of people look alike — check the hair, hat, shirt, trousers, glasses and moustache. Give it to the wrong person and you are stuck apologising for a moment. 4 rounds, and every round the lookalikes get closer. Most points wins!',
+    wins: 'Most points after 4 rounds.',
+    init(m, S) { S.pts = [0, 0, 0, 0]; S.round = 0; this.newRound(m, S); },
+    newRound(m, S) {
+      const r = S.round, near = [3, 6, 9, 12][r], d = [3, 2, 1, 1][r];
+      S.target = randLook(); S.folk = []; S.ph = 'show'; S.pt = 0; S.order = 0;
+      const looks = [S.target]; for (let k = 0; k < near; k++) looks.push(nearLook(S.target, d + (r === 3 ? 0 : R.int(0, 1))));
+      while (looks.length < 24) { const L = randLook(); if (!sameLook(L, S.target)) looks.push(L); }
+      R.shuffle(looks).forEach((L, k) => S.folk.push({ L, x: 300 + k * ((MW - 600) / 23) + R.range(-60, 60), home: 0, vx: 0, wait: R.range(0, 3), face: R.pick([-1, 1]), nope: 0, happy: 0, target: sameLook(L, S.target) }));
+      S.folk.forEach(F => F.home = F.x);
+      S.p = [0, 1, 2, 3].map(i => ({ x: MW / 2 - 90 + i * 60, face: 1, vx: 0, stuck: 0, done: 0, cam: MW / 2, bT: 0, goal: null, skip: [] }));
+    },
+    update(m, S, dt) {
+      S.pt += dt;
+      if (S.ph === 'show') { if (S.pt > 3) { S.ph = 'go'; S.pt = 0; } return; }
+      if (S.ph === 'end') { if (S.pt > 3) { S.round++; if (S.round >= 4) { m.finish(S.pts.slice()); return; } this.newRound(m, S); } return; }
+      S.folk.forEach(F => { F.nope = Math.max(0, F.nope - dt); F.wait -= dt;
+        if (F.happy > 0) return;
+        if (F.wait <= 0) { if (F.vx) { F.vx = 0; F.wait = R.range(1, 3); } else { F.vx = R.pick([-1, 1]) * R.range(30, 60); F.face = Math.sign(F.vx); F.wait = R.range(1.5, 4); } }
+        F.x += F.vx * dt; if (Math.abs(F.x - F.home) > 160) { F.vx = -Math.sign(F.x - F.home) * Math.abs(F.vx); F.face = Math.sign(F.vx); } F.x = clamp(F.x, 60, MW - 60); });
+      for (let i = 0; i < 4; i++) { const P = S.p[i], a = m.axis(i);
+        P.cam += (clamp(P.x, 640, MW - 640) - P.cam) * Math.min(1, dt * 8);
+        if (P.done) continue;
+        if (P.stuck > 0) { P.stuck -= dt; continue; }
+        if (Math.abs(a.x) > 0.25) P.face = Math.sign(a.x); P.vx += ((Math.abs(a.x) > 0.25 ? a.x * 300 : 0) - P.vx) * Math.min(1, dt * 12); P.x = clamp(P.x + P.vx * dt, 40, MW - 40);
+        if (m.pressed(i, 'a')) { const F = S.folk.filter(q => Math.abs(q.x - P.x) < 46).sort((p, q) => Math.abs(p.x - P.x) - Math.abs(q.x - P.x))[0];
+          if (!F) continue;
+          if (F.target) { const pts = [5, 3, 2, 1][S.order++]; P.done = S.order; S.pts[i] += pts; F.happy = 1; Sfx.coin(); MGH.pop(`+${pts} delivered!`, 640, 40 + i * STRIP + 60, m.players[i].color, 22); }
+          else { P.stuck = 1.6; F.nope = 1.6; if (!m.bot(i)) Sfx.bad(); MGH.pop('Not me!', 640, 40 + i * STRIP + 60, '#ff8a8a', 20); } } }
+      if (S.p.every(P => P.done) || S.pt > 50) { S.ph = 'end'; S.pt = 0; S.folk.forEach(F => { if (F.target) F.happy = 1; }); }
+    },
+    bot(m, S, i, dt) {
+      const v = m.vin[i], P = S.p[i]; v.ax = 0; v.a = false; if (S.ph !== 'go' || P.done || P.stuck > 0) return;
+      // look at people within view; usually spot the right one, but later rounds fool the bots more often
+      P.bT -= dt;
+      if (P.bT <= 0) { P.bT = 0.4; if (!P.goal || P.skip.includes(P.goal)) { P.goal = null; const fool = [0.03, 0.08, 0.16, 0.24][S.round];
+        const seen = S.folk.filter(F => Math.abs(F.x - P.x) < 520 && !P.skip.includes(F));
+        const right = seen.find(F => F.target); if (right && Math.random() < 0.6) P.goal = right;
+        else { const wrong = seen.find(F => !F.target && Object.keys(TRAITS).filter(k => F.L[k] !== S.target[k]).length === 1); if (wrong && Math.random() < fool) P.goal = wrong; }
+        seen.forEach(F => { if (F !== P.goal && Math.abs(F.x - P.x) < 300 && !F.target) P.skip.push(F); }); } }
+      if (P.goal) { const dx = P.goal.x - P.x; if (Math.abs(dx) < 28) { v.a = !m.prev[i].a; if (!P.goal.target) { P.skip.push(P.goal); P.goal = null; } } else v.ax = Math.sign(dx); return; }
+      if (!P.dir) P.dir = i % 2 ? 1 : -1; if (P.x < 120) P.dir = 1; if (P.x > MW - 120) P.dir = -1; v.ax = P.dir;
+    },
+    score(m, S) { return S.pts.slice(); },
+    hud(m, S, i) { return `${S.pts[i]} pts`; },
+    draw(m, S, g) {
+      const t = m.t;
+      for (let i = 0; i < 4; i++) { const P = S.p[i], y0 = 40 + i * STRIP, col = m.players[i].color, cx = P.cam - 640, gy = y0 + STRIP - 22;
+        g.save(); g.beginPath(); g.rect(0, y0, 1280, STRIP); g.clip();
+        g.fillStyle = MGH.grad(g, y0, y0 + STRIP, ['#8ad0ff', '#e0f4ff']); g.fillRect(0, y0, 1280, STRIP);
+        // houses (parallax-free so you can learn where people are)
+        for (let k = Math.floor(cx / 180) - 1; k < Math.floor(cx / 180) + 9; k++) { const hx = k * 180 - cx, hc = ['#e8b878', '#9ac8e8', '#e89a9a', '#b8e89a', '#d8b8f0', '#f0d890'][((k % 6) + 6) % 6];
+          g.fillStyle = hc; g.fillRect(hx + 10, gy - 92, 150, 92); g.fillStyle = '#a04a3a'; g.beginPath(); g.moveTo(hx + 2, gy - 90); g.lineTo(hx + 85, gy - 128); g.lineTo(hx + 168, gy - 90); g.fill();
+          g.fillStyle = '#fff8c0'; g.fillRect(hx + 28, gy - 74, 26, 22); g.fillRect(hx + 116, gy - 74, 26, 22); g.fillStyle = '#6a3a1a'; g.fillRect(hx + 72, gy - 52, 26, 52);
+          MGH.text(g, String(k + 1), hx + 85, gy - 98, 14, '#5a3a1a', 'center', 'bold'); }
+        g.fillStyle = '#b8b8b0'; g.fillRect(0, gy, 1280, 22); g.fillStyle = '#9a9a92'; for (let x = -((cx % 60) + 60) % 60; x < 1280; x += 60) g.fillRect(x, gy, 2, 22);
+        // people
+        S.folk.forEach(F => { const x = F.x - cx; if (x < -40 || x > 1320) return; person(g, x, gy + 12, 1.15, F.L, t + F.home, F.vx !== 0 && !F.happy, F.face);
+          if (F.nope > 0) MGH.text(g, '✋ Not me!', x, gy - 74, 14, '#ff6a6a', 'center', 'bold');
+          if (F.happy > 0) MGH.text(g, '💌 ♥', x, gy - 78, 18, '#ff6aa8', 'center', 'bold'); });
+        // everyone (rivals faded), you on top
+        S.p.forEach((Q, j) => { if (j === i) return; const x = Q.x - cx; if (x < -30 || x > 1310) return; g.globalAlpha = 0.45; hero(g, m, j, x, gy + 14, 17, 'determined', { look: { x: Q.face, y: 0 } }); g.globalAlpha = 1; });
+        hero(g, m, i, P.x - cx, gy + 16, 20, P.stuck > 0 ? 'sad' : P.done ? 'cheer' : 'determined', { look: { x: P.face, y: 0 }, walk: Math.abs(P.vx) > 30 ? 1 : 0 });
+        if (!P.done) { g.save(); g.translate(P.x - cx + P.face * 22, gy - 24); g.fillStyle = '#fff'; g.fillRect(-9, -6, 18, 12); g.strokeStyle = '#c83a3a'; g.lineWidth = 1.5; g.strokeRect(-9, -6, 18, 12); g.beginPath(); g.moveTo(-9, -6); g.lineTo(0, 1); g.lineTo(9, -6); g.stroke(); g.restore(); }
+        g.restore();
+        // the letter card: who it's for
+        g.fillStyle = 'rgba(255,255,255,0.92)'; MGH.rr(g, 10, y0 + 8, 150, STRIP - 16, 12); g.fill(); g.strokeStyle = col; g.lineWidth = 4; g.stroke();
+        MGH.text(g, m.players[i].name, 85, y0 + 28, 15, col, 'center', 'bold');
+        if (S.ph !== 'end') { person(g, 85, y0 + STRIP - 20, 1.6, S.target, t, false, 1); MGH.text(g, 'deliver to:', 85, y0 + 46, 12, '#555', 'center', 'bold'); }
+        MGH.text(g, P.done ? `✓ #${P.done}` : P.stuck > 0 ? 'oops!' : '', 85, y0 + STRIP - 4, 14, P.done ? '#2a9a3a' : '#d84a4a', 'center', 'bold');
+        g.fillStyle = 'rgba(0,0,0,0.45)'; MGH.rr(g, 1140, y0 + 10, 128, 30, 8); g.fill(); MGH.text(g, `${S.pts[i]} pts`, 1204, y0 + 31, 18, '#fff', 'center', 'bold');
+        g.fillStyle = '#1a1a2a'; g.fillRect(0, y0 + STRIP - 2, 1280, 3);
+      }
+      if (S.ph === 'show') MGH.label(g, `Round ${S.round + 1} of 4 — look closely at who the letter is for!`, 640, 380, 28, '#fff');
+      if (S.ph === 'end') MGH.label(g, S.round >= 3 ? 'All letters delivered!' : 'Round over — next letter coming!', 640, 380, 28, '#ffe680');
+    },
+  });
 })();

@@ -36,15 +36,16 @@
       return true; });
     return { ok: reachChains && !bad.length, bad, reachChains, seen: keep ? seen : null, nY };
   };
-  // ONE number per chain, always in the upper part: the whole lower band of every chain is clear, so you can always move
-  // along the bottom from chain to chain and climb straight up to the number you want — nothing else is ever in the way.
+  // Vines alternate NUMBERS / FREE, counted from the outside in on each side: on the left, vines 1, 3, 5, 7 (from the
+  // far left) carry numbers and 2, 4, 6, 8 are completely free; the right side mirrors it from the far right. The free
+  // vines are for getting around, and the numbers on a vine are spaced about one and a half characters apart, so you
+  // can swing onto a numbered vine between its numbers and touch only the one you want.
+  NC.numbered = r => r < 8 ? r % 2 === 0 : (15 - r) % 2 === 0;
   NC.makeTags = () => {
-    for (let tries = 0; tries < 200; tries++) {
-      const T = []; let prev = -1;
-      NC.ROPES.forEach((rx, r) => { let y; for (let a = 0; a < 20; a++) { y = Math.round(R.range(NC.TOP + 40, NC.TOP + 168)); if (Math.abs(y - prev) > 46) break; } prev = y; T.push({ r, x: rx, y, v: R.int(1, 9), t: 0, sw: R.range(0, 6) }); });
-      if (NC.verify(T).ok) return T;
-    }
-    return NC.ROPES.map((rx, r) => ({ r, x: rx, y: r % 2 ? NC.TOP + 60 : NC.TOP + 140, v: R.int(1, 9), t: 0, sw: 0 }));
+    const T = [];
+    NC.ROPES.forEach((rx, r) => { if (!NC.numbered(r)) return; const y0 = NC.TOP + 40 + R.int(0, 24);
+      for (let k = 0; k < 3; k++) T.push({ r, x: rx, y: y0 + k * 108, v: R.int(1, 9), t: 0, sw: R.range(0, 6) }); });
+    return T;
   };
 
   // ---------------------------------------------------------------- the NES palette and pixel helpers
