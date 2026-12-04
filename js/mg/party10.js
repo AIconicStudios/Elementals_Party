@@ -367,24 +367,29 @@ MG.def({
 // (still, sliding and pulsing) that always leave a safe route.
 const MZ = {
   N: 6, C: 320 / 6,
-  gen() {
+  // keep building until the safe route is long and twisty: no rolling straight along the edge to the star
+  gen() { let best = null; for (let k = 0; k < 40; k++) { const Z = this.gen1(); if (!best || Z.len > best.len) best = Z; if (Z.len >= 15) break; } return best; },
+  gen1() {
     const N = this.N, C = this.C, wallR = [], wallD = [];
     for (let r = 0; r < N; r++) { wallR.push(Array(N).fill(true)); wallD.push(Array(N).fill(true)); }
     const seen = new Set(['0,0']), st = [[0, 0]];
     while (st.length) { const [c, r] = st[st.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [c + dx, r + dy, dx, dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < N && y < N && !seen.has(x + ',' + y));
       if (!nb.length) { st.pop(); continue; } const [x, y, dx, dy] = R.pick(nb); if (dx === 1) wallR[r][c] = false; if (dx === -1) wallR[r][x] = false; if (dy === 1) wallD[r][c] = false; if (dy === -1) wallD[y][c] = false; seen.add(x + ',' + y); st.push([x, y]); }
     // knock out about half the walls so it's open enough to roll around
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (Math.random() < 0.55) wallR[r][c] = false; if (Math.random() < 0.55) wallD[r][c] = false; }
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (Math.random() < 0.3) wallR[r][c] = false; if (Math.random() < 0.3) wallD[r][c] = false; }
     const corners = [[0, N - 1], [N - 1, 0], [0, 0], [N - 1, N - 1]], k = R.int(0, 3), s0 = corners[k], g0 = corners[[1, 0, 3, 2][k]];
     const open = (c, r, dx, dy) => { const x = c + dx, y = r + dy; if (x < 0 || y < 0 || x >= N || y >= N) return false; if (dx === 1) return !wallR[r][c]; if (dx === -1) return !wallR[r][x]; if (dy === 1) return !wallD[r][c]; return !wallD[y][c]; };
     const path = (block) => { const prev = new Map([[s0.join(), null]]), q = [s0]; while (q.length) { const [c, r] = q.shift(); if (c === g0[0] && r === g0[1]) { const out = []; let cur = c + ',' + r; while (cur) { out.unshift(cur.split(',').map(Number)); cur = prev.get(cur); } return out; } for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = c + dx, y = r + dy, kk = x + ',' + y; if (!open(c, r, dx, dy) || prev.has(kk) || block.has(kk)) continue; prev.set(kk, c + ',' + r); q.push([x, y]); } } return null; };
-    const holes = [], block = new Set(), nH = R.int(5, 8);
-    for (let t = 0; t < 60 && holes.length < nH; t++) { const c = R.int(0, N - 1), r = R.int(0, N - 1), kk = c + ',' + r; if (block.has(kk) || (c === s0[0] && r === s0[1]) || (c === g0[0] && r === g0[1])) continue; block.add(kk); if (!path(block)) { block.delete(kk); continue; }
+    const holes = [], block = new Set(), nH = R.int(7, 10);
+    for (let t = 0; t < 120 && holes.length < nH; t++) {
+      // holes go ON the current shortest route first, forcing the safe way to be longer
+      const cur = path(block), onRoute = cur ? cur.slice(1, -1) : [], pick = onRoute.length && Math.random() < 0.75 ? R.pick(onRoute) : [R.int(0, N - 1), R.int(0, N - 1)];
+      const c = pick[0], r = pick[1], kk = c + ',' + r; if (block.has(kk) || (c === s0[0] && r === s0[1]) || (c === g0[0] && r === g0[1])) continue; block.add(kk); if (!path(block)) { block.delete(kk); continue; }
       holes.push({ c, r, x: (c + 0.5) * C, y: (r + 0.5) * C, kind: R.pick(['still', 'still', 'slide', 'pulse']), ph: R.range(0, 6.28), ax: Math.random() < 0.5 }); }
     const walls = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (c < N - 1 && wallR[r][c]) walls.push([(c + 1) * C - 4, r * C - 4, 8, C + 8]); if (r < N - 1 && wallD[r][c]) walls.push([c * C - 4, (r + 1) * C - 4, C + 8, 8]); }
-    const route = path(block).map(([c, r]) => [(c + 0.5) * C, (r + 0.5) * C]);
+    const safe = path(block), route = safe.map(([c, r]) => [(c + 0.5) * C, (r + 0.5) * C]);
     const theme = R.pick([['#d8b880', '#b8945a', '#8a6a3a'], ['#a8c8d8', '#7898b0', '#4a6880'], ['#c8d8a0', '#98b070', '#5a7a3a'], ['#e0b8c8', '#b88aa0', '#7a4a60']]);
-    return { walls, holes, start: [(s0[0] + 0.5) * C, (s0[1] + 0.5) * C], goal: [(g0[0] + 0.5) * C, (g0[1] + 0.5) * C], route, theme };
+    return { len: safe.length, walls, holes, start: [(s0[0] + 0.5) * C, (s0[1] + 0.5) * C], goal: [(g0[0] + 0.5) * C, (g0[1] + 0.5) * C], route, theme };
   },
   holeAt(h, t) { const off = h.kind === 'slide' ? Math.sin(t * 1.6 + h.ph) * 14 : 0; return { x: h.x + (h.ax ? off : 0), y: h.y + (h.ax ? 0 : off), r: h.kind === 'pulse' ? 10 + 6 * (0.5 + 0.5 * Math.sin(t * 2 + h.ph)) : 14 }; },
 };
