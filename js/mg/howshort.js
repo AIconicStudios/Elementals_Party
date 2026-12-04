@@ -197,8 +197,6 @@
     ringbounce: 'Roll and bounce (A) through every hoop to open the exit. ⬆ pump = big ball (floats in water), 📌 pin = small (fits tunnels). Spikes pop you. First out.',
     circusring: 'Tap A for a little hop (low hoops, fire pots), hold A for a big jump (high hoops). Small hoops +3, sky hoops +5. Clean jumps build a combo up to ×5.',
     mudmoto: 'Hold A to throttle, B to brake, left/right to lean. Keep the bike level — flip or land on your head and you restart at the flag. Mud is slippery. First to finish.',
-    snakeroyale: 'Steer to eat apples (+1, gold +3). Bite a rival\'s body to cut off its tail. Heads collide = both lose half. Edges wrap. B dashes. Longest snake wins.',
-    rocketpogo: 'You bounce non-stop. Hold A as you land to charge, release to rocket up. Steer in the air. Land on heads to bonk. Platforms crumble — last one bouncing wins.',
     lanternmaze: 'Walk the dark maze and grab keys. The ghost is only visible in light — if it touches you, you drop a key. B fires a flare that stuns it. Most keys.',
     skycourier: 'Hold A for throttle, B to slow, up/down to climb. Land on the glowing pad: slow and level = PERFECT +3, faster = +2/+1, too fast = crash. Most points.',
     pixelpainter: 'Copy the picture: move the brush, B changes colour, A paints. 🪣 fixes a whole row, 💥 splats a rival\'s canvas. First to finish, or most matching tiles.',

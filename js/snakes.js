@@ -1,12 +1,12 @@
 'use strict';
-// 🐍 SNAKES & LADDERS — race from square 1 to square 100 on a fresh layout every game.
+// 🐍 SNAKES & LADDERS — race from square 1 to square 100 on a classic hand-laid board.
 //  • Roll and move; a 6 rolls again (up to 3 in a row).
 //  • Stop at the foot of a ladder and CHOOSE: climb or stay put. Cracked ladders can snap halfway and drop you down.
 //  • Stop on a snake's head and slide down to its tail.
 //  • Exact roll to reach 100; too much and you bounce back from the top.
 //  • A few power cards (hold 2) from gift squares and minigame wins: Pick a Number, Double Dice, Snake Charm, Banana Peel.
 const Snakes = (() => {
-  const C = 64, BX = 320, BY = 40, GIFTS = 5;
+  const C = 64, BX = 320, BY = 40;
   const CARDS = {
     pick: { icon: '🎯', name: 'Pick a Number', desc: 'Choose your roll, 1 to 6.' },
     double: { icon: '🎲', name: 'Double Dice', desc: 'Roll two dice and move the total.' },
@@ -25,32 +25,19 @@ const Snakes = (() => {
     return { x: BX + col * C + C / 2, y: BY + (9 - row) * C + C / 2 };
   }
   const rowOf = n => Math.floor((n - 1) / 10);
+  // one fixed, hand-made board: short upright ladders, S-curved snakes, nothing crossing
+  const LADDERS = [[6, 27], [8, 31], [21, 41], [33, 49], [42, 63], [50, 69], [74, 92]];
+  const SNAKES = [[99, 78], [95, 56], [89, 68], [64, 36], [47, 26], [37, 17], [19, 2]];
+  const GIFT_SQ = [12, 44, 58, 71, 85];
   function layout() {
-    for (let tries = 0; tries < 4000; tries++) {
-      const used = new Set([1, 100]), snakes = [], ladders = [], ok = n => n > 1 && n < 100 && !used.has(n), take = n => used.add(n);
-      let fail = false;
-      const heads = [R.int(95, 99), R.int(84, 92), R.int(66, 78), R.int(52, 62), R.int(34, 46), R.int(18, 30), R.int(70, 82)];
-      for (const h of heads) { let done = false; for (let q = 0; q < 40 && !done; q++) { const len = R.int(9, Math.min(34, h - 2)), tl = h - len; if (ok(h) && ok(tl) && rowOf(tl) < rowOf(h)) { take(h); take(tl); snakes.push({ head: h, tail: tl }); done = true; } } if (!done) fail = true; }
-      const feet = [R.int(2, 9), R.int(12, 22), R.int(26, 36), R.int(40, 50), R.int(56, 66), R.int(70, 80)];
-      for (const f of feet) { let done = false; for (let q = 0; q < 40 && !done; q++) { const len = R.int(9, Math.min(30, 98 - f)), tp = f + len; if (ok(f) && ok(tp) && rowOf(tp) > rowOf(f)) { take(f); take(tp); ladders.push({ foot: f, top: tp, cracked: false }); done = true; } } if (!done) fail = true; }
-      if (fail) continue;
-      // keep the board readable: no snake crosses another snake, no ladder crosses another ladder, and few snake/ladder crossings
-      const seg = (a, b) => [cellXY(a), cellXY(b)], cross = (A, B) => { const o = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)); return o(A[0], A[1], B[0]) !== o(A[0], A[1], B[1]) && o(B[0], B[1], A[0]) !== o(B[0], B[1], A[1]); };
-      const SS = snakes.map(q => seg(q.head, q.tail)), LS = ladders.map(q => seg(q.foot, q.top)); let bad = 0, mixed = 0;
-      for (let a = 0; a < SS.length; a++) for (let b = a + 1; b < SS.length; b++) if (cross(SS[a], SS[b])) bad++;
-      for (let a = 0; a < LS.length; a++) for (let b = a + 1; b < LS.length; b++) if (cross(LS[a], LS[b])) bad++;
-      SS.forEach(A => LS.forEach(B => { if (cross(A, B)) mixed++; }));
-      if (bad || mixed > 2) continue;
-      R.shuffle(ladders).slice(0, 2).forEach(l => { l.cracked = true; });
-      const gifts = []; while (gifts.length < GIFTS) { const n = R.int(5, 95); if (ok(n)) { take(n); gifts.push(n); } }
-      snakes.forEach((s, k) => { s.col = SNAKE_COL[k % SNAKE_COL.length]; s.pts = snakePath(s); });
-      return { snakes, ladders, gifts };
-    }
-    throw new Error('no layout');
+    const ladders = LADDERS.map(([foot, top]) => ({ foot, top, cracked: false }));
+    R.shuffle(ladders).slice(0, 2).forEach(l => { l.cracked = true; });
+    const snakes = SNAKES.map(([head, tail], k) => { const sn = { head, tail, col: SNAKE_COL[k % SNAKE_COL.length] }; sn.pts = snakePath(sn, k); return sn; });
+    return { snakes, ladders, gifts: GIFT_SQ.slice() };
   }
-  function snakePath(s) {
-    const a = cellXY(s.head), b = cellXY(s.tail), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, pts = [], waves = Math.max(1.5, len / 140), amp = Math.min(30, 10 + len * 0.06), ph = Math.random() * 6;
-    for (let k = 0; k <= 40; k++) { const u = k / 40, w = Math.sin(u * Math.PI * 2 * waves + ph) * amp * Math.sin(u * Math.PI); pts.push({ x: a.x + dx * u + nx * w, y: a.y + dy * u + ny * w }); }
+  function snakePath(s, k) {
+    const a = cellXY(s.head), b = cellXY(s.tail), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, pts = [], waves = len > 200 ? 1.5 : 1, amp = Math.min(22, 12 + len * 0.03), dir = k % 2 ? 1 : -1;
+    for (let q = 0; q <= 80; q++) { const u = q / 80, w = Math.sin(u * Math.PI * 2 * waves) * amp * dir * Math.min(1, u * 5, (1 - u) * 6); pts.push({ x: a.x + dx * u + nx * w, y: a.y + dy * u + ny * w }); }
     return pts;
   }
   const snakeAt = n => L.map.snakes.find(s => s.head === n), ladderAt = n => L.map.ladders.find(l => l.foot === n);
@@ -180,39 +167,49 @@ const Snakes = (() => {
 
   // ---------------------------------------------------------------- drawing
   const rr = TG.rr;
-  const TILE = ['#fff3c8', '#ffd8a8', '#d8f0c0', '#c8e4ff', '#f4d0f0'];
+  const TILE = ['#f47a6a', '#ffd660', '#86d46e', '#6ab4ec'];
   function drawBoard(g, t) {
     TG.table(g);
     const W = C * 10;
-    g.fillStyle = 'rgba(0,0,0,0.4)'; rr(g, BX - 6, BY + 6, W + 20, W + 14, 14); g.fill();
-    g.fillStyle = '#5a3418'; rr(g, BX - 12, BY - 12, W + 24, W + 24, 16); g.fill(); g.strokeStyle = '#2a1608'; g.lineWidth = 4; g.stroke();
+    g.fillStyle = 'rgba(0,0,0,0.4)'; rr(g, BX - 6, BY + 8, W + 22, W + 16, 14); g.fill();
+    g.fillStyle = '#7a4a22'; rr(g, BX - 14, BY - 14, W + 28, W + 28, 16); g.fill(); g.strokeStyle = '#3a1e08'; g.lineWidth = 4; g.stroke();
+    g.fillStyle = '#fff8e8'; g.fillRect(BX - 4, BY - 4, W + 8, W + 8);
     for (let n = 1; n <= 100; n++) { const p = cellXY(n), x = p.x - C / 2, y = p.y - C / 2, row = rowOf(n), col = Math.round((x - BX) / C);
-      g.fillStyle = TILE[(row + col) % 5]; if ((row + col) % 2) g.fillStyle = Char.shade(g.fillStyle, -0.06); g.fillRect(x, y, C, C);
-      g.strokeStyle = 'rgba(90,52,24,0.35)'; g.lineWidth = 1; g.strokeRect(x, y, C, C);
-      TG.T(g, String(n), x + 5, y + 15, 12, 'rgba(60,30,10,0.75)'); }
-    { const p = cellXY(100); g.fillStyle = 'rgba(255,215,60,0.85)'; g.fillRect(p.x - C / 2, p.y - C / 2, C, C); TG.emo(g, '🏆', p.x, p.y + 4, 30); TG.T(g, '100', p.x - C / 2 + 5, p.y - C / 2 + 15, 12, '#5a3a00'); }
-    { const p = cellXY(1); TG.T(g, 'START', p.x, p.y + 26, 11, '#5a3418', 'center', '900'); }
-    // gifts and bananas
-    L.map.gifts.forEach(n => { const p = cellXY(n), on = !(L.cool[n] > L.round); g.save(); g.globalAlpha = on ? 1 : 0.3; if (on) MGH.glow(g, p.x, p.y + 4, 26, 'rgba(200,120,255,0.5)');
-      g.fillStyle = '#b05aff'; rr(g, p.x - 14, p.y - 6, 28, 22, 4); g.fill(); g.fillStyle = '#ffd84a'; g.fillRect(p.x - 3, p.y - 6, 6, 22); g.fillStyle = '#d88aff'; rr(g, p.x - 16, p.y - 12, 32, 8, 3); g.fill(); g.restore(); });
-    for (const [n, o] of Object.entries(L.bananas)) { const p = cellXY(+n); g.save(); g.fillStyle = L.P[o].color; g.globalAlpha = 0.3; g.beginPath(); g.arc(p.x, p.y + 4, 22, 0, 7); g.fill(); g.restore(); TG.emo(g, '🍌', p.x + 14, p.y + 16, 20); }
+      const base = (row + col) % 2 ? '#fff8e8' : TILE[(Math.floor(col / 2) + row) % 4];
+      g.fillStyle = base; g.fillRect(x, y, C, C);
+      g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y, C, 6);
+      g.strokeStyle = 'rgba(120,70,30,0.35)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, C - 1, C - 1);
+      TG.T(g, String(n), p.x, p.y + 8, 22, 'rgba(70,40,20,0.28)', 'center', '900'); }
+    { const p = cellXY(100); g.fillStyle = '#ffd23a'; g.fillRect(p.x - C / 2, p.y - C / 2, C, C); MGH.glow(g, p.x, p.y, 34, 'rgba(255,240,150,0.6)'); TG.emo(g, '🏆', p.x, p.y + 10, 32); }
+    { const p = cellXY(1); g.fillStyle = '#ffffff'; g.fillRect(p.x - C / 2, p.y - C / 2, C, C); TG.T(g, 'START', p.x, p.y + 6, 13, '#7a4a22', 'center', '900'); }
+    // gifts (small, in the corner of the square) and bananas
+    L.map.gifts.forEach(n => { const p = cellXY(n), on = !(L.cool[n] > L.round); g.save(); g.globalAlpha = on ? 1 : 0.3; const x = p.x + 18, y = p.y - 20;
+      g.fillStyle = '#b05aff'; rr(g, x - 9, y - 4, 18, 14, 3); g.fill(); g.fillStyle = '#ffd84a'; g.fillRect(x - 2, y - 4, 4, 14); g.fillStyle = '#d88aff'; rr(g, x - 10, y - 8, 20, 5, 2); g.fill(); g.restore(); });
+    for (const [n, o] of Object.entries(L.bananas)) { const p = cellXY(+n); TG.emo(g, '🍌', p.x - 18, p.y - 14, 16); }
     // ladders
-    L.map.ladders.forEach(ld => { const a = cellXY(ld.foot), b = cellXY(ld.top), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), nx = -dy / len * 11, ny = dx / len * 11;
-      const wood = ld.cracked ? '#8a6a4a' : '#c8843a', dark = ld.cracked ? '#4a3420' : '#6a3a14';
-      g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 9; [1, -1].forEach(s => { g.beginPath(); g.moveTo(a.x + nx * s + 4, a.y + ny * s + 5); g.lineTo(b.x + nx * s + 4, b.y + ny * s + 5); g.stroke(); });
-      const rungs = Math.max(3, Math.round(len / 26)); for (let k = 1; k < rungs; k++) { const u = k / rungs, x = a.x + dx * u, y = a.y + dy * u; g.strokeStyle = dark; g.lineWidth = 7; g.beginPath(); g.moveTo(x - nx, y - ny); g.lineTo(x + nx, y + ny); g.stroke(); g.strokeStyle = wood; g.lineWidth = 4; g.stroke(); }
-      [1, -1].forEach(s => { g.strokeStyle = dark; g.lineWidth = 9; g.beginPath(); g.moveTo(a.x + nx * s, a.y + ny * s); g.lineTo(b.x + nx * s, b.y + ny * s); g.stroke(); g.strokeStyle = wood; g.lineWidth = 5; g.stroke(); });
-      if (ld.cracked) { const mx = a.x + dx * 0.5, my = a.y + dy * 0.5; g.strokeStyle = '#1a0a00'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(mx + nx - 6, my + ny - 6); g.lineTo(mx + nx + 2, my + ny); g.lineTo(mx + nx - 3, my + ny + 5); g.lineTo(mx + nx + 5, my + ny + 10); g.stroke(); TG.emo(g, '⚠️', mx + nx * 2.2, my + ny * 2.2, 16); }
+    L.map.ladders.forEach(ld => { const a = cellXY(ld.foot), b = cellXY(ld.top), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), nx = -dy / len * 12, ny = dx / len * 12;
+      const wood = ld.cracked ? '#a8865e' : '#d8964a', dark = ld.cracked ? '#5a3e22' : '#7a4210', hi = ld.cracked ? '#c8a880' : '#f4c27a';
+      g.save(); g.lineCap = 'round';
+      g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 8; [1, -1].forEach(sg => { g.beginPath(); g.moveTo(a.x + nx * sg + 4, a.y + ny * sg + 5); g.lineTo(b.x + nx * sg + 4, b.y + ny * sg + 5); g.stroke(); });
+      const rungs = Math.max(3, Math.round(len / 22)); for (let k = 1; k < rungs; k++) { const u = k / rungs, x = a.x + dx * u, y = a.y + dy * u; g.strokeStyle = dark; g.lineWidth = 6; g.beginPath(); g.moveTo(x - nx, y - ny); g.lineTo(x + nx, y + ny); g.stroke(); g.strokeStyle = wood; g.lineWidth = 3.5; g.stroke(); }
+      [1, -1].forEach(sg => { g.strokeStyle = dark; g.lineWidth = 8; g.beginPath(); g.moveTo(a.x + nx * sg, a.y + ny * sg); g.lineTo(b.x + nx * sg, b.y + ny * sg); g.stroke(); g.strokeStyle = wood; g.lineWidth = 5; g.stroke(); g.strokeStyle = hi; g.lineWidth = 1.5; g.beginPath(); g.moveTo(a.x + nx * sg - 1, a.y + ny * sg - 1); g.lineTo(b.x + nx * sg - 1, b.y + ny * sg - 1); g.stroke(); });
+      if (ld.cracked) { const mx = a.x + dx * 0.5 + nx, my = a.y + dy * 0.5 + ny; g.strokeStyle = '#1a0a00'; g.lineWidth = 2; g.beginPath(); g.moveTo(mx - 5, my - 5); g.lineTo(mx + 2, my); g.lineTo(mx - 2, my + 4); g.lineTo(mx + 4, my + 9); g.stroke(); }
       g.restore(); });
-    // snakes
-    L.map.snakes.forEach((s, si) => { const P = s.pts, n = P.length, [c1, c2] = s.col;
-      for (let k = n - 1; k >= 0; k--) { const u = k / (n - 1), r = 11 - u * 6.5, sw = Math.sin(t * 3 + k * 0.4 + si) * 0.8; g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.arc(P[k].x + 3, P[k].y + 4 + sw, r, 0, 7); g.fill(); }
-      for (let k = n - 1; k >= 0; k--) { const u = k / (n - 1), r = 11 - u * 6.5, sw = Math.sin(t * 3 + k * 0.4 + si) * 0.8; g.fillStyle = Math.floor(k / 3) % 2 ? c2 : c1; g.beginPath(); g.arc(P[k].x, P[k].y + sw, r, 0, 7); g.fill(); }
-      const h = P[0], h2 = P[2], an = Math.atan2(h.y - h2.y, h.x - h2.x);
-      g.save(); g.translate(h.x, h.y); g.rotate(an);
-      if (Math.sin(t * 4 + si * 2) > 0.2) { g.strokeStyle = '#e82a3a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(14, 0); g.lineTo(24, 0); g.lineTo(28, -4); g.moveTo(24, 0); g.lineTo(28, 4); g.stroke(); }
-      g.fillStyle = c1; g.beginPath(); g.ellipse(4, 0, 17, 14, 0, 0, 7); g.fill(); g.strokeStyle = Char.shade(c1, -0.4); g.lineWidth = 2; g.stroke();
-      [-6, 6].forEach(ey => { g.fillStyle = '#fff'; g.beginPath(); g.arc(7, ey, 4.5, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.ellipse(8, ey, 1.6, 3.4, 0, 0, 7); g.fill(); });
+    // snakes: smooth tapered bodies with bands
+    L.map.snakes.forEach((sn, si) => { const P = sn.pts, n = P.length, [c1, c2] = sn.col, wid = u => 20 - u * 15;
+      g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+      const pass = (col, wf, dxo, dyo, band) => { for (let k = n - 2; k >= 0; k--) { if (band && Math.floor(k / 5) % 2) continue; const u = k / (n - 1); g.strokeStyle = col; g.lineWidth = Math.max(1, wid(u) * wf); g.beginPath(); g.moveTo(P[k].x + dxo, P[k].y + dyo); g.lineTo(P[k + 1].x + dxo, P[k + 1].y + dyo); g.stroke(); } };
+      pass('rgba(0,0,0,0.25)', 1, 4, 5, false);
+      pass(Char.shade(c1, -0.35), 1.12, 0, 0, false);
+      pass(c1, 1, 0, 0, false);
+      pass(c2, 0.62, 0, 0, true);
+      pass('rgba(255,255,255,0.28)', 0.22, -2, -3, false);
+      const h = P[0], h2 = P[3], an = Math.atan2(h.y - h2.y, h.x - h2.x);
+      g.translate(h.x, h.y); g.rotate(an);
+      if (Math.sin(t * 3 + si * 2) > 0.3) { g.strokeStyle = '#e82a3a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(14, 0); g.lineTo(23, 0); g.lineTo(27, -4); g.moveTo(23, 0); g.lineTo(27, 4); g.stroke(); }
+      g.fillStyle = c1; g.beginPath(); g.ellipse(3, 0, 16, 13, 0, 0, 7); g.fill(); g.strokeStyle = Char.shade(c1, -0.35); g.lineWidth = 2.5; g.stroke();
+      g.fillStyle = Char.shade(c1, -0.3); g.beginPath(); g.arc(14, -3, 1.5, 0, 7); g.arc(14, 3, 1.5, 0, 7); g.fill();
+      [-6, 6].forEach(ey => { g.fillStyle = '#fff'; g.beginPath(); g.arc(5, ey, 4.5, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.ellipse(6, ey, 1.6, 3.4, 0, 0, 7); g.fill(); });
       g.restore(); });
   }
   function draw(g) {
@@ -238,6 +235,6 @@ const Snakes = (() => {
 })();
 
 (() => {
-  BD.MAPS.snakes = { name: 'Snakes & Ladders', icon: '🐍', blurb: 'Climb or stay, dodge the snakes — a new layout every game', theme: {}, setup() {} };
+  BD.MAPS.snakes = { name: 'Snakes & Ladders', icon: '🐍', blurb: 'The classic race to 100 — climb or stay, dodge the snakes', theme: {}, setup() {} };
   TG.mods = TG.mods || {}; TG.mods.snakes = Snakes;
 })();

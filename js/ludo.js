@@ -223,7 +223,7 @@ const Ludo = (() => {
     L.phase = 'end'; Sfx.star && Sfx.star(); TG.recordWin(L);
   }
   function start(players, opts = {}) {
-    L = TG.make(players, opts, { goal: opts.ludoGoal || 4, limit: opts.ludoRounds === undefined ? 20 : opts.ludoRounds, bombs: {}, cool: {}, pool: [], locked: new Set(), spot: {}, stats: { turns: 0, kills: 0, back: 0, side: 0, bombed: 0, cards: 0, used: 0, bombs: 0 } });
+    L = TG.make(players, opts, { goal: opts.ludoGoal || 4, limit: opts.ludoRounds || 0, bombs: {}, cool: {}, pool: [], locked: new Set(), spot: {}, stats: { turns: 0, kills: 0, back: 0, side: 0, bombed: 0, cards: 0, used: 0, bombs: 0 } });
     L.P.forEach(Q => { Q.toks = [-1, -1, -1, -1]; Q.shield = [0, 0, 0, 0]; Q.frozen = false; });
     L.disp = L.P.map((Q, j) => Q.toks.map((_, k) => spotOf(j, k)));
     Mod.S = L; TG.current = Mod;

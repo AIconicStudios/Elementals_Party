@@ -973,11 +973,11 @@ Object.assign(Shell, {
     this.text(g, this.boardOpts.map === 'ludo' ? '🎲 Ludo' : this.boardOpts.map === 'snakes' ? '🐍 Snakes & Ladders' : '🎲 The Crossing', 640, 196, 36, '#ffe680');
     const O = this.boardOpts, R_ = [10, 12, 15, 20];
     O.style = 'print'; if (O.map === 'star') O.map = null;
-    const LD = O.map === 'ludo' || O.map === 'snakes', LU = O.map === 'ludo', G_ = [1, 2, 3, 4], MGE = [1, 2, 3, 0], LR = [15, 20, 30, 0]; if (O.ludoRounds === undefined) O.ludoRounds = 20; if (!O.ludoGoal) O.ludoGoal = 4; if (O.mgEvery === undefined) O.mgEvery = 1;
+    const LD = O.map === 'ludo' || O.map === 'snakes', LU = O.map === 'ludo', G_ = [1, 2, 3, 4], MGE = [1, 2, 3, 0], LR = [0, 15, 20, 30, 40]; if (O.ludoRounds === undefined) O.ludoRounds = 0; if (!O.ludoGoal) O.ludoGoal = 4; if (O.mgEvery === undefined) O.mgEvery = 1;
     const mgLab = n => (n === 0 ? 'Off' : n === 1 ? 'Every round' : `Every ${n} rounds`);
     let items = [
       { ludoOnly: 1, onlyLudo: 1, label: `Tokens to win: ◀ ${O.ludoGoal} ▶`, sub: O.ludoGoal === 4 ? 'Classic: bring all 4 tokens home' : `Quick game: first to get ${O.ludoGoal} token${O.ludoGoal > 1 ? 's' : ''} home wins`, lr: d => { O.ludoGoal = G_[(G_.indexOf(O.ludoGoal) + d + G_.length) % G_.length]; }, col: '#8fd8ff' },
-      { ludoOnly: 1, onlyLudo: 1, label: `Rounds: ◀ ${O.ludoRounds || 'No limit'} ▶`, sub: O.ludoRounds ? 'When the rounds run out, most tokens home wins' : 'Play until someone gets their tokens home (can be very long)', lr: d => { O.ludoRounds = LR[(LR.indexOf(O.ludoRounds) + d + LR.length) % LR.length]; }, col: '#8fd8ff' },
+      { ludoOnly: 1, onlyLudo: 1, label: `Round limit: ◀ ${O.ludoRounds ? `On · ${O.ludoRounds} rounds` : 'Off'} ▶`, sub: O.ludoRounds ? 'When the rounds run out, most tokens home wins' : 'Off: play the full game until someone gets their tokens home', lr: d => { O.ludoRounds = LR[(LR.indexOf(O.ludoRounds) + d + LR.length) % LR.length]; }, col: '#8fd8ff' },
       { ludoOnly: 1, label: `Minigames: ◀ ${mgLab(O.mgEvery)} ▶`, sub: O.mgEvery ? 'Everyone plays a minigame — the winner gets a power card' : 'No minigames: just the board game', lr: d => { O.mgEvery = MGE[(MGE.indexOf(O.mgEvery) + d + MGE.length) % MGE.length]; }, col: '#ffcc33' },
       { ludoHide: 1, label: `Rounds: ◀ ${O.rounds} ▶`, sub: 'Left / Right to change', lr: d => { O.rounds = R_[(R_.indexOf(O.rounds) + d + R_.length) % R_.length]; }, col: '#8fd8ff' },
       { ludoHide: 1, label: `Bonus stars: ◀ ${O.bonus ? 'ON' : 'OFF'} ▶`, sub: O.bonus ? `A secret 1–${O.rounds <= 12 ? 2 : 3} extra stars at the end` : 'No bonus stars', lr: () => { O.bonus = !O.bonus; }, col: '#ffcc33' },
