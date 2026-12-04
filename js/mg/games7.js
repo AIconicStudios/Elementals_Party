@@ -238,6 +238,31 @@
   const HAZ_ALL = ['meteor', 'lightning', 'gale', 'crystal'];
   const HAZNAME = { meteor: '☄️ METEOR SHOWER', lightning: '⚡ LIGHTNING STORM', gale: '🌪️ SKY GALE', crystal: '💎 CRYSTAL RAIN' };
   const S_ = (x, y, d, op, mi) => ({ x, y, d, o: !!op, m: !!mi });
+  // each hero's signature shot gets a body animation that fits it: wind-up pose → release pose
+  const SIGSTYLE = { 0: 'push', 1: 'push', 2: 'push', 3: 'throw', 4: 'throw', 5: 'summon', 6: 'throw', 7: 'slam', 8: 'point', 9: 'point', 10: 'push', 11: 'throw', 12: 'point', 13: 'throw', 14: 'throw',
+    15: 'push', 16: 'push', 17: 'throw', 18: 'push', 19: 'dash', 20: 'push', 21: 'throw', 22: 'push', 23: 'summon', 24: 'throw', 25: 'slam', 26: 'dash', 27: 'push', 28: 'point', 29: 'point', 30: 'throw', 31: 'point', 32: 'summon' };
+  const STYLE = {
+    throw:  { w: [S_(0.95, -1.95, -60), S_(-1.0, -0.45, 180)], r: [S_(-1.85, -0.55, 170, 1), S_(0.65, 0.1, 150)], mw: 'effort', mr: 'angry' },
+    push:   { w: [S_(-0.25, -0.35, 175), S_(-0.15, -0.6, 175)], r: [S_(-1.95, -0.4, 180, 1, 1), S_(-1.8, -0.8, 180, 1, 1)], mw: 'effort', mr: 'determined' },
+    point:  { w: [S_(0.55, -0.95, -120), S_(-0.6, -0.2, 180)], r: [S_(-2.05, -0.6, 180, 1), S_(0.6, 0.05, 150)], mw: 'determined', mr: 'smug' },
+    summon: { w: [S_(-0.6, -1.5, -100, 1, 1), S_(0.6, -1.5, -80, 1, 1)], r: [S_(-1.15, -2.65, -100, 1, 1), S_(1.0, -2.65, -80, 1, 1)], mw: 'effort', mr: 'cheer' },
+    slam:   { w: [S_(-0.7, -2.3, -95), S_(0.55, -2.3, -85)], r: [S_(-1.3, 0.75, 110, 1), S_(-0.5, 0.8, 100, 1)], mw: 'effort', mr: 'angry' },
+    dash:   { w: [S_(-0.4, -0.3, 175), S_(0.8, -0.2, 40)], r: [S_(-2.0, -0.35, 180, 1), S_(1.1, -0.25, 20, 1)], mw: 'determined', mr: 'angry' },
+  };
+  // weapon swings: heavy weapons chop overhead, polearms thrust, blades slash
+  const WSWING = {
+    heavy:  { w: [S_(0.45, -1.85, -70), S_(0.2, -1.75, -70)], r: [S_(-1.65, 0.15, 170), S_(-1.3, 0.05, 170)] },
+    thrust: { w: [S_(0.55, -0.3, 180), S_(-0.2, -0.3, 180)], r: [S_(-2.05, -0.3, 180), S_(-1.25, -0.3, 180)] },
+    blade:  { w: [S_(0.2, -0.2, 175), S_(-0.9, -0.15, 180)], r: [S_(-1.75, -0.28, 180), S_(0.7, 0.0, 160)] },
+  };
+  const WSTY = { hammer: 'heavy', axe: 'heavy', scythe: 'heavy', spear: 'thrust', staff: 'thrust', sword: 'blade', gauntlet: 'blade' };
+  const ease = q => q * q * (3 - 2 * q);
+  const LH = (A, B, q) => ({ n: { x: A[0].x + (B[0].x - A[0].x) * q, y: A[0].y + (B[0].y - A[0].y) * q, d: A[0].d + (B[0].d - A[0].d) * q, o: q > 0.5 ? B[0].o : A[0].o, m: q > 0.5 ? B[0].m : A[0].m },
+    f: { x: A[1].x + (B[1].x - A[1].x) * q, y: A[1].y + (B[1].y - A[1].y) * q, d: A[1].d + (B[1].d - A[1].d) * q, o: q > 0.5 ? B[1].o : A[1].o, m: q > 0.5 ? B[1].m : A[1].m } });
+  const REST = [S_(-1.0, 0.3, 175), S_(0.85, 0.25, 150)];
+  // wind-up (0 → st) eases into the wind-up pose, snaps to the release pose, then settles back
+  const PH = (mv, T, Wp, Rp) => { const st = Math.max(0.01, mv.st), act = Math.max(0.01, mv.act), end = Math.max(0.01, mv.end || 0.2);
+    if (T < st) return LH(REST, Wp, ease(T / st)); if (T < st + act) return LH(Wp, Rp, ease((T - st) / act)); return LH(Rp, REST, ease(clamp((T - st - act) / end, 0, 1)) * 0.6); };
 
   function defArena(A) {
   const W = A.w || 1600, STAGE = A.stage, SOFT = A.soft, BLAST = A.blast, SPAWN = A.spawn, HAZ = A.id === 'brawl' ? (A.haz || HAZ_ALL) : [];
@@ -348,7 +373,7 @@
       if (kind === 'jab' && f.wpn && f.wpn.d.gun) { this.gunFire(m, S, f, false); f.mv = { st: 0.02, act: 0.01, end: f.wpn && f.wpn.d.cls === 'rocket' ? 0.34 : 0.16, fx: 99999, fy: 0, w: 1, h: 1, lunge: 0, hit: H(0, 0, 0, 0) }; f.swingT = 0; return; }
       if (kind === 'jab') { if (f.wpn) { const W = f.wpn.d; f.mv = Object.assign({}, W, { hit: H(W.dmg, W.base, W.grow, W.ang), weapon: true }); f.swingT = 0.001; Sfx.whoosh(W.cls === 'hammer' || W.cls === 'axe'); return; } f.mv = JAB[el]; f.swingT = 0.001; Sfx.whoosh(false); return; }
       if (kind === 'proj') {
-        f.mv = { st: 0.1, act: 0.04, end: 0.24, proj: true }; f.cdProj = 0.55; f.pCharge = charge;
+        f.mv = { st: 0.14, act: 0.06, end: 0.24, proj: true }; f.cdProj = 0.6; f.pCharge = charge;
         return;
       }
       if (kind === 'up') {
@@ -897,11 +922,11 @@
     },
     trap(S, o) { S.traps.push(Object.assign({ t: 0, warn: 0.7, life: 0.5, set: new Set(), own: -1 }, o)); },
     tickItems(m, S, dt) {
-      S.items = S.items || []; S.itemT = (S.itemT === undefined ? 7 : S.itemT) - dt;
+      S.items = S.items || []; S.itemT = (S.itemT === undefined ? 7 : S.itemT) - dt; if (S.pupCD > 0) S.pupCD -= dt;
       if (S.itemT <= 0 && S.items.length < 2) {
         S.itemT = R.range(8, 12);
         const spots = [{ x0: STAGE.x0 + 60, x1: STAGE.x1 - 60 }].concat(SOFT.map(p => ({ x0: p.x0 + 30, x1: p.x1 - 30 })));
-        const sp = R.pick(spots), wpn = !A.items || Math.random() < 0.75; S.items.push({ it: wpn ? { k: 'weapon', col: '#ffe680', label: 'WEAPON!' } : { k: 'mystery', col: '#c88aff', label: 'POWER-UP!' }, x: R.range(sp.x0, sp.x1), y: (A.cage ? A.cage.y0 : STAGE.y - 700) + 20, vy: 0, t: 0, land: false });
+        S.pupCD = S.pupCD === undefined ? 30 : S.pupCD; const sp = R.pick(spots), wpn = !A.items || S.pupCD > 0 || Math.random() > 0.2; if (!wpn) S.pupCD = R.range(38, 50); S.items.push({ it: wpn ? { k: 'weapon', col: '#ffe680', label: 'WEAPON!' } : { k: 'mystery', col: '#c88aff', label: 'POWER-UP!' }, x: R.range(sp.x0, sp.x1), y: (A.cage ? A.cage.y0 : STAGE.y - 700) + 20, vy: 0, t: 0, land: false });
       }
       for (const it of S.items) {
         it.t += dt;
@@ -1280,10 +1305,14 @@
       if (f.state === 'hit') return { hands: { n: S_(-1.3, -0.95, -120, 1, 1), f: S_(1.1, -1.05, -60, 1, 1) }, feet: [{ x: -0.3, lift: 0.1, tip: 0.6 }, { x: 0.3, lift: 0.25, tip: -0.4 }], mood: 'hurt' };
       if (f.state === 'brace') return { hands: { n: S_(-0.82, -0.38, -112, 1, 1), f: S_(-0.66, -0.3, -104, 1, 1) }, mood: 'effort' };
       if (f.wpn && f.wpn.d.gun && f.state !== 'hit') return { hands: { n: S_(-0.62, -0.05, 180), f: S_(-1.55, -0.2, 180) }, feet: air ? airFeet : undefined, mood: f.flash > 0 ? 'angry' : 'determined' };
+      if (f.lunge > 0) return { hands: { n: STYLE.dash.r[0], f: STYLE.dash.r[1] }, feet: [{ x: -0.4, lift: 0.05, tip: 0.3 }, { x: 0.45, lift: 0.3, tip: -0.3 }], mood: 'angry' };
+      if (f.reap > 0) return { hands: { n: S_(-1.6, -0.9, -150), f: S_(-1.2, -0.95, -150) }, feet: airFeet, mood: 'angry' };
+      if (f.barr > 0) { const a = Math.sin(f.barr * 60) > 0; return { hands: a ? { n: S_(-2.0, -0.35, 180), f: S_(0.1, -0.4, 175) } : { n: S_(0.1, -0.3, 175), f: S_(-1.95, -0.55, 180) }, mood: 'angry' }; }
       if (f.state === 'atk' && mv) {
         const ph = f.mvT < mv.st ? 'st' : f.mvT < mv.st + mv.act ? 'act' : 'end';
+        if (k === 'jab' && f.wpn && !f.wpn.d.gun) { const Wd = WSWING[WSTY[f.wpn.d.cls] || 'blade']; return { hands: PH(mv, f.mvT, Wd.w, Wd.r), mood: ph === 'st' ? 'effort' : 'angry' }; }
+        if (k === 'proj') { const Sy = STYLE[SIGSTYLE[f.hero] || 'push']; return { hands: PH(mv, f.mvT, Sy.w, Sy.r), feet: air ? airFeet : null, mood: ph === 'st' ? Sy.mw : Sy.mr, cast: Sy }; }
         if (k === 'jab') return ph === 'st' ? { hands: { n: S_(0.2, -0.2, 175), f: S_(-0.9, -0.15, 180) }, mood: 'effort' } : ph === 'act' ? { hands: { n: S_(-1.75, -0.28, 180), f: S_(0.7, 0.0, 160) }, mood: 'angry' } : { hands: { n: S_(-1.25, -0.2, 176), f: S_(0.72, 0.05, 160) }, mood: 'determined' };
-        if (k === 'proj') return { hands: { n: S_(-1.55, -0.42, 180, 1, 1), f: S_(0.65, -0.1, 165) }, mood: 'determined' };
         if (k === 'up') return { hands: { n: S_(-1.05, -2.45, -95), f: S_(0.85, -2.5, -82) }, feet: airFeet, mood: 'cheer' };
         if (k === 'down') { if (mv.shield) return { hands: { n: S_(-0.8, -0.6, -110, 1, 1), f: S_(0.7, -0.62, -70, 1, 1) }, mood: 'smug' }; return { hands: { n: S_(-0.75, 0.55, 90), f: S_(0.68, 0.55, 90) }, feet: air ? airFeet : null, mood: 'angry' }; }
       }
@@ -1338,6 +1367,11 @@
       if (f.reap > 0) g.scale(Math.cos(t * 30), 1);
       Char.draw(g, 0, 0, R0, p.el.id, p.color, { mood: MGH.persona(mood, p.el.id), seed: f.i * 1.7, look: { x: f.face * 0.8, y: 0 }, walk: run ? 1 : 0, alpha: blink || f.ghost > 0 ? 0.45 : f.buff === 'ghost' && f.buffT > 0 ? 0.42 + Math.sin(t * 7) * 0.12 : 1, hands: P.hands, feet: P.feet, noShadow: true, noIdle: true, t });
       this.drawWeapon(g, f, t);
+      if (f.state === 'atk' && f.mvKind === 'proj' && f.mv && !f.wpn) { const mv = f.mv, C = SIGC[f.hero] || [PCOL[f.el], '#ffffff'], hx = f.face * R0 * 1.2, hy = -R0 * 0.25, sty = SIGSTYLE[f.hero] || 'push';
+        const sx = sty === 'summon' ? 0 : sty === 'slam' ? f.face * R0 * 0.6 : sty === 'throw' && f.mvT < mv.st ? -f.face * R0 * 0.5 : hx, sy = sty === 'summon' ? -R0 * 1.9 : sty === 'slam' ? R0 * 1.0 : sty === 'throw' && f.mvT < mv.st ? -R0 * 1.4 : hy;
+        if (f.mvT < mv.st) { const q = f.mvT / mv.st; g.save(); g.globalCompositeOperation = 'lighter'; MGH.glow(g, sx, sy, 10 + q * 26, C[0] + 'cc'); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(sx, sy, 2 + q * 5, 0, 7); g.fill();
+          for (let j = 0; j < 4; j++) { const a = t * 9 + j * Math.PI / 2, rr = 26 * (1 - q) + 6; g.fillStyle = C[1] || '#fff'; g.beginPath(); g.arc(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr, 2, 0, 7); g.fill(); } g.restore(); }
+        else if (f.mvT < mv.st + mv.act + 0.14) { const q = (f.mvT - mv.st) / (mv.act + 0.14); g.save(); g.globalAlpha = 1 - q; g.strokeStyle = C[0]; g.lineWidth = 5 * (1 - q) + 1; g.beginPath(); g.arc(sx, sy, 8 + q * 34, 0, 7); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(sx, sy, 4 + q * 22, 0, 7); g.stroke(); g.restore(); } }
       if (f.hurtFlash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = f.hurtFlash * 2; g.fillStyle = '#ff6040'; g.beginPath(); g.arc(0, 0, R0 * 1.1, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
       if (f.buffT > 0) { const B = { col: f.buffCol || '#ffffff' }; if (B) {
         MGH.glow(g, 0, 0, R0 * 1.9, B.col + '44');
