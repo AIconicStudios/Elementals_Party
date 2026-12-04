@@ -249,26 +249,43 @@
   const nearLook = (base, d) => { for (;;) { const o = Object.assign({}, base); R.shuffle(Object.keys(TRAITS)).slice(0, d).forEach(k => { let v; do v = R.int(0, TRAITS[k] - 1); while (v === base[k]); o[k] = v; }); if (!sameLook(o, base)) return o; } };
   // a townsperson: feet at (x, y), s = scale
   const person = (g, x, y, s, L, t, walk, face) => {
-    const st = walk ? Math.sin(t * 9) : 0;
-    g.save(); g.translate(x, y); g.scale(s * (face || 1), s);
-    g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.ellipse(0, 0, 12, 3, 0, 0, 7); g.fill();
-    g.strokeStyle = MPANTS[L.pants]; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(-3, -16); g.lineTo(-4 - st * 4, -2); g.moveTo(3, -16); g.lineTo(4 + st * 4, -2); g.stroke();
-    g.fillStyle = '#2a2a2a'; g.beginPath(); g.ellipse(-4 - st * 4, -1, 4, 2.5, 0, 0, 7); g.ellipse(4 + st * 4, -1, 4, 2.5, 0, 0, 7); g.fill();
-    g.fillStyle = MSHIRT[L.shirt]; MGH.rr(g, -9, -36, 18, 22, 6); g.fill();
-    g.strokeStyle = MSHIRT[L.shirt]; g.lineWidth = 5; g.beginPath(); g.moveTo(-8, -32); g.lineTo(-11 + st * 3, -20); g.moveTo(8, -32); g.lineTo(11 - st * 3, -20); g.stroke();
-    g.fillStyle = MSKIN[L.skin]; g.beginPath(); g.arc(-11 + st * 3, -19, 2.6, 0, 7); g.arc(11 - st * 3, -19, 2.6, 0, 7); g.fill();
-    g.beginPath(); g.arc(0, -46, 10, 0, 7); g.fill();
-    g.fillStyle = MHAIR[L.hair]; g.beginPath(); g.arc(0, -48, 10.5, Math.PI * 1.05, Math.PI * 1.95); g.fill(); g.fillRect(-10.5, -50, 3, 8);
-    g.fillStyle = '#222'; g.beginPath(); g.arc(4, -46, 1.6, 0, 7); g.fill();
-    if (L.glass) { g.strokeStyle = '#222'; g.lineWidth = 1.4; g.beginPath(); g.arc(4, -46, 3.4, 0, 7); g.moveTo(0.6, -46); g.lineTo(-4, -47); g.stroke(); }
-    if (L.stache) { g.fillStyle = MHAIR[L.hair]; g.beginPath(); g.ellipse(5, -41, 4, 1.8, 0, 0, 7); g.fill(); } else { g.strokeStyle = '#6a2a1a'; g.lineWidth = 1.2; g.beginPath(); g.arc(5, -42, 2, 0.2, 2.6); g.stroke(); }
-    const hc = ['', '#c83a3a', '#2a2a32', '#3a8ac8', '#ff6aa8'][L.hat];
-    if (L.hat === 1) { g.fillStyle = hc; g.beginPath(); g.arc(0, -52, 9, Math.PI, 0); g.fill(); g.fillRect(0, -53, 14, 3); }
-    else if (L.hat === 2) { g.fillStyle = hc; g.fillRect(-8, -70, 16, 16); g.fillRect(-12, -56, 24, 3); g.fillStyle = '#c83a3a'; g.fillRect(-8, -59, 16, 3); }
-    else if (L.hat === 3) { g.fillStyle = hc; g.beginPath(); g.arc(0, -52, 10, Math.PI, 0); g.fill(); g.fillRect(-10, -53, 20, 4); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -63, 3, 0, 7); g.fill(); }
-    else if (L.hat === 4) { g.fillStyle = hc; g.beginPath(); g.moveTo(-2, -56); g.lineTo(-10, -61); g.lineTo(-10, -51); g.closePath(); g.moveTo(2, -56); g.lineTo(10, -61); g.lineTo(10, -51); g.closePath(); g.fill(); g.beginPath(); g.arc(0, -56, 2.5, 0, 7); g.fill(); }
+    const st = walk ? Math.sin(t * 9) : 0, bob = walk ? Math.abs(Math.sin(t * 9)) * 1.5 : Math.sin(t * 2) * 0.6, lk = (face || 1) * 1.6;
+    const skin = MSKIN[L.skin], hair = MHAIR[L.hair], shirt = MSHIRT[L.shirt], sh = c => (Char.shade ? Char.shade(c, -0.25) : c);
+    g.save(); g.translate(x, y); g.scale(s, s);
+    g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.ellipse(0, 0, 13, 3.5, 0, 0, 7); g.fill();
+    // legs + shoes
+    g.strokeStyle = MPANTS[L.pants]; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(-4, -17); g.lineTo(-4 - st * 3, -3); g.moveTo(4, -17); g.lineTo(4 + st * 3, -3); g.stroke();
+    g.fillStyle = '#3a2a22'; g.beginPath(); g.ellipse(-5 - st * 3, -2, 4.5, 2.6, 0, 0, 7); g.ellipse(5 + st * 3, -2, 4.5, 2.6, 0, 0, 7); g.fill();
+    g.translate(0, -bob);
+    // body: a rounded shirt with a collar
+    const bg = g.createLinearGradient(-10, 0, 10, 0); bg.addColorStop(0, shirt); bg.addColorStop(1, sh(shirt)); g.fillStyle = bg; MGH.rr(g, -10, -36, 20, 22, 8); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.moveTo(-4, -36); g.lineTo(0, -31); g.lineTo(4, -36); g.closePath(); g.fill();
+    // arms
+    g.strokeStyle = shirt; g.lineWidth = 5; g.beginPath(); g.moveTo(-9, -32); g.lineTo(-12 - st * 2, -21); g.moveTo(9, -32); g.lineTo(12 + st * 2, -21); g.stroke();
+    g.fillStyle = skin; g.beginPath(); g.arc(-12 - st * 2, -20, 2.8, 0, 7); g.arc(12 + st * 2, -20, 2.8, 0, 7); g.fill();
+    // head (big and round), ears
+    g.fillStyle = skin; g.beginPath(); g.arc(-11.5, -48, 3, 0, 7); g.arc(11.5, -48, 3, 0, 7); g.fill();
+    const hg = g.createRadialGradient(-3, -52, 2, 0, -48, 13); hg.addColorStop(0, '#fff'); hg.addColorStop(0.25, skin); hg.addColorStop(1, sh(skin)); g.fillStyle = hg; g.beginPath(); g.arc(0, -48, 12, 0, 7); g.fill();
+    // hair: a full cap with a fringe, and sides
+    g.fillStyle = hair; g.beginPath(); g.arc(0, -50, 12.6, Math.PI * 0.95, Math.PI * 2.05); g.quadraticCurveTo(6, -53, 2, -55); g.quadraticCurveTo(-4, -51, -12.4, -48); g.closePath(); g.fill();
+    g.fillRect(-12.6, -50, 3.2, 7); g.fillRect(9.4, -50, 3.2, 7);
+    // face: two shiny eyes, blush, nose, smile or moustache
+    const ex = lk;
+    for (const sx of [-4.6, 4.6]) { g.fillStyle = '#2a1a1a'; g.beginPath(); g.ellipse(sx + ex, -47, 2.2, 2.8, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(sx + ex - 0.7, -48, 0.9, 0, 7); g.fill(); }
+    if (L.glass) { g.strokeStyle = '#222'; g.lineWidth = 1.3; g.beginPath(); g.arc(-4.6 + ex, -47, 4, 0, 7); g.moveTo(8.6 + ex, -47); g.arc(4.6 + ex, -47, 4, 0, 7); g.moveTo(-0.6 + ex, -47.5); g.lineTo(0.6 + ex, -47.5); g.stroke(); }
+    g.fillStyle = 'rgba(255,120,140,0.45)'; g.beginPath(); g.ellipse(-7.5, -42.5, 2.6, 1.6, 0, 0, 7); g.ellipse(7.5, -42.5, 2.6, 1.6, 0, 0, 7); g.fill();
+    g.fillStyle = sh(skin); g.beginPath(); g.ellipse(ex * 0.5, -43.5, 1.4, 1.1, 0, 0, 7); g.fill();
+    if (L.stache) { g.fillStyle = hair; g.beginPath(); g.ellipse(-2.6 + ex * 0.5, -40.6, 3.2, 1.6, 0.3, 0, 7); g.ellipse(2.6 + ex * 0.5, -40.6, 3.2, 1.6, -0.3, 0, 7); g.fill(); }
+    else { g.strokeStyle = '#7a2a1a'; g.lineWidth = 1.3; g.beginPath(); g.arc(ex * 0.5, -41.5, 2.4, 0.3, Math.PI - 0.3); g.stroke(); }
+    // hats
+    const hc = ['', '#d83a3a', '#2a2a32', '#3a8ac8', '#ff6aa8'][L.hat];
+    if (L.hat === 1) { g.fillStyle = hc; g.beginPath(); g.arc(0, -54, 11.5, Math.PI, 0); g.fill(); g.fillStyle = sh(hc); g.beginPath(); g.ellipse((face || 1) * 9, -54, 9, 2.6, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -65, 1.8, 0, 7); g.fill(); }
+    else if (L.hat === 2) { g.fillStyle = hc; g.fillRect(-9, -76, 18, 19); g.beginPath(); g.ellipse(0, -57, 15, 3.2, 0, 0, 7); g.fill(); g.fillStyle = '#d83a3a'; g.fillRect(-9, -62, 18, 3.5); }
+    else if (L.hat === 3) { g.fillStyle = hc; g.beginPath(); g.arc(0, -54, 12.6, Math.PI, 0); g.fill(); g.fillStyle = sh(hc); g.fillRect(-12.6, -55, 25.2, 4.5); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -67, 3.5, 0, 7); g.fill(); }
+    else if (L.hat === 4) { g.fillStyle = hc; g.beginPath(); g.moveTo(6, -60); g.lineTo(-2, -65); g.lineTo(-2, -55); g.closePath(); g.moveTo(6, -60); g.lineTo(14, -65); g.lineTo(14, -55); g.closePath(); g.fill(); g.fillStyle = sh(hc); g.beginPath(); g.arc(6, -60, 2.6, 0, 7); g.fill(); }
     g.restore();
   };
+
   MG.def({
     id: 'gotmail', name: 'You Got Mail', type: 'Race', controls: 'Walk + A deliver', dur: 0,
     rows: [['pad', 'Walk left / right along the street'], ['a', 'Hand the letter to the person you are next to']],
