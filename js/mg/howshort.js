@@ -184,7 +184,7 @@
     balloonjoust: 'Hold A to flap up, let go to sink. Bump rivals from ABOVE to pop their balloons. Too high and the storm clouds zap a balloon, too low and the fish bites. Most points.',
     bricktanks: 'Drive and fire (A). Smash bricks, hit tanks (+2) and rival bases (+3). Guard your own base. Most points.',
     rampriders: 'Hold A to ride, hold B for turbo (watch the heat). Lean with left/right in the air and land level. First to finish.',
-    gotmail: 'Everyone gets the same letter. Walk the street, find the exact person in the picture and press A next to them. First 5, then 3, 2, 1. Wrong person = stuck a moment.',
+    gotmail: 'Everyone gets the same letter. Walk the street, find the exact person in the picture and press A next to them. B dashes. First 5, then 3, 2, 1. Wrong person = stuck a moment.',
     brickrace: 'Slide your paddle, A launches. +1 per brick. Lightning brick sends junk rows to rivals. Drop the ball: -2. Clear the wall: +10.',
     paperroute: 'Steer your bike. A tosses left, B tosses right into glowing mailboxes: +2. Grab bundles for more papers. Dodge cones, dogs and cars.',
     clockduel: 'A = jump, B = power (UP+B recover). Ride the clock hands. Knock your rival out 3 times.',

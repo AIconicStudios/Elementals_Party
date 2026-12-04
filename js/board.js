@@ -978,7 +978,7 @@ Object.assign(Shell, {
       { label: `Bonus stars: ◀ ${O.bonus ? 'ON' : 'OFF'} ▶`, sub: O.bonus ? `A secret 1–${O.rounds <= 12 ? 2 : 3} extra stars at the end` : 'No bonus stars', lr: () => { O.bonus = !O.bonus; }, col: '#ffcc33' },
       { label: `Show board info: ◀ ${O.info ? 'ON' : 'OFF'} ▶`, sub: O.info ? 'Shows where the star goes next, the Alternator\'s next move and the zoo\'s hunger' : 'Hidden — keep everyone guessing', lr: () => { O.info = !O.info; }, col: '#c8a0ff' },
       // (the classic look is retired: every board uses the Party Print style)
-      ...(O.style === 'print' ? [{ label: `Board: ◀ ${O.map && BD.MAPS && BD.MAPS[O.map] ? BD.MAPS[O.map].icon + ' ' + BD.MAPS[O.map].name : '🎲 The Crossing'} ▶`, sub: O.map && BD.MAPS[O.map] ? BD.MAPS[O.map].blurb : 'The original board: guardians, banks, Holds and raids', lr: d => { const L = [null, 'pirate', 'volcano', 'clock', 'jungle', 'carnival']; O.map = L[(L.indexOf(O.map || null) + d + L.length) % L.length]; }, col: '#ffcc33' }] : []),
+      ...(O.style === 'print' ? [{ label: `Board: ◀ ${O.map && BD.MAPS && BD.MAPS[O.map] ? BD.MAPS[O.map].icon + ' ' + BD.MAPS[O.map].name : '🎲 The Crossing'} ▶`, sub: O.map && BD.MAPS[O.map] ? BD.MAPS[O.map].blurb : 'The original board: guardians, banks, Holds and raids', lr: d => { const L = [null, 'pirate', 'volcano', 'clock', 'jungle', 'carnival', 'desert', 'spy']; O.map = L[(L.indexOf(O.map || null) + d + L.length) % L.length]; }, col: '#ffcc33' }] : []),
       { label: '▶ Start the party!', sub: `${O.rounds} rounds · Final Frenzy in the last 5`, fn: () => Board.start(this.players(), Object.assign({}, O)), col: '#7cf06a' },
     ];
     if (this.any('left') && items[this.sel] && items[this.sel].lr) { items[this.sel].lr(-1); Sfx.click(); }
