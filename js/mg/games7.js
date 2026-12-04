@@ -256,6 +256,34 @@
     blade:  { w: [S_(0.2, -0.2, 175), S_(-0.9, -0.15, 180)], r: [S_(-1.75, -0.28, 180), S_(0.7, 0.0, 160)] },
   };
   const WSTY = { hammer: 'heavy', axe: 'heavy', scythe: 'heavy', spear: 'thrust', staff: 'thrust', sword: 'blade', gauntlet: 'blade' };
+  // every hero's own unarmed strike (tap B): a body move archetype + a hero-specific effect
+  const ARCH = {
+    punch:    { st: 0.06, act: 0.1, end: 0.16, fx: 54, fy: 46, w: 90, h: 52, dmg: 8.5, base: 290, grow: 9.6, ang: 40, lunge: 180, pw: [S_(0.2, -0.2, 175), S_(-0.9, -0.15, 180)], pr: [S_(-1.9, -0.3, 180), S_(0.7, 0, 160)], arc: [-0.35, 0.35] },
+    uppercut: { st: 0.08, act: 0.1, end: 0.2, fx: 40, fy: 70, w: 80, h: 92, dmg: 8, base: 300, grow: 9.2, ang: 82, lunge: 90, pw: [S_(-0.5, 0.6, 110), S_(0.7, 0, 160)], pr: [S_(-1.05, -2.35, -80), S_(0.7, 0.1, 150)], arc: [0.9, -1.6], feetR: [{ x: 0.3, lift: 0, tip: 0 }, { x: -0.4, lift: 0.3, tip: 0.35 }] },
+    hook:     { st: 0.09, act: 0.11, end: 0.18, fx: 50, fy: 50, w: 100, h: 60, dmg: 9.5, base: 285, grow: 10, ang: 35, lunge: 120, pw: [S_(1.0, -0.6, 140), S_(-0.6, -0.1, 180)], pr: [S_(-1.7, -0.7, -160), S_(0.6, 0, 160)], arc: [-2.3, 0.2] },
+    palm:     { st: 0.07, act: 0.09, end: 0.2, fx: 50, fy: 46, w: 84, h: 66, dmg: 6, base: 380, grow: 8.5, ang: 28, lunge: 100, pw: [S_(0.1, -0.45, 175, 1, 1), S_(0.4, -0.3, 175, 1, 1)], pr: [S_(-1.95, -0.55, 180, 1, 1), S_(-1.75, -0.2, 180, 1, 1)], arc: [-0.6, 0.6] },
+    kick:     { st: 0.08, act: 0.11, end: 0.2, fx: 64, fy: 24, w: 108, h: 46, dmg: 9, base: 295, grow: 9.8, ang: 48, lunge: 140, pw: [S_(-0.6, -0.7, -130, 1, 1), S_(0.85, -0.55, -50, 1, 1)], pr: [S_(-0.2, -1.0, -130, 1, 1), S_(1.2, -0.8, -40, 1, 1)], arc: [0.1, 1.2], feetW: [{ x: 0.3, lift: 0, tip: 0 }, { x: -0.35, lift: 0.5, tip: 0.6 }], feetR: [{ x: 0.4, lift: 0, tip: -0.1 }, { x: -1.3, lift: 0.95, tip: 1.25 }] },
+    spin:     { st: 0.07, act: 0.16, end: 0.2, fx: 0, fy: 46, w: 180, h: 72, dmg: 7.5, base: 280, grow: 9, ang: 45, lunge: 60, both: true, pw: [S_(0.6, -0.4, 170), S_(-0.6, -0.4, 170)], pr: [S_(-2.0, -0.5, 180, 1), S_(1.9, -0.5, 0, 1)], arc: [-3.1, 3.1] },
+    elbow:    { st: 0.03, act: 0.08, end: 0.12, fx: 40, fy: 50, w: 72, h: 52, dmg: 6.5, base: 260, grow: 8.5, ang: 50, lunge: 220, pw: [S_(-0.2, -0.6, -150), S_(0.6, 0, 160)], pr: [S_(-1.25, -0.85, -170), S_(0.75, 0, 160)], arc: [-0.6, 0.2] },
+    smash:    { st: 0.14, act: 0.1, end: 0.26, fx: 50, fy: 40, w: 98, h: 82, dmg: 12, base: 320, grow: 11.5, ang: 60, lunge: 60, pw: [S_(-0.4, -2.45, -95, 1, 1), S_(0.4, -2.45, -85, 1, 1)], pr: [S_(-1.55, 0.45, 120, 1, 1), S_(-1.1, 0.55, 110, 1, 1)], arc: [-1.6, 1.0] },
+    claw:     { st: 0.06, act: 0.16, end: 0.18, fx: 52, fy: 46, w: 96, h: 68, dmg: 4.5, base: 230, grow: 7, ang: 38, lunge: 160, multi: true, pw: [S_(0.5, -1.35, -120, 1), S_(-0.2, -1.05, -100, 1)], pr: [S_(-1.75, 0.45, 140, 1), S_(-1.25, 0.55, 130, 1)], arc: [-1.5, 1.0] },
+    headbutt: { st: 0.1, act: 0.08, end: 0.22, fx: 34, fy: 60, w: 72, h: 52, dmg: 9, base: 270, grow: 9, ang: 40, lunge: 260, lean: true, pw: [S_(0.6, 0.2, 170), S_(1.0, 0.1, 160)], pr: [S_(0.95, 0.35, 170), S_(1.25, 0.25, 160)], arc: [-0.4, 0.3] },
+    chop:     { st: 0.09, act: 0.1, end: 0.2, fx: 50, fy: 56, w: 88, h: 72, dmg: 9, base: 280, grow: 9.5, ang: -35, lunge: 100, pw: [S_(0.1, -2.05, -80), S_(0.7, 0, 160)], pr: [S_(-1.65, 0.3, 140), S_(0.7, 0.1, 150)], arc: [-1.5, 0.7] },
+    tackle:   { st: 0.1, act: 0.14, end: 0.22, fx: 40, fy: 46, w: 82, h: 72, dmg: 9, base: 310, grow: 10, ang: 35, lunge: 620, lean: true, pw: [S_(-0.3, -0.4, -150, 1, 1), S_(0.5, -0.3, -30, 1, 1)], pr: [S_(-0.95, -0.7, -160, 1, 1), S_(-0.55, -0.4, -170, 1, 1)], arc: [-0.4, 0.4] },
+  };
+  const HSTRIKE = [
+    ['Gust Palm', 'palm', 'gust'], ['Splash Jab', 'punch', 'wet'], ['Blaze Punch', 'punch', 'burn'], ['Rock Fist', 'smash', 'heavy'], ['Smoke Swirl', 'spin', 'stun'],
+    ['Drizzle Chop', 'chop', 'wet'], ['Flint Headbutt', 'headbutt', 'heavy'], ['Petal Kick', 'kick', 'petal'], ['Frost Palm', 'palm', 'freeze'], ['Shock Jab', 'punch', 'shock'],
+    ['Sand Sweep', 'kick', 'stun'], ['Magma Hammerfist', 'smash', 'burn'], ['Flash Uppercut', 'uppercut', 'stun'], ['Shadow Claw', 'claw', 'drain'], ['Iron Elbow', 'elbow', 'heavy'],
+    ['Gravity Grab', 'palm', 'pull'], ['Sonic Clap', 'palm', 'stun'], ['Venom Claw', 'claw', 'poison'], ['Magnet Hook', 'hook', 'pull'], ['Spook Swipe', 'claw', 'freeze'],
+    ['Tick-Tock Kick', 'kick', 'freeze'], ['Ink Slap', 'hook', 'stun'], ['Bubble Bop', 'headbutt', 'gust'], ['Comet Uppercut', 'uppercut', 'heavy'], ['Sugar Rush', 'tackle', 'petal'],
+    ['Thorn Lash', 'chop', 'poison'], ['Piston Punch', 'punch', 'heavy'], ['Paper Twirl', 'spin', 'wet'], ['Neon Kick', 'kick', 'shock'], ['Stinger Jab', 'elbow', 'poison'],
+    ['Takedown Tackle', 'tackle', 'stun'], ['Vampire Bite', 'headbutt', 'drain'], ['Divine Smite', 'smash', 'shock'],
+  ];
+  const STRIKE = h => { const [name, a, fx] = HSTRIKE[h] || HSTRIKE[0], B = ARCH[a]; let dmg = B.dmg, base = B.base, ang = B.ang;
+    if (fx === 'heavy') { dmg += 1.5; base += 30; } if (fx === 'gust') base += 50; if (fx === 'wet' || fx === 'petal') dmg += 0.8;
+    return Object.assign({}, B, { name, arch: a, eff: fx, hit: H(dmg, base, B.grow, ang), armor: a === 'smash' && fx === 'heavy' }); };
+  const FXCOL = { burn: ['#ffe680', '#ff8a3d', '#ff3d1f'], freeze: ['#e8f8ff', '#8fd8ff', '#ffffff'], shock: ['#fff6a0', '#ffe03a', '#ffffff'], poison: ['#c8ff6a', '#5aaa1a', '#2a5a10'], drain: ['#ff4a6a', '#8a1030', '#ffffff'], pull: ['#c8a8ff', '#ff6a7a', '#6a9aff'], stun: ['#ffffff', '#fff1a8', '#c8c8ff'], gust: ['#ffffff', '#dff4ff'], heavy: ['#d9c7a8', '#a88a6a', '#ffffff'], wet: ['#bfe6ff', '#5fb8ff', '#ffffff'], petal: ['#ff9ac8', '#ffe0f0', '#7ccf4a'] };
   const ease = q => q * q * (3 - 2 * q);
   const LH = (A, B, q) => ({ n: { x: A[0].x + (B[0].x - A[0].x) * q, y: A[0].y + (B[0].y - A[0].y) * q, d: A[0].d + (B[0].d - A[0].d) * q, o: q > 0.5 ? B[0].o : A[0].o, m: q > 0.5 ? B[0].m : A[0].m },
     f: { x: A[1].x + (B[1].x - A[1].x) * q, y: A[1].y + (B[1].y - A[1].y) * q, d: A[1].d + (B[1].d - A[1].d) * q, o: q > 0.5 ? B[1].o : A[1].o, m: q > 0.5 ? B[1].m : A[1].m } });
@@ -268,7 +296,7 @@
   const W = A.w || 1600, STAGE = A.stage, SOFT = A.soft, BLAST = A.blast, SPAWN = A.spawn, HAZ = A.id === 'brawl' ? (A.haz || HAZ_ALL) : [];
   const game = {
     id: A.id, name: A.name, type: 'Brawl', controls: 'Move + A & B buttons', dur: 210, finale: true, A,
-    how: (A.how ? '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Every hero has their OWN unique weapon (Rook packs a machine gun, Rivet a rocket launcher) and their OWN power-up: grab a ? orb to unleash yours! ' + A.how : '') || '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Every hero has their OWN unique weapon (Rook packs a machine gun, Rivet a rocket launcher) and their OWN power-up: grab a ? orb to unleash yours! The ultimate brawl! Move, A = jump (tap for a short hop, jump again in the air). B = your clan power: TAP for a strike, HOLD and release for a charged shot, UP+B to fly back to the arena, DOWN+B for a slam. Hold DOWN on the main stage to brace. Damage % makes you fly further — get knocked out of the arena and you lose one of your 6 lives. Watch out for meteors, lightning, gales and crystal rain!',
+    how: (A.how ? '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Every hero has their OWN strike, special attack and unique weapon (Rook packs a machine gun, Rivet a rocket launcher) and their OWN power-up: grab a ? orb to unleash yours! ' + A.how : '') || '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Every hero has their OWN unique weapon (Rook packs a machine gun, Rivet a rocket launcher) and their OWN power-up: grab a ? orb to unleash yours! The ultimate brawl! Move, A = jump (tap for a short hop, jump again in the air). B = your clan power: TAP for a strike, HOLD and release for a charged shot, UP+B to fly back to the arena, DOWN+B for a slam. Hold DOWN on the main stage to brace. Damage % makes you fly further — get knocked out of the arena and you lose one of your 6 lives. Watch out for meteors, lightning, gales and crystal rain!',
     wins: 'Last fighter standing (or most lives when time runs out).',
     init(m, S) {
       S.f = m.players.map((p, i) => this.spawn({ i, el: EL_BASE[p.el.id], hero: p.el.id, lives: A.lives || 6, pct: 0, place: 0, kos: 0 }, i, true));
@@ -339,6 +367,13 @@
         t.lunge = 0; t.reap = 0; t.barr = 0; t.state = 'hit'; t.hitstun = 0.1 + kb * 0.00042; t.kb = kb; t.ground = null; t.mv = null; t.charge = 0; t.bHeld = false;
         t.upUsed = false; t.helpless = false; t.jumps = Math.max(t.jumps, 1); t.spin = kb > 1100 ? 1 : 0; t.trail = kb > 900 ? t.hitstun : 0;
         if (bf(a, 'frost')) { t.frozen = 0.55; t.hitstun += 0.25; }
+        const sk = opts.strike;
+        if (sk === 'freeze') { t.frozen = 0.4; t.hitstun += 0.18; }
+        if (sk === 'stun') { t.hitstun += 0.28; t.dazed = 0.8; }
+        if (sk === 'shock') { t.hitstun += 0.16; t.shockT = 0.45; }
+        if (sk === 'burn') t.dot = { t: 1.4, r: 2.4, col: FXCOL.burn };
+        if (sk === 'poison') t.dot = { t: 2.4, r: 1.7, col: FXCOL.poison };
+        if (sk === 'drain' && a) a.pct = Math.max(0, a.pct - dmg * 0.5);
       } else { this.say(S, 'ARMOR', t.x, t.y - 100, '#e8c890', 22); }
       t.mood = 'hurt'; t.moodT = 0.6;
       if (a) { a.mood = kb > 1300 ? 'cheer' : 'determined'; a.moodT = 0.5; }
@@ -369,9 +404,9 @@
     // ------------------------------------------------------------ powers
     startMove(m, S, f, kind, charge = 0) {
       const el = f.el;
-      f.state = 'atk'; f.mvT = 0; f.hits = new Set(); f.mvKind = kind; f.charge = 0; f.wpnUsed = false;
+      f.state = 'atk'; f.mvT = 0; f.hits = new Set(); f.multiDone = false; f.mvKind = kind; f.charge = 0; f.wpnUsed = false;
       if (kind === 'jab' && f.wpn && f.wpn.d.gun) { this.gunFire(m, S, f, false); f.mv = { st: 0.02, act: 0.01, end: f.wpn && f.wpn.d.cls === 'rocket' ? 0.34 : 0.16, fx: 99999, fy: 0, w: 1, h: 1, lunge: 0, hit: H(0, 0, 0, 0) }; f.swingT = 0; return; }
-      if (kind === 'jab') { if (f.wpn) { const W = f.wpn.d; f.mv = Object.assign({}, W, { hit: H(W.dmg, W.base, W.grow, W.ang), weapon: true }); f.swingT = 0.001; Sfx.whoosh(W.cls === 'hammer' || W.cls === 'axe'); return; } f.mv = JAB[el]; f.swingT = 0.001; Sfx.whoosh(false); return; }
+      if (kind === 'jab') { if (f.wpn) { const W = f.wpn.d; f.mv = Object.assign({}, W, { hit: H(W.dmg, W.base, W.grow, W.ang), weapon: true }); f.swingT = 0.001; Sfx.whoosh(W.cls === 'hammer' || W.cls === 'axe'); return; } f.mv = STRIKE(f.hero); f.swingT = 0.001; Sfx.whoosh(f.mv.arch === 'smash' || f.mv.arch === 'tackle'); return; }
       if (kind === 'proj') {
         f.mv = { st: 0.14, act: 0.06, end: 0.24, proj: true }; f.cdProj = 0.6; f.pCharge = charge;
         return;
@@ -403,11 +438,13 @@
         if (active) {
           if (f.ground) f.vx = f.face * mv.lunge * (1 - (f.mvT - mv.st) / mv.act);
           const box = this.rect(f.x + f.face * mv.fx, f.y - mv.fy, mv.w, mv.h);
-          if (this.hitRect(m, S, f.i, box, mv.hit, f.hits, () => f.face) && mv.weapon && f.wpn && !f.wpnUsed) { f.wpnUsed = true; f.wpn.uses--; }
+          if (mv.multi && !f.multiDone && f.mvT >= mv.st + mv.act * 0.5) { f.multiDone = true; f.hits = new Set(); }
+          const dirF = mv.both ? t => Math.sign(t.x - f.x) || f.face : () => f.face;
+          if (this.hitRect(m, S, f.i, box, mv.eff === 'pull' ? H(mv.hit.dmg, mv.hit.base * 0.7, mv.hit.grow * 0.6, 20) : mv.hit, f.hits, mv.eff === 'pull' ? () => -f.face : dirF, 1, mv.weapon ? {} : { strike: mv.eff }) && mv.weapon && f.wpn && !f.wpnUsed) { f.wpnUsed = true; f.wpn.uses--; }
           if (enter) {
-            const col = PCOL[el];
-            this.pushPart(S, f.x + f.face * (mv.fx + 10), f.y - mv.fy, 10, { col: el === 2 ? ['#ffe680', '#ff8a3d', '#ff3d1f'] : el === 1 ? ['#bfe6ff', '#5fb8ff', '#ffffff'] : el === 0 ? ['#ffffff', '#dff4ff'] : ['#c9a36b', '#8a6a4a'], v: 300, life: 0.3, a: f.face > 0 ? 0 : Math.PI, spread: 0.6 });
-            if (el === 3) Sfx.thud(); else if (el === 2) Sfx.noise(0.2, 1400, 0.07, 'bandpass', 0, -600);
+            const pc = mv.weapon ? [f.wpn.d.c0, f.wpn.d.c1, '#ffffff'] : FXCOL[mv.eff] || ['#ffffff', PCOL[el]];
+            this.pushPart(S, f.x + f.face * (mv.both ? 0 : mv.fx + 10), f.y - mv.fy, mv.both ? 18 : 10, { col: pc, v: 300, life: 0.3, a: mv.both ? 0 : f.face > 0 ? 0 : Math.PI, spread: mv.both ? 3.2 : 0.6 });
+            if (mv.arch === 'smash' || mv.arch === 'headbutt' || mv.eff === 'heavy') Sfx.thud(); else if (mv.eff === 'burn') Sfx.noise(0.2, 1400, 0.07, 'bandpass', 0, -600); else if (mv.eff === 'shock') Sfx.noise(0.12, 3000, 0.06, 'highpass'); else if (mv.eff === 'freeze') Sfx.tone(1600, 0.08, 'sine', 0.04, 800);
           }
         } else if (f.ground) f.vx *= Math.pow(0.0005, dt);
       }
@@ -780,7 +817,7 @@
         if (f.dead <= 0) { this.spawn(f, i, false); f.mood = 'determined'; f.moodT = 1; }
         return;
       }
-      f.inv = Math.max(0, f.inv - dt); f.hurtFlash = Math.max(0, f.hurtFlash - dt); f.frozen = Math.max(0, (f.frozen || 0) - dt); if (f.buffT > 0) { f.buffT -= dt; if (f.buffT <= 0) f.buff = null; } f.moodT -= dt; f.lastByT -= dt;
+      f.inv = Math.max(0, f.inv - dt); f.hurtFlash = Math.max(0, f.hurtFlash - dt); f.frozen = Math.max(0, (f.frozen || 0) - dt); f.dazed = Math.max(0, (f.dazed || 0) - dt); f.shockT = Math.max(0, (f.shockT || 0) - dt); if (f.dot) { f.dot.t -= dt; f.pct = Math.min(999, f.pct + f.dot.r * dt); if (Math.random() < 0.35) this.pushPart(S, f.x + R.range(-18, 18), f.y - R.range(20, 70), 1, { col: f.dot.col, v: 60, life: 0.45, a: -Math.PI / 2, spread: 0.6 }); if (f.dot.t <= 0) f.dot = null; } if (f.buffT > 0) { f.buffT -= dt; if (f.buffT <= 0) f.buff = null; } f.moodT -= dt; f.lastByT -= dt;
       f.cdProj -= dt; f.cdDown -= dt; f.shield = Math.max(0, f.shield - dt); f.braceCd -= dt; f.drop -= dt; f.trail -= dt;
       if (f.hs > 0) { f.hs -= dt; return; } // hitstop: frozen for a beat on impact
       this.tickSpecials(m, S, f, dt); if (f.swingT > 0) f.swingT += dt; if (f.ghost > 0) f.ghost -= dt;
@@ -1091,7 +1128,7 @@
       let t = null, best = 1e9;
       for (const o of S.f) { if (o === f || o.lives <= 0 || o.state === 'dead' || o.inv > 0.5) continue; const d = Math.hypot(o.x - f.x, (o.y - f.y) * 1.4) - o.pct * 1.2; if (d < best) { best = d; t = o; } }
       if (!t) return;
-      const dx = t.x - f.x, dy = t.y - f.y, adx = Math.abs(dx), reach = REACH[f.el];
+      const dx = t.x - f.x, dy = t.y - f.y, adx = Math.abs(dx), reach = (f => { const s = STRIKE(f.hero); return s.fx + s.w / 2 + 16; })(f);
       const faceT = Math.sign(dx) || f.face;
       // brace when someone is winding up right next to us
       if (f.ground === 'stage' && f.braceCd <= 0 && t.state === 'atk' && t.mvT < (t.mv ? t.mv.st : 0) + 0.02 && adx < 130 && Math.abs(dy) < 60 && Math.random() < 0.35) { v.ay = 1; return; }
@@ -1312,6 +1349,7 @@
         const ph = f.mvT < mv.st ? 'st' : f.mvT < mv.st + mv.act ? 'act' : 'end';
         if (k === 'jab' && f.wpn && !f.wpn.d.gun) { const Wd = WSWING[WSTY[f.wpn.d.cls] || 'blade']; return { hands: PH(mv, f.mvT, Wd.w, Wd.r), mood: ph === 'st' ? 'effort' : 'angry' }; }
         if (k === 'proj') { const Sy = STYLE[SIGSTYLE[f.hero] || 'push']; return { hands: PH(mv, f.mvT, Sy.w, Sy.r), feet: air ? airFeet : null, mood: ph === 'st' ? Sy.mw : Sy.mr, cast: Sy }; }
+        if (k === 'jab' && mv.pw) { const hd = PH(mv, f.mvT, mv.pw, mv.pr), fr = mv.feetR ? (ph === 'st' ? (mv.feetW || null) : ph === 'act' ? mv.feetR : null) : (air ? airFeet : null); return { hands: hd, feet: fr || (air ? airFeet : null), mood: ph === 'st' ? 'effort' : mv.arch === 'headbutt' || mv.arch === 'smash' ? 'angry' : ph === 'act' ? 'angry' : 'determined', lean: mv.lean && ph !== 'end' ? 1 : 0, spinA: mv.arch === 'spin' && ph === 'act' ? (f.mvT - mv.st) / mv.act : 0 }; }
         if (k === 'jab') return ph === 'st' ? { hands: { n: S_(0.2, -0.2, 175), f: S_(-0.9, -0.15, 180) }, mood: 'effort' } : ph === 'act' ? { hands: { n: S_(-1.75, -0.28, 180), f: S_(0.7, 0.0, 160) }, mood: 'angry' } : { hands: { n: S_(-1.25, -0.2, 176), f: S_(0.72, 0.05, 160) }, mood: 'determined' };
         if (k === 'up') return { hands: { n: S_(-1.05, -2.45, -95), f: S_(0.85, -2.5, -82) }, feet: airFeet, mood: 'cheer' };
         if (k === 'down') { if (mv.shield) return { hands: { n: S_(-0.8, -0.6, -110, 1, 1), f: S_(0.7, -0.62, -70, 1, 1) }, mood: 'smug' }; return { hands: { n: S_(-0.75, 0.55, 90), f: S_(0.68, 0.55, 90) }, feet: air ? airFeet : null, mood: 'angry' }; }
@@ -1330,9 +1368,9 @@
         if (f.flash > 0) { const mx = rk ? 96 : 98, my = rk ? -1 : -4, k = 0.7 + Math.random() * 0.6; MGH.glow(g, mx, my, 34 * k, 'rgba(255,220,120,0.9)'); g.fillStyle = '#fff8d0'; g.beginPath(); for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5, l = (j % 2 ? 5 : 18) * k * (Math.abs(Math.cos(a)) * 0.8 + 0.4); g.lineTo(mx + 4 + Math.cos(a) * l, my + Math.sin(a) * l * 0.7); } g.closePath(); g.fill(); g.fillStyle = '#ffb030'; g.beginPath(); g.arc(mx + 3, my, 5 * k, 0, 7); g.fill(); }
         g.restore(); return; }
       if (jab && q >= 0 && q <= 1.3) { // the swing arc: a fading crescent in the weapon (or clan) colour
-        const c0 = W ? W.c0 : PCOL[f.el], R = W ? 40 + W.len * 0.9 : 52, a0 = W && W.cls === 'spear' ? -0.15 : -1.3, a1 = W && W.cls === 'spear' ? 0.15 : 0.9, cur = a0 + (a1 - a0) * Math.min(1, q);
-        g.save(); g.scale(d, 1); g.globalAlpha = Math.max(0, 1 - q * 0.75) * 0.75; const gr = g.createRadialGradient(0, 4, R * 0.4, 0, 4, R); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, c0); gr.addColorStop(1, '#ffffff');
-        g.fillStyle = gr; g.beginPath(); g.arc(0, 4, R, a0, cur); g.arc(0, 4, R * 0.55, cur, a0, true); g.closePath(); g.fill(); g.restore(); }
+        const c0 = W ? W.c0 : (FXCOL[mv.eff] || [PCOL[f.el]])[mv.eff === 'stun' || mv.eff === 'gust' ? 2 : 1] || PCOL[f.el], R = W ? 40 + W.len * 0.9 : mv.arch === 'spin' ? 70 : mv.arch === 'kick' ? 62 : 52, a0 = W ? (W.cls === 'spear' ? -0.15 : -1.3) : mv.arc ? mv.arc[0] : -1.3, a1 = W ? (W.cls === 'spear' ? 0.15 : 0.9) : mv.arc ? mv.arc[1] : 0.9, cur = a0 + (a1 - a0) * Math.min(1, q), lo = Math.min(a0, cur), hi = Math.max(a0, cur), oy = !W && mv.arch === 'kick' ? 22 : !W && mv.arch === 'uppercut' ? -6 : 4;
+        g.save(); g.scale(d, 1); g.globalAlpha = Math.max(0, 1 - q * 0.75) * 0.75; const gr = g.createRadialGradient(0, oy, R * 0.4, 0, oy, R); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.7, c0); gr.addColorStop(1, '#ffffff');
+        g.fillStyle = gr; g.beginPath(); g.arc(0, oy, R, lo, hi); g.arc(0, oy, R * 0.55, hi, lo, true); g.closePath(); g.fill(); g.restore(); }
       if (!W) return;
       // weapon held in the front hand; it swings with the strike
       const ang = jab ? (W.cls === 'spear' || W.cls === 'staff' && q < 0 ? 0 : -1.4 + 2.4 * clamp(q, 0, 1)) : f.state === 'atk' && f.mvKind === 'proj' ? -0.4 : -0.9 + Math.sin(t * 3) * 0.06;
@@ -1360,6 +1398,8 @@
       if (f.landT > 0) { f.landT -= m.dt; const q = Math.sin(Math.max(0, f.landT) / 0.12 * Math.PI / 2) * 0.12; g.translate(0, R0 * q * 0.6); }
       if (!f.spin && f.state !== 'hit') { f.lean = (f.lean || 0) + (clamp(f.vx / 6000, -0.08, 0.08) - (f.lean || 0)) * Math.min(1, m.dt * 6); g.rotate(f.lean); }
       if (f.state === 'brace') g.translate(0, R0 * 0.18);
+      if (P.lean) { g.translate(0, R0 * 1.25); g.rotate(-f.face * 0.3); g.translate(0, -R0 * 1.25); }
+      if (P.spinA) g.scale(Math.cos(P.spinA * Math.PI * 2), 1);
       if (f.buff === 'giant' && f.buffT > 0) { const gs = 1 + 0.32 * Math.min(1, (8 - f.buffT) * 4, f.buffT * 4); g.translate(0, R0 * 1.25); g.scale(gs, gs); g.translate(0, -R0 * 1.25); }
       const blink = f.inv > 0 && Math.floor(t * 16) % 2 === 0;
       if (P.glow || f.charge > 0.2) MGH.glow(g, -f.face * 10, -6, 40 + Math.min(1, f.charge) * 30, PCOL[f.el], 0.8);
@@ -1386,6 +1426,8 @@
         const fr = clamp(f.buffT / 8, 0, 1); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 4; g.beginPath(); g.arc(0, -R0 * 3.4, 15, 0, 7); g.stroke(); g.strokeStyle = B.col; g.lineWidth = 3; g.beginPath(); g.arc(0, -R0 * 3.4, 15, -Math.PI / 2, -Math.PI / 2 + fr * Math.PI * 2); g.stroke(); } }
       if (f.starT > 0) { f.starT -= m.dt; g.save(); g.globalCompositeOperation = 'lighter'; MGH.glow(g, 0, 0, R0 * 2, `hsla(${(t * 360) % 360},100%,60%,0.45)`); for (let q = 0; q < 6; q++) { const a = t * 4 + q * Math.PI / 3, sx = Math.cos(a) * R0 * 1.3, sy = Math.sin(a) * R0 * 1.3; g.fillStyle = `hsl(${(t * 360 + q * 60) % 360},100%,70%)`; g.beginPath(); for (let j = 0; j < 8; j++) { const b = j * Math.PI / 4, l = j % 2 ? 2 : 7; g.lineTo(sx + Math.cos(b) * l, sy + Math.sin(b) * l); } g.fill(); } g.restore(); }
       if (f.frozen > 0) { g.save(); g.globalAlpha = Math.min(0.75, f.frozen * 1.5); g.fillStyle = 'rgba(190,235,255,0.8)'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, rr = R0 * (k % 2 ? 1.05 : 1.3); g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr - 6); } g.closePath(); g.fill(); g.stroke(); g.restore(); }
+      if (f.dazed > 0) for (let k = 0; k < 3; k++) { const a = t * 6 + k * 2.1; ICON(g, 'star', Math.cos(a) * R0 * 0.9, -R0 * 1.55 + Math.sin(a) * R0 * 0.25, 0.32, t); }
+      if (f.shockT > 0) { g.save(); g.strokeStyle = '#fff6a0'; g.lineWidth = 2.5; g.shadowColor = '#ffe03a'; g.shadowBlur = 8; for (let k = 0; k < 3; k++) { let a = Math.random() * 6.28, x = Math.cos(a) * R0 * 0.6, y = Math.sin(a) * R0 * 0.8 - 6; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 3; q++) { x += Math.cos(a) * 9 + R.range(-7, 7); y += Math.sin(a) * 9 + R.range(-7, 7); g.lineTo(x, y); } g.stroke(); } g.restore(); }
       if (f.state === 'brace') { g.strokeStyle = 'rgba(255,240,200,0.8)'; g.lineWidth = 4; g.beginPath(); g.arc(0, 4, 50, Math.PI * 0.9, Math.PI * 2.1); g.stroke(); }
       g.restore();
       // name tag arrow over each fighter
@@ -1424,7 +1466,7 @@
         // lives
         for (let k = 0; k < (A.lives || 6); k++) { const lx = x - 60 + k * 15, ly = y - 2; g.fillStyle = k < f.lives ? p.color : 'rgba(255,255,255,0.15)'; g.beginPath(); g.arc(lx, ly, 5.5, 0, 7); g.fill(); if (k < f.lives) { g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.arc(lx - 1.5, ly - 1.5, 1.8, 0, 7); g.fill(); } }
         // power name + cooldown ring
-        MGH.text(g, SIGN[f.hero] || NAMES[f.el][f.bHeld && f.charge > 0.2 ? 1 : 0], x + 120, y - 14, 11, '#cfc6ee', 'right');
+        MGH.text(g, (f.bHeld && f.charge > 0.2 ? '' : STRIKE(f.hero).name + ' · ') + (SIGN[f.hero] || NAMES[f.el][1]), x + 120, y - 14, 10, '#cfc6ee', 'right');
         if (f.cdProj > 0) { g.strokeStyle = PCOL[f.el]; g.lineWidth = 3; g.beginPath(); g.arc(x + 112, y + 12, 8, -Math.PI / 2, -Math.PI / 2 + (1 - f.cdProj / 0.55) * Math.PI * 2); g.stroke(); }
         if (f.kos) MGH.text(g, `KO×${f.kos}`, x + 120, y + 30, 12, '#ffe680', 'right', 'bold');
         g.restore();
@@ -1442,7 +1484,7 @@
     },
   };
   if (A.over) Object.assign(game, A.over);
-  game._W = { WEAP, GUNS, ITEMS, WDRAW, ORB, ICON, HERO_WEAPON, PUP }; MG.def(game);
+  game._W = { STRIKE, HSTRIKE, ARCH, WEAP, GUNS, ITEMS, WDRAW, ORB, ICON, HERO_WEAPON, PUP }; MG.def(game);
   }
   defArena(CLASH);
   window.BrawlArena = defArena; // the other arenas live in games12.js
