@@ -423,9 +423,8 @@ MG.byId.marble && (MG.byId.marble.draw = function (m, S, g) {
   // table top with planks
   for (let k = 0; k < 6; k++) GX.plank(g, -10, 480 + k * 42, 1300, 40, '#6a4428', '#3a2414', k);
   MGH.glow(g, 640, 300, 700, 'rgba(255,220,160,0.12)');
-  const MZ = typeof MAZES !== 'undefined' ? MAZES : [];
   for (let i = 0; i < 4; i++) {
-    const P = S.p[i], p = m.players[i], ox = this.ox(i), Z = MZ[P.mz % 3], a = m.axis(i);
+    const P = S.p[i], p = m.players[i], ox = this.ox(i), Z = this.maze(S, P.mz), a = m.axis(i);
     P.sx = (P.sx || 0) + (a.x - (P.sx || 0)) * Math.min(1, m.dt * 7 || 0.12); P.sy = (P.sy || 0) + (a.y - (P.sy || 0)) * Math.min(1, m.dt * 7 || 0.12);
     const sx = P.sx, sy = P.sy, cx = ox + 160, cy = 310, fx = 0.94 * (1 - Math.abs(sx) * 0.12), fy = 0.94 * (1 - Math.abs(sy) * 0.16), kx = sx * 0.13, ky = sy * 0.13;
     const T = (u, v) => [cx + fx * ((u - 160) + kx * (v - 160)), cy + fy * (ky * (u - 160) + (v - 160))];
@@ -439,19 +438,19 @@ MG.byId.marble && (MG.byId.marble.draw = function (m, S, g) {
     if (sx < -0.05) { g.fillStyle = '#6a4a24'; g.beginPath(); g.moveTo(trx, try_); g.lineTo(brx, bry); g.lineTo(brx - sx * 10, bry + D); g.lineTo(trx - sx * 10, try_ + D * 0.6); g.fill(); }
     g.save(); g.translate(cx, cy); g.scale(fx, fy); g.transform(1, ky, kx, 1, 0, 0); g.translate(-160, -160);
     // top surface: wood with a light sheen that slides with the tilt
-    g.fillStyle = MGH.grad(g, 0, 320, ['#e2c48c', '#c8a466']); g.fillRect(0, 0, 320, 320);
+    g.fillStyle = MGH.grad(g, 0, 320, Z ? [Z.theme[0], Z.theme[1]] : ['#e2c48c', '#c8a466']); g.fillRect(0, 0, 320, 320);
     for (let k = 0; k < 10; k++) { g.strokeStyle = 'rgba(120,80,40,0.13)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 16 + k * 32); g.bezierCurveTo(100, 10 + k * 32, 200, 24 + k * 32, 320, 18 + k * 32); g.stroke(); }
     const sheen = g.createRadialGradient(160 - sx * 120, 160 - sy * 120, 10, 160 - sx * 120, 160 - sy * 120, 220); sheen.addColorStop(0, 'rgba(255,250,230,0.35)'); sheen.addColorStop(1, 'rgba(255,250,230,0)'); g.fillStyle = sheen; g.fillRect(0, 0, 320, 320);
     const dark = g.createLinearGradient(160 + sx * 160, 160 + sy * 160, 160 - sx * 160, 160 - sy * 160); dark.addColorStop(0, `rgba(40,20,0,${0.18 * Math.hypot(sx, sy)})`); dark.addColorStop(1, 'rgba(40,20,0,0)'); g.fillStyle = dark; g.fillRect(0, 0, 320, 320);
     g.strokeStyle = '#6a4a24'; g.lineWidth = 9; g.strokeRect(0, 0, 320, 320); g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2; g.strokeRect(5, 5, 310, 310);
     if (Z) {
-      Z.holes.forEach(([hx, hy]) => { const hg = g.createRadialGradient(hx + 3, hy + 3, 2, hx, hy, 16); hg.addColorStop(0, '#000'); hg.addColorStop(0.8, '#1a0e08'); hg.addColorStop(1, '#6a4a2a'); g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, 15, 0, 7); g.fill(); g.strokeStyle = '#8a6a3a'; g.lineWidth = 2; g.stroke(); });
+      Z.holes.forEach(h => { const H = MZ.holeAt(h, m.t), hx = H.x, hy = H.y, hr = H.r + 1; if (h.kind === 'slide') { g.strokeStyle = 'rgba(30,60,120,0.35)'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); if (h.ax) { g.moveTo(h.x - 14, h.y); g.lineTo(h.x + 14, h.y); } else { g.moveTo(h.x, h.y - 14); g.lineTo(h.x, h.y + 14); } g.stroke(); } const hg = g.createRadialGradient(hx + 3, hy + 3, 2, hx, hy, hr + 1); hg.addColorStop(0, '#000'); hg.addColorStop(0.8, '#1a0e08'); hg.addColorStop(1, '#6a4a2a'); g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, hr, 0, 7); g.fill(); g.strokeStyle = h.kind === 'pulse' ? '#ff8a4a' : h.kind === 'slide' ? '#5ab8ff' : '#8a6a3a'; g.lineWidth = h.kind === 'still' ? 2 : 3; g.stroke(); });
       const ex = -sx * 3 - 2, ey = -sy * 3 - 5; // raised walls: shadow, side, top
       Z.walls.forEach(([wx, wy, ww, wh]) => { g.fillStyle = 'rgba(40,20,0,0.35)'; g.fillRect(wx + 4 + sx * 4, wy + 5 + sy * 4, ww, wh); });
-      Z.walls.forEach(([wx, wy, ww, wh]) => { g.fillStyle = '#6a4a22'; g.fillRect(wx, wy, ww, wh); g.fillStyle = MGH.grad(g, wy + ey, wy + ey + wh, ['#b08a54', '#94703e']); g.fillRect(wx + ex, wy + ey, ww, wh); g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(wx + ex, wy + ey, ww, 3); });
+      Z.walls.forEach(([wx, wy, ww, wh]) => { g.fillStyle = '#6a4a22'; g.fillRect(wx, wy, ww, wh); g.fillStyle = MGH.grad(g, wy + ey, wy + ey + wh, [Char.shade(Z.theme[2], 0.25), Z.theme[2]]); g.fillRect(wx + ex, wy + ey, ww, wh); g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(wx + ex, wy + ey, ww, 3); });
     }
-    MGH.glow(g, 295, 25, 34 + Math.sin(m.t * 4) * 4, 'rgba(255,220,100,0.7)'); MGH.star(g, 295, 25, 15, '#ffd34d', m.t);
-    g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.arc(30, 290, 16, 0, 7); g.stroke(); g.setLineDash([]);
+    const [gx, gy] = Z.goal; MGH.glow(g, gx, gy, 34 + Math.sin(m.t * 4) * 4, 'rgba(255,220,100,0.7)'); MGH.star(g, gx, gy, 15, '#ffd34d', m.t);
+    g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.arc(Z.start[0], Z.start[1], 16, 0, 7); g.stroke(); g.setLineDash([]);
     // marble: contact shadow that shifts with tilt, glossy body, rolling stripe
     const sc = P.fall > 0 ? P.fall / 0.8 : 1;
     if (sc > 0.05) {

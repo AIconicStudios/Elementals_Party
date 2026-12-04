@@ -363,34 +363,56 @@ MG.def({
 });
 
 // ======================================================================== MARBLE MAZE (tilt your board, roll to the goal)
-const MAZES = [
-  { walls: [[0, 100, 200, 20], [100, 200, 200, 20], [0, 300, 200, 20]], holes: [[250, 60], [40, 250], [260, 260]] },
-  { walls: [[90, 0, 20, 200], [190, 100, 20, 200], [90, 260, 120, 20]], holes: [[140, 60], [40, 200], [250, 160], [150, 200]] },
-  { walls: [[60, 80, 240, 20], [0, 170, 220, 20], [80, 260, 220, 20]], holes: [[150, 160], [270, 225], [150, 20], [120, 245]] },
-];
+// every maze is freshly built: a random braided maze on a 6×6 grid, random start/goal corners, and holes of three kinds
+// (still, sliding and pulsing) that always leave a safe route.
+const MZ = {
+  N: 6, C: 320 / 6,
+  gen() {
+    const N = this.N, C = this.C, wallR = [], wallD = [];
+    for (let r = 0; r < N; r++) { wallR.push(Array(N).fill(true)); wallD.push(Array(N).fill(true)); }
+    const seen = new Set(['0,0']), st = [[0, 0]];
+    while (st.length) { const [c, r] = st[st.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [c + dx, r + dy, dx, dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < N && y < N && !seen.has(x + ',' + y));
+      if (!nb.length) { st.pop(); continue; } const [x, y, dx, dy] = R.pick(nb); if (dx === 1) wallR[r][c] = false; if (dx === -1) wallR[r][x] = false; if (dy === 1) wallD[r][c] = false; if (dy === -1) wallD[y][c] = false; seen.add(x + ',' + y); st.push([x, y]); }
+    // knock out about half the walls so it's open enough to roll around
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (Math.random() < 0.55) wallR[r][c] = false; if (Math.random() < 0.55) wallD[r][c] = false; }
+    const corners = [[0, N - 1], [N - 1, 0], [0, 0], [N - 1, N - 1]], k = R.int(0, 3), s0 = corners[k], g0 = corners[[1, 0, 3, 2][k]];
+    const open = (c, r, dx, dy) => { const x = c + dx, y = r + dy; if (x < 0 || y < 0 || x >= N || y >= N) return false; if (dx === 1) return !wallR[r][c]; if (dx === -1) return !wallR[r][x]; if (dy === 1) return !wallD[r][c]; return !wallD[y][c]; };
+    const path = (block) => { const prev = new Map([[s0.join(), null]]), q = [s0]; while (q.length) { const [c, r] = q.shift(); if (c === g0[0] && r === g0[1]) { const out = []; let cur = c + ',' + r; while (cur) { out.unshift(cur.split(',').map(Number)); cur = prev.get(cur); } return out; } for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = c + dx, y = r + dy, kk = x + ',' + y; if (!open(c, r, dx, dy) || prev.has(kk) || block.has(kk)) continue; prev.set(kk, c + ',' + r); q.push([x, y]); } } return null; };
+    const holes = [], block = new Set(), nH = R.int(5, 8);
+    for (let t = 0; t < 60 && holes.length < nH; t++) { const c = R.int(0, N - 1), r = R.int(0, N - 1), kk = c + ',' + r; if (block.has(kk) || (c === s0[0] && r === s0[1]) || (c === g0[0] && r === g0[1])) continue; block.add(kk); if (!path(block)) { block.delete(kk); continue; }
+      holes.push({ c, r, x: (c + 0.5) * C, y: (r + 0.5) * C, kind: R.pick(['still', 'still', 'slide', 'pulse']), ph: R.range(0, 6.28), ax: Math.random() < 0.5 }); }
+    const walls = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (c < N - 1 && wallR[r][c]) walls.push([(c + 1) * C - 4, r * C - 4, 8, C + 8]); if (r < N - 1 && wallD[r][c]) walls.push([c * C - 4, (r + 1) * C - 4, C + 8, 8]); }
+    const route = path(block).map(([c, r]) => [(c + 0.5) * C, (r + 0.5) * C]);
+    const theme = R.pick([['#d8b880', '#b8945a', '#8a6a3a'], ['#a8c8d8', '#7898b0', '#4a6880'], ['#c8d8a0', '#98b070', '#5a7a3a'], ['#e0b8c8', '#b88aa0', '#7a4a60']]);
+    return { walls, holes, start: [(s0[0] + 0.5) * C, (s0[1] + 0.5) * C], goal: [(g0[0] + 0.5) * C, (g0[1] + 0.5) * C], route, theme };
+  },
+  holeAt(h, t) { const off = h.kind === 'slide' ? Math.sin(t * 1.6 + h.ph) * 14 : 0; return { x: h.x + (h.ax ? off : 0), y: h.y + (h.ax ? 0 : off), r: h.kind === 'pulse' ? 10 + 6 * (0.5 + 0.5 * Math.sin(t * 2 + h.ph)) : 14 }; },
+};
 MG.def({
   id: 'marble', name: 'Marble Maze', type: 'Skill', controls: 'Move', dur: 50,
   rows: [['stick', 'Tilt the board']],
-  how: 'Tilt your wooden board to roll the marble from the start (bottom-left) to the golden goal (top-right). The marble keeps rolling, so tilt gently! Fall in a hole and you\'re back at the start of that maze. Every goal earns a point and brings a new maze.',
+  how: 'Tilt your wooden board to roll the marble from the start ring to the golden goal — every maze is different, with holes that sit still, slide back and forth, or grow and shrink! The marble keeps rolling, so tilt gently! Fall in a hole and you\'re back at the start of that maze. Every goal earns a point and brings a new maze.',
   wins: 'Most goals.',
-  init(m, S) { S.p = [0, 1, 2, 3].map(() => ({ x: 30, y: 290, vx: 0, vy: 0, mz: 0, goals: 0, fall: 0, plan: null })); },
+  init(m, S) { S.mz = []; S.p = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, vx: 0, vy: 0, mz: 0, goals: 0, fall: 0, plan: null })); S.p.forEach(P => this.home(S, P)); },
+  maze(S, k) { while (S.mz.length <= k) S.mz.push(MZ.gen()); return S.mz[k]; },
+  home(S, P) { const Z = this.maze(S, P.mz); P.x = Z.start[0]; P.y = Z.start[1]; P.vx = P.vy = 0; P.plan = null; },
   update(m, S, dt) {
     S.p.forEach((P, i) => {
-      if (P.fall > 0) { P.fall -= dt; if (P.fall <= 0) { P.x = 30; P.y = 290; P.vx = P.vy = 0; } return; }
+      if (P.fall > 0) { P.fall -= dt; if (P.fall <= 0) this.home(S, P); return; }
       const a = m.axis(i); P.vx += a.x * 520 * dt; P.vy += a.y * 520 * dt; P.vx *= Math.exp(-0.9 * dt); P.vy *= Math.exp(-0.9 * dt);
-      const Z = MAZES[P.mz % 3], r = 10;
+      const Z = this.maze(S, P.mz), r = 10;
       const hit = (x, y) => x < r || x > 320 - r || y < r || y > 320 - r || Z.walls.some(([wx, wy, ww, wh]) => x > wx - r && x < wx + ww + r && y > wy - r && y < wy + wh + r);
       const nx = P.x + P.vx * dt; if (hit(nx, P.y)) P.vx *= -0.35; else P.x = nx;
       const ny = P.y + P.vy * dt; if (hit(P.x, ny)) P.vy *= -0.35; else P.y = ny;
-      if (Z.holes.some(([hx, hy]) => dist(hx, hy, P.x, P.y) < 13)) { P.fall = 0.8; Sfx.bad(); }
-      if (dist(295, 25, P.x, P.y) < 18) { P.goals++; P.mz++; P.x = 30; P.y = 290; P.vx = P.vy = 0; P.plan = null; Sfx.coin(); MGH.burst(this.ox(i) + 295, 150 + 25, ['#ffe680', '#fff'], 16, { speed: 200 }); }
+      if (Z.holes.some(h => { const H = MZ.holeAt(h, m.t); return dist(H.x, H.y, P.x, P.y) < H.r - 1; })) { P.fall = 0.8; Sfx.bad(); }
+      if (dist(Z.goal[0], Z.goal[1], P.x, P.y) < 18) { const gx = Z.goal[0], gy = Z.goal[1]; P.goals++; P.mz++; this.home(S, P); Sfx.coin(); MGH.burst(this.ox(i) + gx, 150 + gy, ['#ffe680', '#fff'], 16, { speed: 200 }); }
     });
   },
   ox(i) { return 10 + i * 318; },
   bot(m, S, i) {
     const P = S.p[i], v = m.vin[i]; if (P.fall > 0) { v.ax = v.ay = 0; return; }
     // simple waypoint path per maze (computed once), then gentle steering with braking
-    const W = [[[30, 290], [75, 280], [75, 160], [290, 160], [295, 25]], [[30, 290], [65, 235], [176, 238], [176, 30], [295, 25]], [[30, 290], [45, 240], [60, 205], [236, 208], [236, 118], [45, 118], [45, 55], [150, 60], [295, 25]]][P.mz % 3];
+    const W = this.maze(S, P.mz).route;
     if (P.plan === null || P.plan === undefined) P.plan = 1;
     const [tx, ty] = W[Math.min(P.plan, W.length - 1)]; if (dist(tx, ty, P.x, P.y) < 18 && P.plan < W.length - 1) P.plan++;
     if (!P.bk) P.bk = R.range(0.4, 0.9); if (Math.random() < 0.01) P.bk = R.range(0.35, 1.2); const dx = tx - P.x - P.vx * 0.45, dy = ty - P.y - P.vy * 0.45, l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 60) * P.bk;
@@ -402,15 +424,15 @@ MG.def({
   draw(m, S, g) {
     g.fillStyle = MGH.grad(g, 0, 720, ['#5a3a2a', '#3a2418']); g.fillRect(0, 0, 1280, 720);
     for (let i = 0; i < 4; i++) {
-      const P = S.p[i], p = m.players[i], ox = this.ox(i), oy = 150, Z = MAZES[P.mz % 3], a = m.axis(i);
+      const P = S.p[i], p = m.players[i], ox = this.ox(i), oy = 150, Z = this.maze(S, P.mz), a = m.axis(i);
       g.save(); g.translate(ox + 160, oy + 160); g.transform(1, a.y * 0.04, a.x * 0.04, 1, 0, 0); g.translate(-160, -160);
       g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(8, 12, 320, 320);
-      g.fillStyle = MGH.grad(g, 0, 320, ['#d8b880', '#b8945a']); g.fillRect(0, 0, 320, 320); g.strokeStyle = '#7a5a2a'; g.lineWidth = 8; g.strokeRect(0, 0, 320, 320);
+      g.fillStyle = MGH.grad(g, 0, 320, [Z.theme[0], Z.theme[1]]); g.fillRect(0, 0, 320, 320); g.strokeStyle = '#7a5a2a'; g.lineWidth = 8; g.strokeRect(0, 0, 320, 320);
       for (let k = 0; k < 8; k++) { g.strokeStyle = 'rgba(120,80,40,0.15)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 20 + k * 40); g.lineTo(320, 30 + k * 40); g.stroke(); }
-      Z.holes.forEach(([hx, hy]) => { g.fillStyle = '#1a0e08'; g.beginPath(); g.arc(hx, hy, 15, 0, 7); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 2; g.stroke(); });
-      Z.walls.forEach(([wx, wy, ww, wh]) => { g.fillStyle = '#8a6a3a'; g.fillRect(wx, wy, ww, wh); g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(wx, wy, ww, 4); });
-      MGH.glow(g, 295, 25, 30, 'rgba(255,220,100,0.7)'); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(295, 25, 16, 0, 7); g.fill(); MGH.text(g, '★', 295, 32, 18, '#fff', 'center', 'bold');
-      g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(30, 290, 16, 0, 7); g.fill();
+      Z.holes.forEach(h => { const H = MZ.holeAt(h, m.t); if (h.kind === 'slide') { g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 3; g.setLineDash([4, 4]); g.beginPath(); if (h.ax) { g.moveTo(h.x - 14, h.y); g.lineTo(h.x + 14, h.y); } else { g.moveTo(h.x, h.y - 14); g.lineTo(h.x, h.y + 14); } g.stroke(); g.setLineDash([]); } g.fillStyle = '#1a0e08'; g.beginPath(); g.arc(H.x, H.y, H.r + 1, 0, 7); g.fill(); g.strokeStyle = h.kind === 'pulse' ? '#ff8a4a' : h.kind === 'slide' ? '#6ac8ff' : '#5a3a1a'; g.lineWidth = 2.5; g.stroke(); });
+      Z.walls.forEach(([wx, wy, ww, wh]) => { g.fillStyle = Z.theme[2]; g.fillRect(wx, wy, ww, wh); g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(wx, wy, ww, 4); });
+      const [gx, gy] = Z.goal; MGH.glow(g, gx, gy, 30, 'rgba(255,220,100,0.7)'); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(gx, gy, 16, 0, 7); g.fill(); MGH.text(g, '★', gx, gy + 7, 18, '#fff', 'center', 'bold');
+      g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(Z.start[0], Z.start[1], 16, 0, 7); g.fill();
       const sc = P.fall > 0 ? P.fall / 0.8 : 1;
       if (sc > 0.05) { const gr = g.createRadialGradient(P.x - 3, P.y - 3, 1, P.x, P.y, 10 * sc); gr.addColorStop(0, '#fff'); gr.addColorStop(0.4, p.color); gr.addColorStop(1, '#222'); g.fillStyle = gr; g.beginPath(); g.arc(P.x, P.y, 10 * sc, 0, 7); g.fill(); }
       g.restore();

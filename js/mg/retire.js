@@ -19,5 +19,6 @@ MG.retire([
   'balloonbump', // too close to Wheel Drive
   'statues', 'camo', 'nightfright', 'pinata', // removed on request
   'forge', 'sumo', 'rune', 'standoff', 'coinrun', 'rally',
+  'mirror', 'hammer', 'whack', // removed on request
   'trail', 'doors', 'quickdraw', 'cliffdive', 'boomerang', 'storm', 'skijump', // removed on request // removed on request (Coin Run's coins now live in Cloud Hop)
 ]);

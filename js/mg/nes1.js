@@ -120,7 +120,7 @@ const TR = {
       else if (ch === 'T') { g.fillStyle = th.stone; g.fillRect(x, y + 14, TS, TS - 14); g.strokeStyle = '#c0c0c8'; g.lineWidth = 3; g.beginPath(); for (let k = 0; k <= 6; k++) g.lineTo(x + 8 + (k % 2) * 24, y + 14 - k * 2); g.stroke(); g.fillStyle = '#e8432a'; MGH.rr(g, x + 4, y + 0, TS - 8, 6, 3); g.fill(); }
       else if (ch === 'H') { g.strokeStyle = th.ladder; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 9, y); g.lineTo(x + 9, y + TS); g.moveTo(x + TS - 9, y); g.lineTo(x + TS - 9, y + TS); g.stroke(); g.lineWidth = 3; g.beginPath(); for (let k = 0; k < 3; k++) { g.moveTo(x + 9, y + 7 + k * 13); g.lineTo(x + TS - 9, y + 7 + k * 13); } g.stroke(); }
       else if (ch === '-') { g.strokeStyle = th.rope; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y + 5); g.lineTo(x + TS, y + 5); g.stroke(); }
-      else if (ch === 'o') { const hl = M.holes[c + ',' + r]; if (hl && hl.t < 0.6) { const k = 1 - hl.t / 0.6; g.fillStyle = th.brick; g.fillRect(x, y + TS * (1 - k), TS, TS * k); } g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y, TS, 3); }
+      else if (ch === 'o') { const hl = M.holes[c + ',' + r]; if (hl && hl.t < 0.6) { const k = 1 - hl.t / 0.6; g.fillStyle = th.brick; g.fillRect(x, y + TS * (1 - k), TS, TS * k); } if (hl && hl.t > 4.6) { const k = (hl.t - 4.6) / 0.4; g.fillStyle = th.brick; g.fillRect(x, y + TS * (1 - k), TS, TS * k); g.fillStyle = 'rgba(255,200,120,0.8)'; for (let q = 0; q < 4; q++) g.fillRect(x + 6 + q * 8, y + TS * (1 - k) - 4 - ((q * 7 + hl.t * 60) % 10), 4, 4); } g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y, TS, 3); }
     }
   },
 };

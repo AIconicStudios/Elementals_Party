@@ -459,7 +459,7 @@
           const dirF = mv.both ? t => Math.sign(t.x - f.x) || f.face : () => f.face;
           if (this.hitRect(m, S, f.i, box, mv.eff === 'pull' ? H(mv.hit.dmg, mv.hit.base * 0.7, mv.hit.grow * 0.6, 20) : mv.hit, f.hits, mv.eff === 'pull' ? () => -f.face : dirF, 1, mv.weapon ? {} : { strike: mv.eff }) && mv.weapon && f.wpn && !f.wpnUsed) { f.wpnUsed = true; f.wpn.uses--; }
           if (enter) {
-            const pc = mv.weapon ? [f.wpn.d.c0, f.wpn.d.c1, '#ffffff'] : FXCOL[mv.eff] || ['#ffffff', PCOL[el]];
+            const pc = mv.weapon && f.wpn ? [f.wpn.d.c0, f.wpn.d.c1, '#ffffff'] : FXCOL[mv.eff] || ['#ffffff', PCOL[el]];
             this.pushPart(S, f.x + f.face * (mv.both ? 0 : mv.fx + 10), f.y - mv.fy, mv.both ? 18 : 10, { col: pc, v: 300, life: 0.3, a: mv.both ? 0 : f.face > 0 ? 0 : Math.PI, spread: mv.both ? 3.2 : 0.6 });
             if (mv.arch === 'smash' || mv.arch === 'headbutt' || mv.eff === 'heavy') Sfx.thud(); else if (mv.eff === 'burn') Sfx.noise(0.2, 1400, 0.07, 'bandpass', 0, -600); else if (mv.eff === 'shock') Sfx.noise(0.12, 3000, 0.06, 'highpass'); else if (mv.eff === 'freeze') Sfx.tone(1600, 0.08, 'sine', 0.04, 800);
           }

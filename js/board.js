@@ -542,12 +542,12 @@ const Board = {
       this.ui.die = { i, faces, face: R.pick(faces), t: 0, state: 'spin', v, res, human: p.human, botT: R.range(0.6, 1.0) * this.sp(), prev };
     });
   },
-  wheel(i, title, slots) {
+  wheel(i, title, slots, auto) {
     const p = this.game.P(i);
     return new Promise(res => {
       const k = R.int(0, slots.length - 1);
       if (Settings.test) { res(slots[k]); return; }
-      this.ui.wheel = { i, title, slots, k, ang: Math.random() * Math.PI * 2, vel: 9, state: 'spin', human: p.human, botT: R.range(1.0, 1.6) * this.sp(), res, t: 0 };
+      this.ui.wheel = { i, title, slots, k, ang: Math.random() * Math.PI * 2, vel: 9, state: 'spin', human: p.human && !auto, auto: !!auto, botT: (auto ? R.range(1.6, 2.4) : R.range(1.0, 1.6)) * this.sp(), res, t: 0 };
     });
   },
   hop(i) {
@@ -758,7 +758,7 @@ const Board = {
     for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; g.fillStyle = (k + Math.floor(t * 6)) % 2 ? '#fff6c8' : '#ffb030'; g.beginPath(); g.arc(Math.cos(a) * (r + 7), Math.sin(a) * (r + 7), 4, 0, 7); g.fill(); }
     g.restore();
     g.fillStyle = '#e8323e'; g.beginPath(); g.moveTo(cx - 18, cy - r - 30); g.lineTo(cx + 18, cy - r - 30); g.lineTo(cx, cy - r + 8); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
-    if (W.state === 'spin') Shell.text(g, W.human ? 'Press Ⓐ to stop the wheel!' : 'Spinning…', 640, 680, 20, '#fff');
+    if (W.state === 'spin') Shell.text(g, W.human ? 'Press Ⓐ to stop the wheel!' : W.auto ? 'The roulette picks the minigame…' : 'Spinning…', 640, 680, 20, '#fff');
     if (W.state === 'done') { const s = W.slots[W.k]; Shell.text(g, s.label, 640, 670, 34, '#ffe680'); }
   },
   drawFinal(g, t) {

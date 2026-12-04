@@ -126,7 +126,7 @@
 
   // ------------------------------------------------------------------ 3) Puzzle Dig
   const dig = {
-    name: 'Puzzle Dig', icon: '🧩', how: 'X marks the spot! Stand on an X and HOLD A to dig. Puzzle bags give you a head start in the final puzzle (up to 3) — but some holes hide grumpy crabs.',
+    name: 'Puzzle Dig', icon: '🧩', how: 'X marks the spot! Stand on an X and HOLD A to dig. Puzzle bags take 3 seconds off your final-puzzle time (up to 3) — but some holes hide grumpy crabs.',
     init(m, S, T) { T.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(300 + i * 230, 420, 22), { bags: 0, dig: 0, stun: 0, spot: null })); T.x = []; for (let k = 0; k < 7; k++) this.spot(T); },
     spot(T) { for (let n = 0; n < 30; n++) { const x = R.range(140, 1140), y = R.range(180, 650); if (T.x.every(q => dist(q.x, q.y, x, y) > 140)) { T.x.push({ x, y, crab: Math.random() < 0.3, t: 0 }); return; } } },
     update(m, S, T, dt, t) {
@@ -158,13 +158,12 @@
   // ------------------------------------------------------------------ 4) Spell It Out (final puzzle)
   const WORDS = ['YUPPIES', 'ISLAND', 'JUNGLE', 'PARROT', 'COCONUT', 'SUNSET', 'BANANA', 'MONKEY', 'LAGOON', 'TORCHES', 'TRIBES', 'SHELLS', 'PIRATE', 'CANOES', 'MANGO', 'TIGER', 'OCEAN', 'BEACH', 'VOLCANO', 'TURTLE'];
   const spell = {
-    name: 'Spell It Out', icon: '🔤', how: 'The final puzzle! Unscramble the tiles to spell the secret island word — no clues, figure it out yourself! ◀ ▶ moves the cursor, A picks up a tile, move it, A again swaps. Puzzle bags from the dig lock letters in place for you. First to spell it wins!',
+    name: 'Spell It Out', icon: '🔤', how: 'The final puzzle! Unscramble the tiles to spell the secret island word — no clues, figure it out yourself! ◀ ▶ moves the cursor, A picks up a tile, move it, A again swaps. Nothing is filled in for you and tiles never turn green — you only know you\'re right when the whole word is spelled. Each puzzle bag from the dig takes 3 seconds off your time. First to spell it wins!',
     init(m, S, T) {
-      const WORD = R.pick(WORDS); T.word = WORD; const N = WORD.length; const base = WORD.split(''), scr = R.shuffle(base.slice()); while (scr.join('') === WORD) R.shuffle(scr);
-      T.p = [0, 1, 2, 3].map(i => { const tiles = scr.slice(), lock = new Set(), k = (S.bags || [0, 0, 0, 0])[i] || 0;
-        for (let n = 0; n < k; n++) { const j = [...Array(N).keys()].find(q => !lock.has(q) && tiles[q] !== WORD[q]); if (j === undefined) break; const from = tiles.findIndex((c, q) => c === WORD[j] && !lock.has(q) && tiles[q] !== WORD[q] && q !== j); if (from >= 0) [tiles[j], tiles[from]] = [tiles[from], tiles[j]]; lock.add(j); }
-        for (let q = 0; q < N; q++) if (tiles[q] === WORD[q]) lock.add(q);
-        return { tiles, lock, cur: 0, held: -1, time: 0, moves: 0, flash: 0, bt: R.range(0.6, 1.2) }; });
+      // a proper scramble: (almost) no letter starts in its right place, and nothing is ever filled in for you
+      const WORD = R.pick(WORDS); T.word = WORD; const N = WORD.length, base = WORD.split(''); let scr = base.slice(), best = null, bestN = 99;
+      for (let k = 0; k < 200; k++) { scr = R.shuffle(scr.slice()); const same = scr.filter((c, q) => c === WORD[q]).length; if (same < bestN && scr.join('') !== WORD) { best = scr.slice(); bestN = same; if (!same) break; } }
+      T.p = [0, 1, 2, 3].map(i => ({ tiles: best.slice(), lock: new Set(), cur: 0, held: -1, time: 0, moves: 0, flash: 0, bt: R.range(0.6, 1.2), bags: Math.min(3, (S.bags || [0, 0, 0, 0])[i] || 0) }));
     },
     update(m, S, T, dt, t) {
       tick(T, dt); const WORD = T.word, N = WORD.length;
@@ -173,11 +172,10 @@
         if (m.pressed(i, 'left')) { P.cur = (P.cur + N - 1) % N; Sfx.tone(600, 0.03, 'triangle', 0.03); }
         if (m.pressed(i, 'right')) { P.cur = (P.cur + 1) % N; Sfx.tone(600, 0.03, 'triangle', 0.03); }
         if (m.pressed(i, 'a')) {
-          if (P.lock.has(P.cur)) { say(T, i, 'locked ✔', '#7cf06a'); }
-          else if (P.held < 0) { P.held = P.cur; Sfx.pop(); }
-          else { if (P.held !== P.cur) { [P.tiles[P.held], P.tiles[P.cur]] = [P.tiles[P.cur], P.tiles[P.held]]; P.moves++; Sfx.tone(800, 0.05, 'triangle', 0.04); [P.held, P.cur].forEach(q => { if (P.tiles[q] === WORD[q]) { P.lock.add(q); P.flash = 0.4; } }); } P.held = -1; }
+          if (P.held < 0) { P.held = P.cur; Sfx.pop(); }
+          else { if (P.held !== P.cur) { [P.tiles[P.held], P.tiles[P.cur]] = [P.tiles[P.cur], P.tiles[P.held]]; P.moves++; Sfx.tone(800, 0.05, 'triangle', 0.04); } P.held = -1; }
         }
-        if (P.tiles.join('') === WORD) { P.time = t; say(T, i, WORD + '!', '#ffe680'); Sfx.crowd ? Sfx.crowd('cheer') : Sfx.coin(); }
+        if (P.tiles.join('') === WORD) { P.time = Math.max(0.5, t - P.bags * 3); say(T, i, WORD + '!', '#ffe680'); Sfx.crowd ? Sfx.crowd('cheer') : Sfx.coin(); }
       });
     },
     bot(m, S, T, i, dt) { const P = T.p[i], v = m.vin[i], WORD = T.word, N = WORD.length; v.a = v.left = v.right = false; if (P.time) return; P.bt -= dt; if (P.bt > 0) return; P.bt = R.range(0.6, 1.2);
@@ -185,7 +183,7 @@
       if (P.held < 0) { const j = [...Array(N).keys()].find(q => !P.lock.has(q) && P.tiles[q] !== WORD[q]); if (j === undefined) return; if (P.cur !== j) { v[P.cur < j ? 'right' : 'left'] = true; } else v.a = true; }
       else { const c = P.tiles[P.held], dest = [...Array(N).keys()].find(q => !P.lock.has(q) && WORD[q] === c && P.tiles[q] !== c); if (dest === undefined) { v.a = true; return; } if (P.cur !== dest) v[P.cur < dest ? 'right' : 'left'] = true; else v.a = true; } },
     done(m, S, T, t) { return T.p.every(P => P.time) || t > 70; },
-    result(m, S, T) { return T.p.map(P => P.time ? 100 + (70 - P.time) : P.lock.size * 10); },
+    result(m, S, T) { return T.p.map(P => P.time ? 100 + (70 - P.time) : P.tiles.filter((c, q) => c === T.word[q]).length * 10); },
     fmt: v => v >= 100 ? `solved in ${(170 - v).toFixed(1)}s` : `${Math.round(v / 10)} letters`,
     draw(m, S, T, g) {
       island(g, m.t, 300); palm(g, 90, 700, 1.1, m.t); palm(g, 1190, 700, 1.1, m.t + 2); totem(g, 60, 300, 0.6, '#e8c82a'); totem(g, 1220, 300, 0.6, '#2ab8b0'); torch(g, 140, 300, '#c8302a', m.t); torch(g, 1140, 300, '#c8302a', m.t);
@@ -195,7 +193,7 @@
       for (let i = 0; i < 4; i++) { const P = T.p[i], p = m.players[i], y = 300 + i * 100, x0 = 640 - N * 48 + 10;
         g.fillStyle = 'rgba(60,30,10,0.6)'; MGH.rr(g, 150, y - 40, 980, 84, 16); g.fill(); g.strokeStyle = '#c8a050'; g.lineWidth = 6; g.stroke(); g.strokeStyle = p.color; g.lineWidth = 2; g.stroke(); g.fillStyle = '#a8803a'; for (const xx of [150, 1130]) { g.fillRect(xx - 6, y - 46, 12, 96); }
         Char.draw(g, 210, y + 10, 24, p.el.id, p.color, { headOnly: true, noArms: true, noFeet: true, mood: P.time ? 'cheer' : 'determined', seed: i, t: m.t });
-        P.tiles.forEach((c, k) => { const x = x0 + k * 96, lift = P.held === k ? -14 : 0, lk = P.lock.has(k);
+        P.tiles.forEach((c, k) => { const x = x0 + k * 96, lift = P.held === k ? -14 : 0, lk = false;
           g.fillStyle = 'rgba(0,0,0,0.3)'; MGH.rr(g, x + 4, y - 28 + 6, 76, 64, 10); g.fill();
           { const tg = g.createLinearGradient(x, y - 28 + lift, x, y + 36 + lift); tg.addColorStop(0, lk ? '#a8f08a' : P.held === k ? '#fff0a0' : '#f8e4b8'); tg.addColorStop(1, lk ? '#4aa83a' : P.held === k ? '#e8b830' : '#c8a060'); g.fillStyle = tg; } MGH.rr(g, x, y - 28 + lift, 76, 64, 10); g.fill(); g.strokeStyle = '#5a3418'; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(90,52,24,0.25)'; g.lineWidth = 1.5; for (let q = 1; q < 4; q++) { g.beginPath(); g.moveTo(x + 6, y - 28 + lift + q * 16); g.lineTo(x + 70, y - 26 + lift + q * 16); g.stroke(); }
           MGH.text(g, c, x + 38, y + 18 + lift, 40, '#3a2410', 'center', 'bold');
@@ -206,5 +204,5 @@
     },
   };
 
-  MGM.def({ id: 'survivor', name: 'Survivor Island', how: 'A tribal marathon on a tropical island: Tiki Toss, Torch Relay, Puzzle Dig — and a final word puzzle. Puzzle bags from the dig give you a head start!', stages: [toss, relay, dig, spell] });
+  MGM.def({ id: 'survivor', name: 'Survivor Island', how: 'A tribal marathon on a tropical island: Tiki Toss, Torch Relay, Puzzle Dig — and a final word puzzle. Puzzle bags from the dig take seconds off your final time — the word itself you must unscramble yourself!', stages: [toss, relay, dig, spell] });
 })();

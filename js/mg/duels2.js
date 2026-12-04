@@ -209,30 +209,25 @@ MG.def({
 // ===================================================================== SEA BATTLE (4×4 grids, secret ABXY placement)
 const SB_KEYS = ['Y', 'B', 'A', 'X']; // the number each button stands for: Y=1, B=2, A=3, X=4
 MG.def({
-  id: 'seabattle', name: 'Sea Battle', type: 'Duel', mode: 'duel', controls: 'A B X Y', dur: 0, noPadSkip: true,
-  rows: [['abxy', 'Y=1 · B=2 · A=3 · X=4 — row, then column']],
-  how: 'Hide your fleet, then sink theirs! Each of you has a secret 4×4 sea with three ships (3, 2 and 1 long). PLACING (both at once, nothing shows on screen): press a button for the ROW, a button for the COLUMN (Y=1, B=2, A=3, X=4), then B = sideways or A = downwards. FIRING: take turns picking a square the same way — row, then column. Hits explode, misses splash. First to sink all three enemy ships wins!',
+  id: 'seabattle', name: 'Sea Battle', type: 'Duel', mode: 'duel', controls: 'Move + A fire', dur: 0,
+  rows: [['pad', 'Move the target over the enemy sea'], ['a', 'FIRE at the square']],
+  how: 'Sink the enemy fleet! Both fleets are hidden for you at the start (3 ships: 3, 2 and 2 squares long). Take turns firing: move the glowing target over the ENEMY sea with the stick and press A to fire. A hit explodes and you see fire — try the squares next to it to finish the ship. A miss leaves a buoy. First to sink every enemy ship wins!',
   wins: 'Sink the whole enemy fleet.',
-  SHIPS: [3, 2, 1],
-  init(m, S) { S.d = DU.pair(m); S.ph = 'place'; S.pt = 0; S.f = [0, 1].map(() => ({ cells: [], ship: 0, step: 0, r: -1, c: -1, buzz: 0, done: false, ships: [] })); S.shots = [[], []]; S.turn = R.int(0, 1); S.sel = { r: -1 }; S.anim = null; S.msg = ''; S.msgT = 0; },
+  SHIPS: [3, 2, 2], N: 5, SZ: 74,
+  init(m, S) { S.d = DU.pair(m); S.ph = 'hide'; S.pt = 0; S.f = [0, 1].map(() => ({ cells: [], ships: [] })); S.f.forEach(F => this.SHIPS.forEach(len => { let ok = false; while (!ok) ok = this.tryPlace(F, len, R.int(0, this.N - 1), R.int(0, this.N - 1), Math.random() < 0.5); })); S.shots = [[], []]; S.turn = R.int(0, 1); S.cur = [{ r: 2, c: 2 }, { r: 2, c: 2 }]; S.mv = [0, 0]; S.anim = null; S.msg = ''; S.msgT = 0; },
   occ(F, r, c) { return F.cells.some(q => q.r === r && q.c === c); },
-  tryPlace(F, len, r, c, down) { const cs = []; for (let k = 0; k < len; k++) { const rr = r + (down ? k : 0), cc = c + (down ? 0 : k); if (rr > 3 || cc > 3 || this.occ(F, rr, cc)) return false; cs.push({ r: rr, c: cc }); } F.ships.push(cs); cs.forEach(q => F.cells.push(q)); return true; },
+  tryPlace(F, len, r, c, down) { const cs = []; for (let k = 0; k < len; k++) { const rr = r + (down ? k : 0), cc = c + (down ? 0 : k); if (rr >= this.N || cc >= this.N || this.occ(F, rr, cc)) return false; cs.push({ r: rr, c: cc }); } F.ships.push(cs); cs.forEach(q => F.cells.push(q)); return true; },
   update(m, S, dt) {
     S.pt += dt; S.msgT -= dt;
-    if (S.ph === 'place') {
-      S.d.forEach((i, j) => { const F = S.f[j]; F.buzz -= dt; if (F.done) return; const d = abxyPress(m, i); if (d < 0) return; const len = this.SHIPS[F.ship];
-        if (F.step === 0) { F.r = d; F.step = 1; } else if (F.step === 1) { F.c = d; if (len === 1) { if (this.tryPlace(F, 1, F.r, F.c, false)) this.shipDone(F); else this.buzz(F); } else F.step = 2; }
-        else { if (d !== 1 && d !== 2) return; if (this.tryPlace(F, len, F.r, F.c, d === 2)) this.shipDone(F); else this.buzz(F); }
-        if (!m.bot(i)) Sfx.click(); });
-      if (S.f.every(F => F.done)) { S.ph = 'fire'; S.pt = 0; Sfx.whistle(); }
-      return;
-    }
+    if (S.ph === 'hide') { if (S.pt > 2.4) { S.ph = 'fire'; S.pt = 0; Sfx.whistle(); } return; }
     if (S.ph === 'fire') {
       if (S.anim) { S.anim.t += dt; if (S.anim.t > 1.1) { const A = S.anim; S.anim = null; this.resolve(m, S, A); } return; }
-      const sh = S.turn, i = S.d[sh], d = abxyPress(m, i);
-      if (S.pt > 14) { const free = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!S.shots[sh].some(q => q.r === r && q.c === c)) free.push({ r, c }); const q = R.pick(free); S.anim = { sh, r: q.r, c: q.c, t: 0 }; S.sel.r = -1; return; }
-      if (d < 0) return; if (!m.bot(i)) Sfx.click();
-      if (S.sel.r < 0) S.sel.r = d; else { const r = S.sel.r, c = d; S.sel.r = -1; if (S.shots[sh].some(q => q.r === r && q.c === c)) { S.msg = 'Already shot there!'; S.msgT = 1; return; } S.anim = { sh, r, c, t: 0 }; Sfx.boom(); }
+      const sh = S.turn, i = S.d[sh], a = m.axis(i), C = S.cur[sh];
+      // the target hops one square per push (hold to keep sliding)
+      const dx = Math.abs(a.x) > 0.5 ? Math.sign(a.x) : 0, dy = Math.abs(a.y) > 0.5 ? Math.sign(a.y) : 0;
+      if (dx || dy) { S.mv[sh] -= dt; if (S.mv[sh] <= 0) { C.c = clamp(C.c + dx, 0, this.N - 1); C.r = clamp(C.r + dy, 0, this.N - 1); S.mv[sh] = S.mvHeld ? 0.14 : 0.3; S.mvHeld = true; Sfx.tone(600, 0.02, 'square', 0.015); } } else { S.mv[sh] = 0; S.mvHeld = false; }
+      if (S.pt > 15) { const free = []; for (let r = 0; r < this.N; r++) for (let c = 0; c < this.N; c++) if (!S.shots[sh].some(q => q.r === r && q.c === c)) free.push({ r, c }); const q = R.pick(free); S.anim = { sh, r: q.r, c: q.c, t: 0 }; return; }
+      if (m.pressed(i, 'a')) { if (S.shots[sh].some(q => q.r === C.r && q.c === C.c)) { S.msg = 'Already shot there — pick another square!'; S.msgT = 1.2; Sfx.bad(); return; } S.anim = { sh, r: C.r, c: C.c, t: 0 }; Sfx.boom(); }
       return;
     }
     if (S.ph === 'end' && S.pt > 3.5) m.finish(this.score(m, S));
@@ -247,21 +242,22 @@ MG.def({
     S.turn = 1 - S.turn; S.pt = 0;
   },
   bot(m, S, i) {
-    const j = S.d.indexOf(i); if (j < 0) { abxyBot(m, i, -1); return; } S.bw = S.bw || [0, 0]; S.bw[j] -= 1 / 60; if (S.bw[j] > 0) { abxyBot(m, i, -1); return; } S.bw[j] = R.range(0.35, 0.8);
-    if (S.ph === 'place') { const F = S.f[j]; if (F.done) return abxyBot(m, i, -1); if (F.step === 0) F.plan = { r: R.int(0, 3), c: R.int(0, 3), down: Math.random() < 0.5 }; if (F.step === 0) return abxyBot(m, i, F.plan.r); if (F.step === 1) return abxyBot(m, i, F.plan.c); return abxyBot(m, i, F.plan.down ? 2 : 1); }
-    if (S.ph !== 'fire' || S.turn !== j || S.anim) return abxyBot(m, i, -1);
-    if (S.sel.r < 0 || !S.bplan) { const shots = S.shots[j], tried = (r, c) => shots.some(q => q.r === r && q.c === c), hits = shots.filter(q => q.hit), cand = [];
-      hits.forEach(h => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => { const r = h.r + dr, c = h.c + dc; if (r >= 0 && r < 4 && c >= 0 && c < 4 && !tried(r, c)) cand.push({ r, c }); }));
-      if (!cand.length) for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!tried(r, c) && (r + c) % 2 === 0) cand.push({ r, c });
-      if (!cand.length) for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!tried(r, c)) cand.push({ r, c });
-      if (S.sel.r < 0) { S.bplan = R.pick(cand); return abxyBot(m, i, S.bplan.r); } }
-    abxyBot(m, i, S.bplan.c); S.bplan = null;
+    const v = m.vin[i], j = S.d.indexOf(i); v.ax = v.ay = 0; v.a = false;
+    if (j < 0 || S.ph !== 'fire' || S.turn !== j || S.anim) { if (j >= 0) S['bp' + j] = null; return; }
+    if (!S['bp' + j]) { const N = this.N, shots = S.shots[j], tried = (r, c) => shots.some(q => q.r === r && q.c === c), hits = shots.filter(q => q.hit), cand = [];
+      hits.forEach(h => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => { const r = h.r + dr, c = h.c + dc; if (r >= 0 && r < N && c >= 0 && c < N && !tried(r, c)) cand.push({ r, c }); }));
+      if (!cand.length) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!tried(r, c) && (r + c) % 2 === 0) cand.push({ r, c });
+      if (!cand.length) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!tried(r, c)) cand.push({ r, c });
+      S['bp' + j] = R.pick(cand); S['bw' + j] = R.range(0.4, 0.9); }
+    const C = S.cur[j], P = S['bp' + j];
+    if (C.r !== P.r || C.c !== P.c) { v.ax = Math.sign(P.c - C.c); v.ay = Math.sign(P.r - C.r); return; }
+    S['bw' + j] -= 1 / 60; if (S['bw' + j] <= 0) { v.a = true; S['bp' + j] = null; }
   },
   score(m, S) { return DU.scores(m, S.winner === 0 ? 1 : 0, S.winner === 1 ? 1 : 0); },
   fmt(s) { return s < 0 ? 'watching' : s ? 'WIN' : '—'; },
-  hud(m, S, i) { const j = S.d.indexOf(i); if (j < 0) return '👀 watching'; const hits = S.shots[j].filter(q => q.hit).length; return `💥 ${hits}/6`; },
+  hud(m, S, i) { const j = S.d.indexOf(i); if (j < 0) return '👀 watching'; const hits = S.shots[j].filter(q => q.hit).length; return `💥 ${hits}/7`; },
   grid(g, m, S, j, ox, oy) {
-    const sz = 92, t = m.t, shooter = 1 - j, shots = S.shots[shooter] || [], W = sz * 4;
+    const sz = this.SZ, N = this.N, t = m.t, shooter = 1 - j, shots = S.shots[shooter] || [], W = sz * N;
     S.clock = t;
     // a wooden chart table with brass corners and a rope trim
     g.fillStyle = 'rgba(0,0,0,0.35)'; MGH.rr(g, ox - 50, oy - 46, W + 92, W + 92, 18); g.fill();
@@ -272,10 +268,11 @@ MG.def({
     const wg = g.createLinearGradient(0, oy, 0, oy + W); wg.addColorStop(0, '#4ab8f0'); wg.addColorStop(1, '#1a5aa8'); g.fillStyle = wg; g.fillRect(ox, oy, W, W);
     g.save(); g.beginPath(); g.rect(ox, oy, W, W); g.clip();
     for (let k = 0; k < 18; k++) { const x = ox + ((k * 67 + t * 14) % (W + 60)) - 30, y = oy + (k * 41) % W; g.fillStyle = 'rgba(255,255,255,0.07)'; g.beginPath(); g.ellipse(x, y, 22, 6, 0.3, 0, 7); g.fill(); }
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const x = ox + c * sz, y = oy + r * sz; g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 2; for (let q = 0; q < 2; q++) { const yy = y + sz * (0.38 + q * 0.3) + Math.sin(t * 2 + r + c + q) * 3; g.beginPath(); g.moveTo(x + 14, yy); g.quadraticCurveTo(x + sz / 2, yy - 7, x + sz - 14, yy); g.stroke(); } }
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const x = ox + c * sz, y = oy + r * sz; g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 2; for (let q = 0; q < 2; q++) { const yy = y + sz * (0.38 + q * 0.3) + Math.sin(t * 2 + r + c + q) * 3; g.beginPath(); g.moveTo(x + 14, yy); g.quadraticCurveTo(x + sz / 2, yy - 7, x + sz - 14, yy); g.stroke(); } }
     g.restore();
-    g.strokeStyle = 'rgba(10,30,60,0.55)'; g.lineWidth = 2; for (let k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(ox + k * sz, oy); g.lineTo(ox + k * sz, oy + W); g.moveTo(ox, oy + k * sz); g.lineTo(ox + W, oy + k * sz); g.stroke(); }
-    for (let k = 0; k < 4; k++) { abxyBadge(g, k, ox - 30, oy + k * sz + sz / 2, 13); abxyBadge(g, k, ox + k * sz + sz / 2, oy - 30, 13); }
+    g.strokeStyle = 'rgba(10,30,60,0.55)'; g.lineWidth = 2; for (let k = 0; k <= N; k++) { g.beginPath(); g.moveTo(ox + k * sz, oy); g.lineTo(ox + k * sz, oy + W); g.moveTo(ox, oy + k * sz); g.lineTo(ox + W, oy + k * sz); g.stroke(); }
+    // the target: shown on the sea being fired at
+    if (S.ph === 'fire' && !S.anim && S.turn === shooter) { const C = S.cur[shooter], x = ox + C.c * sz, y = oy + C.r * sz, pc = m.players[S.d[shooter]].color, pul = 3 + Math.sin(t * 8) * 3; MGH.glow(g, x + sz / 2, y + sz / 2, sz * 0.8, 'rgba(255,240,150,0.45)'); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(x + 4 - pul / 2, y + 4 - pul / 2, sz - 8 + pul, sz - 8 + pul); g.strokeStyle = pc; g.lineWidth = 3; g.strokeRect(x + 4 - pul / 2, y + 4 - pul / 2, sz - 8 + pul, sz - 8 + pul); g.beginPath(); g.moveTo(x + sz / 2, y + 14); g.lineTo(x + sz / 2, y + sz - 14); g.moveTo(x + 14, y + sz / 2); g.lineTo(x + sz - 14, y + sz / 2); g.stroke(); }
     // shots: a fresh one lands with a splash plume (miss) or an explosion (hit); then a buoy or burning wreck stays
     shots.forEach(q => { const x = ox + q.c * sz + sz / 2, y = oy + q.r * sz + sz / 2, age = Math.max(0, t - (q.at || 0));
       if (q.hit) {
@@ -313,10 +310,10 @@ MG.def({
     S.d.forEach((i, j) => { const p = m.players[i], ox = j ? 760 : 130, oy = 230; this.grid(g, m, S, j, ox, oy);
       g.fillStyle = p.color; MGH.rr(g, ox + 40, 110, 290, 44, 22); g.fill(); MGH.text(g, `${p.name}'s sea`, ox + 185, 140, 22, '#fff', 'center', 'bold');
       Char.draw(g, ox + (j ? 410 : -40), 200, 26, p.el.id, p.color, { mood: MGH.persona(S.ph === 'end' ? (S.winner === j ? 'cheer' : 'sad') : S.turn === j && S.ph === 'fire' ? 'determined' : 'happy', p.el.id), seed: i * 1.7, look: { x: j ? -1 : 1, y: 0 } });
-      if (S.ph === 'place') { const F = S.f[j]; MGH.label(g, F.done ? '✔ fleet hidden' : `placing ship ${F.ship + 1}/3 · ${['row?', 'column?', 'B sideways · A down'][F.step]}`, ox + 185, 640, 18, F.buzz > 0 ? '#ff8a8a' : '#fff'); } });
-    if (S.ph === 'place') MGH.label(g, 'Hide your fleet secretly — Y=1  B=2  A=3  X=4', 640, 80, 22, '#ffe680');
-    if (S.ph === 'fire' && !S.anim) { const sh = S.turn, p = m.players[S.d[sh]]; MGH.label(g, `${p.name} fires! ${S.sel.r < 0 ? 'Pick a ROW' : `Row ${S.sel.r + 1} — now a COLUMN`}  ·  ${Math.max(0, 14 - S.pt).toFixed(0)}s`, 640, 80, 22, p.color); }
-    if (S.anim) { const A = S.anim, ox = A.sh ? 130 : 760, x = ox + A.c * 92 + 46, y = 230 + A.r * 92 + 46, sx = A.sh ? 1150 : 130, k = Math.min(1, A.t / 0.8), bx = sx + (x - sx) * k, by = 200 + (y - 200) * k - Math.sin(k * Math.PI) * 220; g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(bx, by, 10, 0, 7); g.fill(); if (k >= 1) MGH.glow(g, x, y, 60 * (1.1 - A.t), 'rgba(255,170,60,0.8)'); }
+    });
+    if (S.ph === 'hide') MGH.label(g, '⚓ Both fleets are hidden at sea… get ready to fire!', 640, 80, 22, '#ffe680');
+    if (S.ph === 'fire' && !S.anim) { const sh = S.turn, p = m.players[S.d[sh]]; MGH.label(g, `${p.name}'s turn: move the target on ${m.players[S.d[1 - sh]].name}'s sea, A = FIRE  ·  ${Math.max(0, 15 - S.pt).toFixed(0)}s`, 640, 80, 22, p.color); }
+    if (S.anim) { const A = S.anim, ox = A.sh ? 130 : 760, x = ox + A.c * this.SZ + this.SZ / 2, y = 230 + A.r * this.SZ + this.SZ / 2, sx = A.sh ? 1150 : 130, k = Math.min(1, A.t / 0.8), bx = sx + (x - sx) * k, by = 200 + (y - 200) * k - Math.sin(k * Math.PI) * 220; g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(bx, by, 10, 0, 7); g.fill(); if (k >= 1) MGH.glow(g, x, y, 60 * (1.1 - A.t), 'rgba(255,170,60,0.8)'); }
     if (S.msgT > 0) MGH.label(g, S.msg, 640, 690, 26, S.msg.startsWith('S') && S.msg.includes('SUNK') ? '#ff8a4a' : '#fff');
     if (S.ph === 'end') MGH.label(g, `${m.players[S.d[S.winner]].name} rules the waves!`, 640, 690, 30, '#ffe680');
   },

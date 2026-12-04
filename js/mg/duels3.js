@@ -5,7 +5,7 @@
 MG.def({
   id: 'airhockey', name: 'Hot Air Hockey', type: 'Duel', mode: 'duel', controls: 'Move', dur: 0, sport: true,
   rows: [['stick', 'Move your mallet (your half only)']],
-  how: 'Air hockey on a glowing table! Move your mallet around your half and smack the puck into the other goal. Hit it on the move for a harder shot, bank it off the walls to trick your rival. Now and then a GOLDEN puck drops in — it counts double! First to 5 goals wins.',
+  how: 'Air hockey on a glowing table! Move your mallet around your half and smack the puck into the other goal. The goals are WIDE, so parking in front of yours won\'t save you — get out and attack! Hit it on the move for a harder shot, bank it off the walls to trick your rival. Now and then a GOLDEN puck drops in — it counts double! First to 5 goals wins.',
   wins: 'First to 5 goals.',
   T: { x0: 200, x1: 1080, y0: 150, y1: 650 },
   init(m, S) { S.d = DU.pair(m); S.score = [0, 0]; S.mal = [0, 1].map(j => ({ x: j ? 980 : 300, y: 400, vx: 0, vy: 0, px: 0, py: 0 })); this.serve(S, R.int(0, 1)); S.flash = 0; },
@@ -19,11 +19,11 @@ MG.def({
       P.x += P.vx * dt / n; P.y += P.vy * dt / n;
       if (P.y < T.y0 + 18) { P.y = T.y0 + 18; P.vy = Math.abs(P.vy) * 0.92; Sfx.tone(420, 0.03, 'triangle', 0.02); }
       if (P.y > T.y1 - 18) { P.y = T.y1 - 18; P.vy = -Math.abs(P.vy) * 0.92; Sfx.tone(420, 0.03, 'triangle', 0.02); }
-      const inGoal = P.y > 330 && P.y < 470;
+      const inGoal = P.y > 255 && P.y < 545;
       if (P.x < T.x0 + 18) { if (inGoal) { this.goal(m, S, 1); return; } P.x = T.x0 + 18; P.vx = Math.abs(P.vx) * 0.92; }
       if (P.x > T.x1 - 18) { if (inGoal) { this.goal(m, S, 0); return; } P.x = T.x1 - 18; P.vx = -Math.abs(P.vx) * 0.92; }
       S.mal.forEach(M => { const dx = P.x - M.x, dy = P.y - M.y, d = Math.hypot(dx, dy) || 1; if (d < 52) { const nx = dx / d, ny = dy / d; P.x = M.x + nx * 52; P.y = M.y + ny * 52; const rel = (P.vx - M.vx) * nx + (P.vy - M.vy) * ny; if (rel < 0) { P.vx -= 1.9 * rel * nx; P.vy -= 1.9 * rel * ny; } const sp = Math.hypot(P.vx, P.vy); if (sp > 1300) { P.vx *= 1300 / sp; P.vy *= 1300 / sp; } if (k === 0) Sfx.tone(260, 0.04, 'square', 0.03); } });
-      P.y = clamp(P.y, T.y0 + 18, T.y1 - 18); if (!(P.y > 330 && P.y < 470)) P.x = clamp(P.x, T.x0 + 18, T.x1 - 18);
+      P.y = clamp(P.y, T.y0 + 18, T.y1 - 18); if (!(P.y > 255 && P.y < 545)) P.x = clamp(P.x, T.x0 + 18, T.x1 - 18);
     }
     if (!S.anc || Math.hypot(P.x - S.anc.x, P.y - S.anc.y) > 80) { S.anc = { x: P.x, y: P.y }; S.slow = 0; } S.slow += dt; if (S.slow > 2.5) { S.anc = null; S.slow = 0; const dx = 640 - P.x, dy = 400 - P.y, l = Math.hypot(dx, dy) || 1; P.vx = dx / l * 300; P.vy = dy / l * 300; MGH.pop('air jet!', P.x, P.y - 30, '#9fe0ff', 16); }
     P.vx *= Math.exp(-0.25 * dt); P.vy *= Math.exp(-0.25 * dt); P.trail.unshift({ x: P.x, y: P.y }); P.trail.length = Math.min(P.trail.length, 10);
@@ -33,10 +33,10 @@ MG.def({
     const v = m.vin[i], j = S.d.indexOf(i); v.ax = v.ay = 0; if (j < 0) return; const M = S.mal[j], P = S.pk, home = j ? 1030 : 250, mine = j ? P.x > 640 : P.x < 640;
     M.react = M.react || R.range(0.7, 0.92);
     let tx, ty; if (mine && S.wait <= 0) {
-      if (!M.aim || (M.aimT -= 1 / 60) <= 0) { const gy = R.range(350, 450), k = R.int(0, 2); M.aim = { x: j ? this.T.x0 : this.T.x1, y: k === 0 ? 2 * (this.T.y0 + 18) - gy : k === 1 ? 2 * (this.T.y1 - 18) - gy : gy }; M.aimT = 1.2; }
+      if (!M.aim || (M.aimT -= 1 / 60) <= 0) { const gy = R.range(275, 525), k = R.int(0, 2); M.aim = { x: j ? this.T.x0 : this.T.x1, y: k === 0 ? 2 * (this.T.y0 + 18) - gy : k === 1 ? 2 * (this.T.y1 - 18) - gy : gy }; M.aimT = 1.2; }
       const ax = M.aim.x - P.x, ay = M.aim.y - P.y, al = Math.hypot(ax, ay) || 1, behind = (j ? M.x > P.x - 10 : M.x < P.x + 10);
-      if (Math.abs(P.x - (j ? this.T.x1 : this.T.x0)) < 75 && (P.y < 320 || P.y > 480)) { tx = home - (j ? 90 : -90); ty = 400; } else if (behind) { tx = P.x + ax / al * 30; ty = P.y + ay / al * 30; } else { tx = P.x - ax / al * 60; ty = P.y - ay / al * 60 + (M.y < P.y ? -40 : 40); } }
-    else { tx = home - (j ? 60 : -60); ty = clamp(P.y + P.vy * 0.3, 340, 460); }
+      if (Math.abs(P.x - (j ? this.T.x1 : this.T.x0)) < 75 && (P.y < 245 || P.y > 555)) { tx = home - (j ? 90 : -90); ty = 400; } else if (behind) { tx = P.x + ax / al * 30; ty = P.y + ay / al * 30; } else { tx = P.x - ax / al * 60; ty = P.y - ay / al * 60 + (M.y < P.y ? -40 : 40); } }
+    else { tx = home - (j ? 60 : -60); ty = clamp(P.y + P.vy * 0.3, 290, 510); }
     const dx = tx - M.x, dy = ty - M.y, l = Math.hypot(dx, dy); if (l > 6) { v.ax = dx / l * Math.min(1, l / 40) * M.react; v.ay = dy / l * Math.min(1, l / 40) * M.react; }
   },
   score(m, S) { return DU.scores(m, S.score[0], S.score[1]); },
@@ -56,8 +56,8 @@ MG.def({
     const tg = g.createLinearGradient(0, T.y0, 0, T.y1); tg.addColorStop(0, '#e8f4ff'); tg.addColorStop(1, '#c8dcf0'); g.fillStyle = tg; MGH.rr(g, T.x0, T.y0, T.x1 - T.x0, T.y1 - T.y0, 20); g.fill();
     g.fillStyle = 'rgba(60,80,120,0.18)'; for (let x = T.x0 + 30; x < T.x1; x += 40) for (let y = T.y0 + 25; y < T.y1; y += 40) { g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); }
     g.strokeStyle = 'rgba(232,50,62,0.7)'; g.lineWidth = 4; g.beginPath(); g.moveTo(640, T.y0); g.lineTo(640, T.y1); g.stroke(); g.beginPath(); g.arc(640, 400, 70, 0, 7); g.stroke();
-    g.strokeStyle = 'rgba(42,106,232,0.6)'; [T.x0, T.x1].forEach(x => { g.beginPath(); g.arc(x, 400, 110, x === T.x0 ? -Math.PI / 2 : Math.PI / 2, x === T.x0 ? Math.PI / 2 : Math.PI * 1.5); g.stroke(); });
-    [[T.x0, 0], [T.x1, 1]].forEach(([x, k]) => { const c = MG.TEAMC ? m.players[S.d[1 - k]].color : '#fff'; g.fillStyle = '#111'; g.fillRect(x - (k ? 0 : 14), 330, 14, 140); MGH.glow(g, x, 400, 70, (S.flash > 0 && S.flashJ === 1 - k ? 'rgba(255,230,120,0.9)' : 'rgba(255,255,255,0.15)')); });
+    g.strokeStyle = 'rgba(42,106,232,0.6)'; [T.x0, T.x1].forEach(x => { g.beginPath(); g.arc(x, 400, 175, x === T.x0 ? -Math.PI / 2 : Math.PI / 2, x === T.x0 ? Math.PI / 2 : Math.PI * 1.5); g.stroke(); });
+    [[T.x0, 0], [T.x1, 1]].forEach(([x, k]) => { const c = MG.TEAMC ? m.players[S.d[1 - k]].color : '#fff'; g.fillStyle = '#111'; g.fillRect(x - (k ? 4 : 18), 255, 22, 290); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x + (k ? -26 : 4), 255, 22, 290); const pc = m.players[S.d[k]].color; for (const py of [255, 545]) { MGH.glow(g, x, py, 22, pc); g.fillStyle = pc; g.beginPath(); g.arc(x, py, 9, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); } MGH.glow(g, x, 400, 110, (S.flash > 0 && S.flashJ === 1 - k ? 'rgba(255,230,120,0.9)' : 'rgba(255,255,255,0.15)')); });
     g.save(); g.shadowBlur = 0; g.strokeStyle = '#ff3aa0'; g.lineWidth = 3; MGH.rr(g, T.x0 - 22, T.y0 - 22, T.x1 - T.x0 + 44, T.y1 - T.y0 + 44, 28); g.stroke(); g.restore();
     // puck with trail
     const P = S.pk; P.trail.forEach((q, k) => { g.fillStyle = P.gold ? `rgba(255,210,60,${0.3 - k * 0.03})` : `rgba(40,40,60,${0.25 - k * 0.025})`; g.beginPath(); g.arc(q.x, q.y, 18 - k, 0, 7); g.fill(); });

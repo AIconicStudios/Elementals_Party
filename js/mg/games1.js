@@ -136,12 +136,20 @@ MG.def({
 // 4 ---------------------------------------------------------------- Perfect Pour
 MG.def({
   id: 'pour', name: 'Perfect Pour', type: 'Timing', controls: '1 button', mouseA: true,
-  how: 'Hold to fill your chalice and release at the line. Fills stay hidden until all have released. Every round is a different drink: Round 1 WATER pours steadily. Round 2 HONEY starts slow and speeds up the longer you hold. Round 3 FIZZY SODA pours fast and keeps foaming up after you let go — so stop early!',
+  how: 'Before each round a demo glass shows how that drink fills. Then hold to fill your chalice and release at the line. Fills stay hidden until all have released. Every round is a different drink: Round 1 WATER pours steadily. Round 2 HONEY starts slow and speeds up the longer you hold. Round 3 FIZZY SODA pours fast and keeps foaming up after you let go — so stop early!',
   wins: 'Lowest total error.',
   init(m, S) { S.err = [0, 0, 0, 0]; S.round = 0; this.newRound(S); },
-  newRound(S) { S.round++; S.line = R.range(0.4, 0.9); S.fill = [0, 0, 0, 0]; S.state = [0, 0, 0, 0]; S.t = 0; S.reveal = 0; S.botNoise = [0, 1, 2, 3].map(() => R.range(-0.07, 0.07)); S.kind = ['water', 'honey', 'soda'][S.round - 1] || 'water'; S.hold = [0, 0, 0, 0]; },
+  newRound(S) { S.round++; S.line = R.range(0.4, 0.9); S.fill = [0, 0, 0, 0]; S.state = [0, 0, 0, 0]; S.t = 0; S.reveal = 0; S.botNoise = [0, 1, 2, 3].map(() => R.range(-0.07, 0.07)); S.kind = ['water', 'honey', 'soda'][S.round - 1] || 'water'; S.hold = [0, 0, 0, 0]; S.demo = 4.6; S.dfill = 0; S.dhold = 0; S.dtgt = -1; },
   update(m, S, dt) {
     if (S.reveal > 0) { S.reveal -= dt; if (S.reveal <= 0) { if (S.round >= 3) m.finish(S.err.map(e => -e)); else this.newRound(S); } return; }
+    if (S.demo > 0) {
+      // a demo glass shows how this drink fills before anyone pours
+      S.demo -= dt; const stopAt = { water: 1.7, honey: 2.0, soda: 1.15 }[S.kind];
+      if (S.dhold < stopAt && S.demo < 3.9) { S.dhold += dt; S.dfill += dt * (S.kind === 'honey' ? 0.1 + S.dhold * 0.3 : S.kind === 'soda' ? 0.55 : 0.42); }
+      else if (S.dhold >= stopAt && S.dtgt < 0) S.dtgt = S.kind === 'soda' ? S.dfill * 1.14 : S.dfill;
+      if (S.dtgt > 0) S.dfill += (S.dtgt - S.dfill) * Math.min(1, dt * 3);
+      return;
+    }
     S.t += dt;
     for (let i = 0; i < 4; i++) {
       if (S.state[i] === 2) continue;
@@ -155,13 +163,26 @@ MG.def({
       S.reveal = 2.2; Sfx.coin();
     }
   },
-  bot(m, S, i) { m.vin[i].a = S.reveal <= 0 && S.state[i] !== 2 && S.fill[i] < (S.line + S.botNoise[i]) / (S.kind === 'soda' ? 1.14 : 1) - (S.kind === 'honey' ? S.hold[i] * 0.3 * 0.03 : 0); },
+  bot(m, S, i) { m.vin[i].a = S.reveal <= 0 && !(S.demo > 0) && S.state[i] !== 2 && S.fill[i] < (S.line + S.botNoise[i]) / (S.kind === 'soda' ? 1.14 : 1) - (S.kind === 'honey' ? S.hold[i] * 0.3 * 0.03 : 0); },
   score(m, S) { return S.err.map(e => -e); },
   fmt(s) { return 'error ' + (-s).toFixed(3); },
   hud(m, S, i) { return 'err ' + S.err[i].toFixed(2); },
   draw(m, S, g) {
     MGH.scene(g, 'temple', m.t);
     MGH.label(g, `Round ${S.round} / 3 — ${{ water: '💧 Water: steady', honey: '🍯 Honey: slow, then faster', soda: '🫧 Fizzy soda: foams up after you stop!' }[S.kind]}`, 640, 90, 22, '#eee');
+    if (S.demo > 0) {
+      const x = 640, top = 190, h = 380, f = Math.min(1.05, S.dfill), ly = top + h - f * h, pouring = S.dhold > 0 && S.dtgt < 0;
+      MGH.label(g, `Watch how ${{ water: '💧 WATER pours: nice and steady', honey: '🍯 HONEY pours: slow at first, then faster and faster', soda: '🫧 SODA pours fast — and keeps FOAMING UP after you stop!' }[S.kind]}`, 640, 150, 22, '#ffe680');
+      if (pouring) { g.fillStyle = '#e8c070'; g.globalAlpha = 0.85; g.fillRect(x - 5, 120, 10, top + h - 120); g.globalAlpha = 1; MGH.emoji(g, '🫖', x + 30, 116, 42, 0.6); }
+      g.fillStyle = 'rgba(200,230,255,0.12)'; MGH.rr(g, x - 70, top, 140, h, 18); g.fill();
+      const col = { water: '#6ac8ff', honey: '#f0a830', soda: '#c86a3a' }[S.kind];
+      g.save(); MGH.rr(g, x - 66, top, 132, h, 16); g.clip(); g.fillStyle = MGH.grad(g, ly, top + h, [Char.shade(col, 0.3), Char.shade(col, -0.3)]); g.beginPath(); g.moveTo(x - 66, top + h); for (let k = 0; k <= 132; k += 6) g.lineTo(x - 66 + k, ly + Math.sin(k * 0.1 + m.t * 6) * 3); g.lineTo(x + 66, top + h); g.fill();
+      if (S.kind === 'soda' && S.dtgt > 0) { g.fillStyle = 'rgba(255,255,255,0.85)'; for (let k = 0; k < 12; k++) { g.beginPath(); g.arc(x - 60 + k * 11, ly + Math.sin(k + m.t * 5) * 3, 8, 0, 7); g.fill(); } }
+      g.restore(); g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 4; MGH.rr(g, x - 70, top, 140, h, 18); g.stroke();
+      MGH.label(g, pouring ? 'pouring…' : S.dtgt > 0 ? (S.kind === 'soda' ? 'let go — see it foam up!' : 'let go — it stops right away') : 'ready…', 640, 610, 20, '#fff');
+      MGH.label(g, `Round ${S.round} / 3 starts in ${Math.ceil(S.demo)}…`, 640, 660, 18, '#cde');
+      return;
+    }
     for (let i = 0; i < 4; i++) {
       const x = 190 + i * 300, p = m.players[i], top = 200, h = 380, show = S.reveal > 0;
       // jug pouring above

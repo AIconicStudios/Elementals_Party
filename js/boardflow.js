@@ -133,7 +133,7 @@
     if (got && got.v === 'wx') { const k = R.pick(Object.keys(BD.WEATHER).filter(q => q !== this.weatherNow)); this.weather = { kind: k, round: this.round }; Board.ui.gust = 1.2; await Board.banner(`${BD.WEATHER[k].icon} ${BD.WEATHER[k].name} rolls in!`, BD.WEATHER[k].desc, 1600, false, { all: true }); }
   };
 
-  // ---------------------------------------------------------------- minigame: roulette (mostly) or last place picks (sometimes); never twice
+  // ---------------------------------------------------------------- minigame: the roulette alone picks it (nobody stops it); never twice
   P2.minigame = async function () {
     Board.focus = null; Board.cam.z = BD.ZFAR || 0.4; Board.current = -1;
     const played = this.played || (this.played = []), finale = this.round === this.rounds && !this.brawlUsed;
@@ -148,15 +148,10 @@
       const elig = g => g.mode !== 'duel' && !Shell.isBrawl(g) && !g.long && g.type !== 'Marathon' && !g.noBoard;
       let pool = MG.list.filter(g => elig(g) && !played.includes(g.id)).map(g => g.id);
       if (pool.length < 2) pool = MG.list.filter(elig).map(g => g.id);
-      const last = this.standings()[3];
-      if (Math.random() < 0.25) {
-        const two = R.shuffle(pool).slice(0, 2);
-        await Board.banner(`🎮 ${this.P(last).name} gets to pick!`, 'Last place chooses this round\'s minigame.', 1300, false, { who: last });
-        id = await Board.ask(last, `🎮 ${this.P(last).name} (last place) picks the minigame`, two.map(g => ({ label: `${MG.byId[g].name}`, value: g, desc: `${MG.byId[g].type} · ${MG.byId[g].controls || ''}` })), () => R.pick(two));
-      } else {
+      {
         const six = R.shuffle(pool).slice(0, 6), COL = ['#ff6a8a', '#ffd34d', '#6ad0ff', '#8af06a', '#c88aff', '#ffa04a'];
         const slots = six.map((g, k) => { const n = MG.byId[g].name; return { label: n.length > 16 ? n.slice(0, 15) + '…' : n, col: COL[k], v: g }; });
-        const r = await Board.wheel(last, '🎰 Minigame Roulette!', slots); id = r && r.v || six[0];
+        const r = await Board.wheel(this.standings()[3], '🎰 Minigame Roulette!', slots, true); id = r && r.v || six[0];
       }
     }
     played.push(id);
@@ -203,7 +198,7 @@
   Board.forecast = function (G) { const f = fc0.call(this, G); if (G && G.tod === 'night') f.unshift('🌙 Night: bank shops are closed — the 🏮 Night Shop is open'); if (G && G.weatherNow && G.featured()) f.push(`${BD.WEATHER[G.weatherNow].icon} ${BD.WEATHER[G.weatherNow].name}: ${BD.ITEMS[G.featured()].icon} ${BD.ITEMS[G.featured()].name} is 2 coins cheaper in shops`); return f; };
   const gp0 = Board.guidePages;
   Board.guidePages = G => gp0(G).concat([
-    ['🎰', 'Minigames', 'Usually a roulette picks the minigame; sometimes last place gets to choose. No minigame repeats in a game.'],
+    ['🎰', 'Minigames', 'The roulette picks every minigame on its own — nobody can stop it. No minigame repeats in a game.'],
     ['🏦', 'Bank shops', 'Banks sell items as you walk past — no need to land. You can carry 3 items. At night the banks close except the 🏮 Night Shop.'],
     ['🌗', 'Time & weather', 'The Sundial jumps time ahead, the Weather Jar sets the weather now, and Alin\'s Lucky Wheel can do both. Weather puts one item on special in the shops.']]);
 })();
