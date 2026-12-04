@@ -5,7 +5,23 @@
 (() => {
   // ---------------------------------------------------------------- the 3 newest heroes: bios and their own dice
   if (typeof BIO !== 'undefined' && BIO.length < 33) BIO.push('Elite commando. Calm under fire, silent on the move, never misses a mission.', 'A charming night-owl vampire. Elegant cape, sharp fangs, and a weakness for shiny coins.', 'A cheerful god of the sky. Throws lightning for fun and never loses his laurels.');
-  if (BD.CDICE.length < 33) { const n0 = BD.CDICE.length; while (BD.CDICE.length < 30) BD.CDICE.push(BD.CDICE[BD.CDICE.length % n0]);
+  if (BD.CDICE.length < 33) { const n0 = BD.CDICE.length; BD.CDICE.push(
+      { name: 'Orbit', faces: [1, 2, 9, 9, 10, 10], desc: 'Gravity: sinks low or slingshots far' },                       // Gravo
+      { name: 'Echo', faces: [3, 3, 5, 5, '🔁', '🔁'], desc: 'Echo: a short beat, or roll again on the regular dice' },   // Echo
+      { name: 'Venom', faces: [3, 6, 9, '🧲2', '🧲5', '🪙−1'], desc: 'Toxic: sting the leader for coins, but it can backfire' }, // Venom
+      { name: 'Magnet', faces: [2, 4, 6, '🧲3', '🧲3', '🧲3'], desc: 'Magnet: half the time, pull 3 coins from the leader' }, // Mags
+      { name: 'Haunt', faces: [0, 6, 6, 6, 6, 9], desc: 'Spirit: mostly sixes, but sometimes you vanish' },               // Boo
+      { name: 'Clockwork', faces: [3, 6, 9, 12, 0, 0], desc: 'Time: 3-6-9-12, or stuck in time' },                         // Tick
+      { name: 'Splat', faces: [1, 5, 5, 5, 9, '🎁'], desc: 'Ink: mostly fives, with a surprise item' },                    // Inky
+      { name: 'Pop', faces: [2, 3, 4, 5, 6, '🪙+6'], desc: 'Bubbly: short floats, or a bubble of 6 coins' },              // Bubbles
+      { name: 'Big Bang', faces: [1, 1, 1, 11, 12, 12], desc: 'Cosmic: a tiny drift or a giant leap' },                    // Nova
+      { name: 'Sugar', faces: [4, 5, 6, '🪙+2', '🪙+2', '🎁'], desc: 'Sweet tooth: steady steps, candy coins or a treat' }, // Candi
+      { name: 'Bramble', faces: [5, 6, 7, 7, 8, 1], desc: 'Thorny: strong steps, but one prickly 1' },                     // Briar
+      { name: 'Pressure', faces: [0, 4, 8, 8, 8, '🔁'], desc: 'Steam: eights, a fizzle, or a re-roll' },                  // Piston
+      { name: 'Fold', faces: [1, 2, 4, 8, 8, '🪙+3'], desc: 'Paper: doubles with every fold — 1, 2, 4, 8' },              // Origa
+      { name: 'Flicker', faces: [6, 7, 8, 9, 0, 0], desc: 'Neon: bright highs, or the lights go out' },                    // Neon
+      { name: 'Hive', faces: [2, 3, 5, 8, '🪙+3', '🎁'], desc: 'Busy bee: hops, honey coins or a gift' });                // Buzz
+    while (BD.CDICE.length < 30) BD.CDICE.push(BD.CDICE[BD.CDICE.length % n0]);
     BD.CDICE.push({ name: 'Recon', faces: [3, 4, 5, 6, 7, '🎁'], desc: 'Spec Ops: steady moves, or pick up gear' },
       { name: 'Bloodmoon', faces: [3, 5, 7, 9, '🧲4', '🪙+3'], desc: 'Vampire: glide far, or drain 4 coins from the leader' },
       { name: 'Thunder', faces: [4, 6, 8, 10, '🪙+5', '🧲4'], desc: 'Sky God: big strides, or strike a rival for 4 coins' }); }
@@ -74,5 +90,44 @@
     if (has('grab') && p.items.length < BD.BAG && G.players.some(q => q.i !== i && q.items.length)) return 'grab';
     if (has('reverse')) { const r = G.P(BoardAI.reversePick(G, i)); if (BoardAI.distTo(G, r.i, sb) <= 8 && G.wallet(r.i) >= G.starPrice()) return 'reverse'; }
     return tp0(G, i);
+  };
+})();
+
+// ---------------------------------------------------------------- 🔁 'roll again' dice faces + every hero's dice block has its own look
+(() => {
+  const P0 = BoardGame.prototype, face0 = P0.face;
+  P0.face = async function (i, f) {
+    if (f === '🔁') { await Board.banner(`🔁 ${this.P(i).name} rolls again!`, 'Regular dice this time.', 800, true); return await this.face(i, await Board.dice(i, BD.REG)); }
+    return face0.call(this, i, f);
+  };
+  const draw0 = Board.drawDie;
+  const lite = (c, q) => { const n = parseInt(c.slice(1, 7), 16), r = n >> 16, gg = (n >> 8) & 255, b = n & 255, f = v => Math.round(v + (255 - v) * q); return `rgb(${f(r)},${f(gg)},${f(b)})`; };
+  const shapePath = (g, k, R) => { g.beginPath(); const n = [0, 6, 8, 5][k];
+    if (!n) { Shell.rr(g, -R, -R, R * 2, R * 2, 18); return; }
+    for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 + (n === 5 ? -Math.PI / 2 : Math.PI / n); const r = n === 5 ? R * 1.18 : R * 1.12; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); };
+  Board.drawDie = function (g, D, t) {
+    const p = this.game.P(D.i), cd = BD.cdie(p);
+    if (!cd || D.faces !== cd.faces) return draw0.call(this, g, D, t);
+    const E = p.el, id = E.id, T = this.toScreen(this.tok[D.i].x, this.tok[D.i].y), x = T.x;
+    const y = Math.max(140, T.y - 170 * this.camZ) - (D.state === 'land' ? Math.sin(Math.min(1, D.t / 0.3) * Math.PI) * 20 : D.state === 'tumble' ? Math.sin(D.t * 14) * 10 : Math.sin(t * 8) * 6);
+    const rot = D.state === 'spin' ? Math.sin(t * 20) * 0.15 : D.state === 'tumble' ? D.t * 18 : 0, k = id % 4, R = 42;
+    g.save(); g.translate(x, y);
+    // a soft glow in the hero colour
+    const gl = g.createRadialGradient(0, 0, 20, 0, 0, 90); gl.addColorStop(0, E.color + '88'); gl.addColorStop(1, E.color + '00'); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, 90, 0, 7); g.fill();
+    g.rotate(rot);
+    g.save(); g.translate(2, 7); shapePath(g, k, R); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fill(); g.restore();
+    shapePath(g, k, R); const dg = g.createLinearGradient(-R, -R, R, R); dg.addColorStop(0, '#ffffff'); dg.addColorStop(0.45, lite(E.color, 0.65)); dg.addColorStop(1, E.color); g.fillStyle = dg; g.fill();
+    g.save(); shapePath(g, k, R); g.clip(); g.globalAlpha = 0.22; g.font = '26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const [gx, gy] of [[-26, -24], [26, -24], [-26, 26], [26, 26]]) g.fillText(E.glyph || '★', gx, gy); g.globalAlpha = 1;
+    const hl = g.createLinearGradient(0, -R, 0, 0); hl.addColorStop(0, 'rgba(255,255,255,0.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hl; g.fillRect(-R * 1.2, -R * 1.2, R * 2.4, R * 1.1); g.restore();
+    shapePath(g, k, R); g.strokeStyle = E.dark || p.color; g.lineWidth = 5; g.stroke(); shapePath(g, k, R - 6); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; g.stroke();
+    const str = typeof D.face === 'string';
+    Shell.text(g, String(D.face), 0, str ? 10 : 18, str ? 26 : 52, E.dark || '#2a1a4a', 'center', 'bold', null);
+    g.restore();
+    // the dice's name on a ribbon, and its faces underneath
+    g.save(); g.fillStyle = E.dark || '#2a1a4a'; Shell.rr(g, x - 64, y - 76, 128, 24, 12); g.fill(); g.strokeStyle = E.color; g.lineWidth = 2; Shell.rr(g, x - 64, y - 76, 128, 24, 12); g.stroke(); g.restore();
+    Shell.text(g, `${E.glyph || ''} ${cd.name}`, x, y - 58, 15, '#fff');
+    if (D.prev) Shell.text(g, `${D.prev} +`, x - 80, y + 14, 30, '#fff');
+    if (D.state === 'spin') { Shell.text(g, cd.faces.join('  ·  '), x, y + 66, 14, '#ffe9a8'); Shell.text(g, p.human ? 'Press Ⓐ to hit the dice block!' : `${p.name} rolls…`, x, y + 88, 17, '#fff'); }
   };
 })();
