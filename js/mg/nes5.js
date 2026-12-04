@@ -322,7 +322,7 @@
           if (F.nope > 0) MGH.text(g, '✋ Not me!', x, gy - 74, 14, '#ff6a6a', 'center', 'bold');
           if (F.happy > 0) MGH.text(g, '💌 ♥', x, gy - 78, 18, '#ff6aa8', 'center', 'bold'); });
         // everyone (rivals faded), you on top
-        S.p.forEach((Q, j) => { if (j === i) return; const x = Q.x - cx; if (x < -30 || x > 1310) return; g.globalAlpha = 0.45; hero(g, m, j, x, gy + 14, 17, 'determined', { look: { x: Q.face, y: 0 } }); g.globalAlpha = 1; });
+        S.p.forEach((Q, j) => { if (j === i) return; const x = Q.x - cx; if (x < -30 || x > 1310) return; hero(g, m, j, x, gy + 16, 20, Q.stuck > 0 ? 'sad' : Q.done ? 'cheer' : 'determined', { look: { x: Q.face, y: 0 }, walk: Math.abs(Q.vx) > 30 ? 1 : 0 }); if (!Q.done) { g.save(); g.translate(x + Q.face * 22, gy - 24); g.fillStyle = '#fff'; g.fillRect(-9, -6, 18, 12); g.strokeStyle = '#c83a3a'; g.lineWidth = 1.5; g.strokeRect(-9, -6, 18, 12); g.beginPath(); g.moveTo(-9, -6); g.lineTo(0, 1); g.lineTo(9, -6); g.stroke(); g.restore(); } });
         hero(g, m, i, P.x - cx, gy + 16, 20, P.stuck > 0 ? 'sad' : P.done ? 'cheer' : 'determined', { look: { x: P.face, y: 0 }, walk: Math.abs(P.vx) > 30 ? 1 : 0 });
         if (!P.done) { g.save(); g.translate(P.x - cx + P.face * 22, gy - 24); g.fillStyle = '#fff'; g.fillRect(-9, -6, 18, 12); g.strokeStyle = '#c83a3a'; g.lineWidth = 1.5; g.strokeRect(-9, -6, 18, 12); g.beginPath(); g.moveTo(-9, -6); g.lineTo(0, 1); g.lineTo(9, -6); g.stroke(); g.restore(); }
         g.restore();
