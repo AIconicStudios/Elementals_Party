@@ -16,7 +16,7 @@ const TG = (() => {
     return Object.assign({
       P: players.map((p, i) => ({ i, name: p.name, color: p.color, human: !!p.human, el: p.el, cards: [] })),
       round: 0, cur: 0, over: false, winner: -1, aborted: false, paused: false, phase: 'play', waits: [], ui: {}, log: [], played: [], t: 0,
-      mgEvery: opts.mgEvery === undefined ? 1 : opts.mgEvery, maxCards: 2,
+      mgEvery: opts.mgEvery === undefined ? 1 : opts.mgEvery, maxCards: 2, turnOrder: [0, 1, 2, 3],
     }, extra);
   }
   // ---------------------------------------------------------------- async helpers
@@ -54,6 +54,12 @@ const TG = (() => {
     else { Shell.busy = true; Shell.cv.style.visibility = 'hidden'; try { res = await MG.run(id, pl, [0, 1, 2, 3], {}); } catch (e) { console.error(e); } Shell.cv.style.visibility = 'visible'; Shell.busy = false; Shell.mute = 12; Music.back = 'board'; Music.play('board'); }
     if (!res || res.quit || !res.scores) { await banner(S, 'Minigame skipped', 'No prize this time.', 1200); return null; }
     return Shell.placesOf(res.scores);
+  }
+  // minigame places -> the play order for the next rounds (ties keep the old order)
+  async function setOrder(S, place) {
+    const old = S.turnOrder.slice(); S.turnOrder = old.slice().sort((a, b) => place[a] - place[b] || old.indexOf(a) - old.indexOf(b));
+    log(S, `🔀 Turn order: ${S.turnOrder.map(i => S.P[i].name).join(' → ')}`);
+    await banner(S, '🔀 New turn order', S.turnOrder.map((i, k) => `${k + 1}. ${S.P[i].name}`).join('   '), 2200);
   }
   function recordWin(S) {
     if (Settings.test) return; const c = Shell.seats[S.winner] && Shell.seats[S.winner].char;
@@ -143,13 +149,17 @@ const TG = (() => {
     T(g, S.roundLabel || `Round ${S.round}`, x + 16, y + 28, 16, '#c8c0ff');
     if (S.mgEvery) { const left = S.mgEvery - (S.round % S.mgEvery || S.mgEvery); T(g, left === 0 ? '🎮 minigame next' : `🎮 minigame in ${left + 1}`, x + w - 14, y + 28, 12, '#ffd8a0', 'right'); }
     T(g, `${Q.name}'s turn`, x + 16, y + 58, 22, Q.color);
+    if (S.turnOrder) { const cw = (w - 24) / 4; S.turnOrder.forEach((i, k) => { const P = S.P[i], cx = x + 12 + k * cw, cy = y + h - 22, on = i === S.cur;
+        g.fillStyle = on ? colOf(i) : 'rgba(255,255,255,0.08)'; rr(g, cx + 2, cy - 14, cw - 4, 26, 8); g.fill(); g.fillStyle = colOf(i); g.beginPath(); g.arc(cx + 14, cy - 1, 8, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+        T(g, String(k + 1), cx + 14, cy + 3, 11, '#fff', 'center', '900'); g.font = 'bold 12px Arial, sans-serif'; let nm = P.name; while (nm.length > 2 && g.measureText(nm).width > cw - 30) nm = nm.slice(0, -1); if (nm !== P.name) nm = nm.slice(0, -1) + '…'; T(g, nm, cx + 26, cy + 4, 12, on ? '#fff' : '#d8d0ff'); });
+      T(g, 'Turn order', x + 16, y + h - 44, 12, '#a8a0d8'); }
     let yy = y + 84; if (header) yy = header(g, x, yy, w) || yy;
     const ch = S.ui.choice;
     if (ch) { yy = wrap(g, ch.title, x + 16, yy + 18, w - 32, 22, 17, '#ffe680') + 4;
-      ch.opts.forEach((o, k) => { if (yy > y + h - 40) return; const on = k === ch.sel; g.font = 'bold 14px Arial'; const lines = []; { let line = ''; for (const wd of o.label.split(' ')) { const tst = line ? line + ' ' + wd : wd; if (g.measureText(tst).width > w - 52 && line) { lines.push(line); line = wd; } else line = tst; } lines.push(line); }
+      ch.opts.forEach((o, k) => { if (yy > y + h - (S.turnOrder ? 70 : 40)) return; const on = k === ch.sel; g.font = 'bold 14px Arial'; const lines = []; { let line = ''; for (const wd of o.label.split(' ')) { const tst = line ? line + ' ' + wd : wd; if (g.measureText(tst).width > w - 52 && line) { lines.push(line); line = wd; } else line = tst; } lines.push(line); }
         const hh = 12 + lines.length * 18; g.fillStyle = o.off ? 'rgba(255,255,255,0.05)' : on ? colOf(ch.pi) : 'rgba(255,255,255,0.1)'; rr(g, x + 12, yy, w - 24, hh, 10); g.fill(); if (on) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
         lines.forEach((ln, q) => T(g, ln, x + 24, yy + 21 + q * 18, 14, o.off ? 'rgba(255,255,255,0.35)' : '#fff')); yy += hh + 6; });
-      const o = ch.opts[ch.sel]; if (o && o.desc && yy < y + h - 30) wrap(g, o.desc, x + 16, yy + 12, w - 32, 17, 13, '#c8c0ff');
+      const o = ch.opts[ch.sel]; if (o && o.desc && yy < y + h - (S.turnOrder ? 64 : 30)) wrap(g, o.desc, x + 16, yy + 12, w - 32, 17, 13, '#c8c0ff');
       if (ch.human) T(g, '◀ ▶ choose · Ⓐ confirm', x + w / 2, y + h - 14, 13, '#fff', 'center'); else T(g, `${S.P[ch.pi].name} is thinking…`, x + w / 2, y + h - 14, 13, '#c8c0ff', 'center'); }
   }
   function logPanel(g, S, x, y, w, h, footTitle, foot) {
@@ -176,7 +186,7 @@ const TG = (() => {
     const tb = g.createLinearGradient(0, 0, 0, 720); tb.addColorStop(0, '#7a4a28'); tb.addColorStop(1, '#4a2a14'); g.fillStyle = tb; g.fillRect(0, 0, 1280, 720);
     g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 2; for (let y = 10; y < 720; y += 26) { g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1280; x += 80) g.lineTo(x, y + Math.sin(x * 0.01 + y) * 4); g.stroke(); }
   }
-  return { make, wait, log, banner, choose, rollDie, rollBlock, minigame, recordWin, update, chip, die, card, choicePanel, logPanel, overlays, table, rr, T, wrap, emo, current: null };
+  return { make, wait, log, banner, choose, rollDie, rollBlock, setOrder, minigame, recordWin, update, chip, die, card, choicePanel, logPanel, overlays, table, rr, T, wrap, emo, current: null };
 })();
 
 // the table-game screen: whichever module is running draws itself here

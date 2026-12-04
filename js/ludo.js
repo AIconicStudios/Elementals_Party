@@ -1,24 +1,35 @@
 'use strict';
 // 🎲 LUDO — the classic cross-shaped board, played with the Party Print token chips.
-//  • Four tokens each start in your corner yard. A 6 brings one out onto your start square. Any number can be out at once.
-//  • Roll once; a 6 rolls again (6, 6, 4 …). Then spend each roll on whichever token you like.
+//  • Four tokens each start at rest in your corner yard. A 6 brings one out onto your start square. All four can be out at once.
+//  • Roll first, count after: every 6 rolls again (6, 6, 4 …). Then spend each roll on whichever token you like.
 //    A token that KILLS with one roll is done for the turn — the rest of the rolls go to your other tokens.
 //  • Go once round, up your coloured home column and into the middle (exact roll needed).
-//  • KILL a rival token by landing on it: it goes back to the yard. Only the ☆ star squares are safe.
+//  • KILL a rival token by landing on it: it goes back to rest. Only the ☆ star squares are safe — a token sitting on its
+//    start square waiting to set off can be killed too.
 //  • HIT BACK: a rival exactly one of your rolls BEHIND your token? Count back and kill it — your token doesn't move.
 //  • SIDEWAYS: land level with a rival in the other lane of an arm while the middle (home column) square between you is empty — killed.
 //  • BLOCKADE: two or more of your tokens on one square make a wall. Nobody can pass it — not even you — and it can't be killed.
 //    Your own token may land exactly on it (and join it), then carry on as normal.
+//  • Gift squares and the minigames hand out power cards (hold 2): Lucky Six, Turbo, Shield, Free Spawn, Bomb, Freeze.
 const Ludo = (() => {
   const C = 44, BX = 310, BY = 30;
   const QCOL = ['#e8323a', '#2aa84a', '#f4c20d', '#2a6ae8'], QDARK = ['#8a1218', '#13602a', '#9a7400', '#123a8a'], QLIGHT = ['#ffb0b4', '#a8e8b8', '#fff0a0', '#b0ccff'];
   const QNAME = ['Red', 'Green', 'Yellow', 'Blue'];
-  const START = [0, 13, 26, 39], STARS = [8, 21, 34, 47], SAFE = new Set(STARS), SPOT = 0.6;
+  const START = [0, 13, 26, 39], STARS = [8, 21, 34, 47], SAFE = new Set(STARS), POWER = [4, 17, 30, 43], RECHARGE = 3, SPOT = 0.6;
   const PATH = [];
   { const seg = (c0, r0, c1, r1) => { const dc = Math.sign(c1 - c0), dr = Math.sign(r1 - r0); let c = c0, r = r0; for (;;) { PATH.push([c, r]); if (c === c1 && r === r1) break; c += dc; r += dr; } };
     seg(1, 6, 5, 6); seg(6, 5, 6, 0); PATH.push([7, 0]); seg(8, 0, 8, 5); seg(9, 6, 14, 6); PATH.push([14, 7]); seg(14, 8, 9, 8); seg(8, 9, 8, 14); PATH.push([7, 14]); seg(6, 14, 6, 9); seg(5, 8, 0, 8); PATH.push([0, 7]); PATH.push([0, 6]); }
   const HOME = [[1, 2, 3, 4, 5].map(c => [c, 7]), [1, 2, 3, 4, 5].map(r => [7, r]), [13, 12, 11, 10, 9].map(c => [c, 7]), [13, 12, 11, 10, 9].map(r => [7, r])];
   const YARD = [[0, 0], [9, 0], [9, 9], [0, 9]];
+  const CARDS = {
+    six: { icon: '🎲', name: 'Lucky Six', desc: 'Your first roll is a 6 (and you roll again).' },
+    turbo: { icon: '⚡', name: 'Turbo', desc: 'Your first roll moves double.' },
+    shield: { icon: '🛡️', name: 'Shield', desc: 'One token can\'t be killed for your next 2 turns.' },
+    spawn: { icon: '🏠', name: 'Free Spawn', desc: 'Bring a token out of rest without a 6.' },
+    bomb: { icon: '💣', name: 'Bomb', desc: 'Plant a bomb under one of your tokens. The next rival to land there goes back to rest.' },
+    freeze: { icon: '❄️', name: 'Freeze', desc: 'A rival skips their next turn.' },
+  };
+  const CARD_IDS = Object.keys(CARDS);
   const px = (c, r) => ({ x: BX + c * C + C / 2, y: BY + r * C + C / 2 });
   let L = null;
   const wait = ms => TG.wait(L, ms), banner = (a, b, ms) => TG.banner(L, a, b, ms), choose = (pi, t, o, b) => TG.choose(L, pi, t, o, b), log = s => TG.log(L, s);
@@ -48,14 +59,16 @@ const Ludo = (() => {
     if ((r === 6 || r === 8) && (c <= 5 || c >= 9)) return { o: [c, 14 - r], m: [c, 7] };
     return null;
   }
+  const shielded = (j, m) => L.P[j].shield[m] > 0;
   // a blockade: 2+ tokens of one player on one track square. Returns the owner, or -1.
   const wallAt = abs => { const n = [0, 0, 0, 0]; onTrack(abs).forEach(o => n[o.j]++); return n.findIndex(c => c >= 2); };
-  const rivalsAt = (pi, abs) => SAFE.has(abs) || wallAt(abs) >= 0 ? [] : onTrack(abs).filter(o => o.j !== pi);
+  const rivalsAt = (pi, abs) => SAFE.has(abs) || wallAt(abs) >= 0 ? [] : onTrack(abs).filter(o => o.j !== pi && !shielded(o.j, o.m));
   // can token of player pi go from step p0 to step p1? (no passing any wall; may land only on its own wall)
   function clear(pi, p0, p1) {
     for (let p = Math.max(0, p0 + 1); p <= Math.min(50, p1); p++) { const w = wallAt((START[pi] + p) % 52); if (w < 0) continue; if (p < p1 || w !== pi) return false; }
     return true;
   }
+  function addCard(pi, id) { const P = L.P[pi]; if (P.cards.length >= L.maxCards) return false; P.cards.push(id); L.stats.cards++; return true; }
 
   // ---------------------------------------------------------------- rules
   // the moves one roll allows (tokens in `locked` already killed this turn and can't be used again)
@@ -72,19 +85,21 @@ const Ludo = (() => {
     });
     return out;
   }
-  function sendHome(j, m, how) { const D = L.disp[j][m]; L.P[j].toks[m] = -1; L.ui.boom = { x: D.x, y: D.y, t: 0, col: QCOL[j] }; Sfx.boom && Sfx.boom(); L.stats[how] = (L.stats[how] || 0) + 1; }
+  function sendHome(j, m, how) { const D = L.disp[j][m]; L.P[j].toks[m] = -1; L.P[j].shield[m] = 0; L.ui.boom = { x: D.x, y: D.y, t: 0, col: QCOL[j] }; Sfx.boom && Sfx.boom(); L.stats[how] = (L.stats[how] || 0) + 1; }
   // after a token arrives: returns true when it killed
   async function land(pi, k) {
     const P = L.P[pi], p = P.toks[k]; let killed = false;
     if (p === 56) { Sfx.star && Sfx.star(); await banner(`🏁 ${P.name} gets a token HOME!`, `${P.toks.filter(q => q === 56).length} of ${L.goal} needed.`, 1300); return false; }
     if (p > 50) return false;
     const cl = cellOf(pi, k), abs = cl.abs;
+    if (L.bombs[abs] !== undefined && L.bombs[abs] !== pi) { const o = L.bombs[abs]; delete L.bombs[abs]; sendHome(pi, k, 'bombed'); MGH.shake && MGH.shake(8); await banner('💣 BOOM!', `${P.name} steps on ${L.P[o].name}'s bomb and is blown back to rest!`, 1700); return false; }
     const vic = rivalsAt(pi, abs);
     if (vic.length) { vic.forEach(o => sendHome(o.j, o.m, 'kills')); await banner('💥 KILL!', `${P.name} sends ${names(vic)} back to rest!`, 1500); killed = true; }
     const ac = across(cl.c, cl.r);
     if (ac && !occupied(...ac.m)) { const oa = absOfCell(...ac.o), sv = oa >= 0 ? rivalsAt(pi, oa) : [];
       if (sv.length) { L.ui.side = { a: px(cl.c, cl.r), b: px(...ac.o), t: 0 }; sv.forEach(o => sendHome(o.j, o.m, 'side')); await banner('↔️ SIDEWAYS KILL!', `${P.name} catches ${names(sv)} across the lane!`, 1600); killed = true; } }
     if (!killed && wallAt(abs) === pi && onTrack(abs).filter(o => o.j === pi).length === 2) { Sfx.thud && Sfx.thud(); await banner('🧱 BLOCKADE!', `${P.name} stacks two tokens — nobody can pass this square now.`, 1300); }
+    if (POWER.includes(abs) && !(L.cool[abs] > L.round)) { const id = R.pick(CARD_IDS); if (addCard(pi, id)) { L.cool[abs] = L.round + RECHARGE; Sfx.pop && Sfx.pop(); await banner(`🎁 Power card: ${CARDS[id].icon} ${CARDS[id].name}`, `${P.name}: ${CARDS[id].desc}`, 1500); } }
     return killed;
   }
   async function perform(pi, o) {
@@ -105,35 +120,85 @@ const Ludo = (() => {
     const p0 = P.toks[o.k], p1 = o.to; let s = p1 / 6;
     if (p1 === 56) return 100; if (p1 > 50) return 55 + p1 / 10;
     const a1 = (START[pi] + p1) % 52, a0 = p0 <= 50 ? (START[pi] + p0) % 52 : -1;
+    if (L.bombs[a1] !== undefined && L.bombs[a1] !== pi) return -200;
     if (rivalsAt(pi, a1).length) s += 110;
     if (L.spot.side) { const [c, r] = PATH[a1], ac = across(c, r); if (ac && !occupied(...ac.m)) { const oa = absOfCell(...ac.o); if (oa >= 0 && rivalsAt(pi, oa).length) s += 90; } }
-    const wall = wallAt(a1) === pi;
-    if (SAFE.has(a1)) s += 18; if (wall || onTrack(a1).some(q => q.j === pi)) s += 20;
-    if (a0 >= 0 && threatAt(pi, a0) && !(wallAt(a0) === pi)) s += 25;
-    if (a0 >= 0 && wallAt(a0) === pi) s -= 12;
-    if (!wall && !onTrack(a1).some(q => q.j === pi)) s -= threatAt(pi, a1) * 22;
+    if (wallAt(a1) === pi || onTrack(a1).some(q => q.j === pi)) s += 20; if (a0 >= 0 && wallAt(a0) === pi) s -= 12;
+    if (SAFE.has(a1)) s += 18; if (POWER.includes(a1) && !(L.cool[a1] > L.round) && P.cards.length < L.maxCards) s += 15;
+    if (a0 >= 0 && threatAt(pi, a0) && !shielded(pi, o.k)) s += 25;
+    if (!shielded(pi, o.k)) s -= threatAt(pi, a1) * 22;
     return s + Math.random() * 4;
   }
   const prog = Q => Q.toks.reduce((s, p) => s + (p < 0 ? 0 : p), 0);
+  function botCard(pi) {
+    const P = L.P[pi], rest = P.toks.filter(p => p < 0).length, out = P.toks.filter(p => p >= 0 && p < 56).length;
+    for (const id of P.cards) {
+      if ((id === 'spawn' || id === 'six') && rest && !out) return id;
+      if (id === 'spawn' && rest >= 2 && Math.random() < 0.4) return id;
+      if (id === 'freeze') { const lead = L.P.filter(Q => Q.i !== pi).sort((a, b) => prog(b) - prog(a))[0]; if (prog(lead) > prog(P) + 20 || Math.random() < 0.2) return id; }
+      if (id === 'shield' && P.toks.some((p, k) => p >= 6 && p <= 50 && threatAt(pi, (START[pi] + p) % 52) && !shielded(pi, k))) return id;
+      if (id === 'bomb' && P.toks.some(p => p >= 1 && p <= 50 && !SAFE.has((START[pi] + p) % 52) && threatAt(pi, (START[pi] + p) % 52))) return id;
+      if (id === 'turbo' && out && Math.random() < 0.4) return id;
+    }
+    return 'roll';
+  }
+  function cardOff(pi, id) {
+    const t = L.P[pi].toks;
+    if (id === 'spawn') { const w = wallAt(START[pi]); return !t.some(p => p < 0) || (w >= 0 && w !== pi); }
+    if (id === 'shield') return !t.some(p => p >= 0 && p < 56);
+    if (id === 'bomb') return !t.some(p => p >= 1 && p <= 50 && !SAFE.has((START[pi] + p) % 52));
+    if (id === 'turbo') return !t.some(p => p >= 0 && p < 56);
+    return false;
+  }
+
+  // ---------------------------------------------------------------- power cards (one per turn, before rolling)
+  async function useCard(pi, id) {
+    const P = L.P[pi], C0 = CARDS[id]; P.cards.splice(P.cards.indexOf(id), 1); L.stats.used++;
+    await banner(`${C0.icon} ${P.name} plays ${C0.name}!`, C0.desc, 1200);
+    const mine = f => P.toks.map((p, k) => ({ p, k })).filter(f);
+    if (id === 'six') return { forced: 6 };
+    if (id === 'turbo') return { turbo: true };
+    if (id === 'spawn') { const t = mine(o => o.p < 0)[0]; if (t) { P.toks[t.k] = 0; await wait(300); await land(pi, t.k); } return {}; }
+    if (id === 'freeze') { const opts = L.P.filter(Q => Q.i !== pi).map(Q => ({ label: `❄️ Freeze ${Q.name}`, value: Q.i }));
+      const v = await choose(pi, '❄️ Who skips their next turn?', opts, () => L.P.filter(Q => Q.i !== pi).sort((a, b) => prog(b) - prog(a))[0].i);
+      L.P[v].frozen = true; await banner(`❄️ ${L.P[v].name} is frozen!`, 'They skip their next turn.', 1200); return {}; }
+    if (id === 'shield') { const c = mine(o => o.p >= 0 && o.p < 56);
+      const v = await choose(pi, '🛡️ Shield which token?', c.map(o => ({ label: `🛡️ Token ${o.k + 1} (${o.p > 50 ? 'home column' : `${o.p} steps out`})`, value: o.k, tok: o.k })), () => c.slice().sort((a, b) => b.p - a.p)[0].k);
+      P.shield[v] = 2; return {}; }
+    if (id === 'bomb') { const c = mine(o => o.p >= 1 && o.p <= 50 && !SAFE.has((START[pi] + o.p) % 52));
+      const v = await choose(pi, '💣 Plant the bomb under which token?', c.map(o => ({ label: `💣 Under token ${o.k + 1}`, value: o.k, tok: o.k })), () => c.slice().sort((a, b) => threatAt(pi, (START[pi] + b.p) % 52) - threatAt(pi, (START[pi] + a.p) % 52))[0].k);
+      L.bombs[(START[pi] + P.toks[v]) % 52] = pi; L.stats.bombs++; return {}; }
+    return {};
+  }
+
   // ---------------------------------------------------------------- a turn: roll everything first, then spend the rolls
   const done = pi => L.P[pi].toks.filter(p => p === 56).length >= L.goal;
   async function turn(pi) {
     const P = L.P[pi]; L.cur = pi; L.stats.turns++; L.pool = []; L.locked = new Set(); L.spot = { back: Math.random() < SPOT, side: Math.random() < SPOT };
-    let forced = 0;
+    P.shield = P.shield.map(s => Math.max(0, s - 1));
+    if (P.frozen) { P.frozen = false; await banner(`❄️ ${P.name} is frozen`, 'Turn skipped!', 1200); return; }
+    let forced = 0, turbo = false;
+    if (P.cards.length) {
+      const opts = [{ label: '🎲 Roll the dice', value: 'roll' }].concat(P.cards.map(id => ({ label: `${CARDS[id].icon} Use ${CARDS[id].name}`, value: id, desc: CARDS[id].desc, off: cardOff(pi, id) })));
+      const c = await choose(pi, `${P.name}: play a power card first?`, opts, () => { const b = botCard(pi); return opts.some(o => o.value === b && !o.off) ? b : 'roll'; });
+      if (L.aborted) return;
+      if (c !== 'roll') { const r = await useCard(pi, c); forced = r.forced || 0; turbo = !!r.turbo; }
+      if (done(pi)) { L.over = true; L.winner = pi; return; }
+    }
     // 1) roll the dice yourself: a 6 rolls again (and again). Count the rolls after.
     for (;;) {
       if (L.aborted) return;
       const v = await TG.rollDie(L, pi, forced); forced = 0;
-      const roll = { v, mv: v }; L.pool.push(roll);
+      const roll = { v, mv: turbo ? v * 2 : v }; turbo = false; L.pool.push(roll);
       if (v === 6 && L.pool.length < 6) { log(`🎲 ${P.name} rolls a 6 — roll again!`); continue; }
       break;
     }
-    log(`🎲 ${P.name} rolled ${L.pool.map(r => r.v).join(', ')}`);
+    log(`🎲 ${P.name} rolled ${L.pool.map(r => r.mv !== r.v ? `${r.v}⚡${r.mv}` : r.v).join(', ')}`);
     // 2) spend the rolls one by one, on any token (a token that killed is locked for the rest of the turn)
     while (L.pool.some(r => !r.used) && !L.aborted) {
       const opts = [];
       L.pool.forEach((r, ri) => { if (r.used || L.pool.slice(0, ri).some(q => !q.used && q.v === r.v && q.mv === r.mv)) return; legal(pi, r, L.locked).forEach(o => opts.push(Object.assign({}, o, { ri, label: `🎲${r.mv}  ${o.label}` }))); });
-      if (!opts.length) { const left = L.pool.filter(r => !r.used).map(r => r.mv); await banner(`🎲 ${left.join(', ')}`, left.length > 1 ? 'No token can use these rolls.' : (P.toks.every(p => p < 0 || p === 56) ? 'You need a 6 to bring a token out.' : 'No token can use this roll.'), 1000); break; }
+      if (!opts.length) { const left = L.pool.filter(r => !r.used).map(r => r.mv); await banner(`🎲 ${left.join(', ')}`, left.length > 1 ? 'No token can use these rolls.' : (L.P[pi].toks.every(p => p < 0 || p === 56) ? 'You need a 6 to bring a token out.' : 'No token can use this roll.'), 1000); break; }
       const o = opts.length === 1 && !P.human ? opts[0] : await choose(pi, L.pool.filter(r => !r.used).length > 1 ? 'Spend a roll — pick a die and a token' : 'Move a token', opts.map(q => ({ label: q.label, value: q, tok: q.k })), () => opts.slice().sort((a, b) => score(pi, b) - score(pi, a))[0]);
       if (L.aborted) return;
       L.pool[o.ri].used = true;
@@ -148,13 +213,19 @@ const Ludo = (() => {
   async function run() {
     if (!Settings.test && L.P.some(Q => Q.human)) {
       await banner('🎲 LUDO!', `Bring ${L.goal === 4 ? 'all 4' : L.goal} of your tokens home first. A 6 brings a token out — and rolls again.`, 3000);
-      await banner('🎲 Roll 6, 6, 4?', 'Spend each roll on any token. A token that kills is done for that turn.', 3200);
-      await banner('💥 Three ways to kill', 'Land on a rival · count BACK one of your rolls onto a rival · land level with a rival across a lane (middle square empty).', 3600);
+      await banner('🎲 Roll first, count after', 'Roll 6, 6, 4? Spend each roll on any token. A token that kills is done for that turn.', 3200);
       await banner('🧱 Blockades', 'Two of your tokens on one square make a wall nobody can pass — not even you.', 3200);
+      await banner('💥 Three ways to kill', 'Land on a rival · count BACK one of your rolls onto a rival · land level with a rival across a lane (middle square empty).', 3600);
     }
+    if (L.mgEvery && !L.aborted) { const place = await TG.minigame(L, 'the results decide the turn order.'); if (place) await TG.setOrder(L, place); }
     while (!L.over && !L.aborted) {
       L.round++;
-      for (let pi = 0; pi < 4 && !L.over && !L.aborted; pi++) await turn(pi);
+      for (const pi of L.turnOrder.slice()) { if (L.over || L.aborted) break; await turn(pi); }
+      if (!L.over && !L.aborted && L.mgEvery && L.round % L.mgEvery === 0) {
+        const place = await TG.minigame(L, 'the winner gets a power card, and the results set the turn order.');
+        if (place) for (const Q of L.P) if (place[Q.i] === 1) { const c = R.pick(CARD_IDS); if (addCard(Q.i, c)) await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); else await banner(`🏆 ${Q.name} wins the minigame!`, 'Hands full (2 cards) — no new card.', 1200); }
+        if (place) await TG.setOrder(L, place);
+      }
       if (L.limit && L.round >= L.limit && !L.over) { await banner('⏰ Last round played!', 'Most tokens home wins — ties go to whoever has come furthest.', 2200); break; }
       if (L.round > 400) break;
     }
@@ -164,8 +235,8 @@ const Ludo = (() => {
     L.phase = 'end'; Sfx.star && Sfx.star(); TG.recordWin(L);
   }
   function start(players, opts = {}) {
-    L = TG.make(players, opts, { goal: opts.ludoGoal || 4, limit: opts.ludoRounds || 0, mgEvery: 0, pool: [], locked: new Set(), spot: {}, stats: { turns: 0, kills: 0, back: 0, side: 0 } });
-    L.P.forEach(Q => { Q.toks = [-1, -1, -1, -1]; });
+    L = TG.make(players, opts, { goal: opts.ludoGoal || 4, limit: opts.ludoRounds || 0, bombs: {}, cool: {}, pool: [], locked: new Set(), spot: {}, stats: { turns: 0, kills: 0, back: 0, side: 0, bombed: 0, cards: 0, used: 0, bombs: 0 } });
+    L.P.forEach(Q => { Q.toks = [-1, -1, -1, -1]; Q.shield = [0, 0, 0, 0]; Q.frozen = false; });
     L.disp = L.P.map((Q, j) => Q.toks.map((_, k) => spotOf(j, k)));
     Mod.S = L; TG.current = Mod;
     if (!Settings.test) { Shell.go('table'); Music.back = 'board'; Music.play('board'); }
@@ -195,6 +266,10 @@ const Ludo = (() => {
     // start squares: an arrow showing the way out (not safe!)
     START.forEach((a, q) => { const [c, r] = PATH[a], p = px(c, r), d = [[1, 0], [0, 1], [-1, 0], [0, -1]][q]; g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(d[1], d[0])); g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.moveTo(12, 0); g.lineTo(-6, -10); g.lineTo(-2, 0); g.lineTo(-6, 10); g.closePath(); g.fill(); g.restore(); });
     STARS.forEach(a => { const [c, r] = PATH[a], p = px(c, r); starShape(g, p.x, p.y, 15, 7); g.fillStyle = '#fff4c0'; g.fill(); g.strokeStyle = '#b08a20'; g.lineWidth = 2.5; g.stroke(); });
+    POWER.forEach(a => { const [c, r] = PATH[a], p = px(c, r), on = !(L.cool[a] > L.round); g.save(); g.globalAlpha = on ? 1 : 0.3; if (on) MGH.glow(g, p.x, p.y, 30, 'rgba(200,120,255,0.5)');
+      g.fillStyle = '#b05aff'; rr(g, p.x - 14, p.y - 10, 28, 24, 4); g.fill(); g.fillStyle = '#ffd84a'; g.fillRect(p.x - 3, p.y - 10, 6, 24); g.fillRect(p.x - 14, p.y - 2, 28, 5); g.fillStyle = '#d88aff'; rr(g, p.x - 16, p.y - 16, 32, 8, 3); g.fill();
+      g.fillStyle = '#fff'; g.font = '900 13px Arial'; g.textAlign = 'center'; g.fillText('?', p.x, p.y + 10); g.restore(); });
+    for (const [a, o] of Object.entries(L.bombs)) { const [c, r] = PATH[a], p = px(c, r); g.save(); g.fillStyle = QCOL[o]; g.globalAlpha = 0.35 + 0.2 * Math.sin(t * 6); g.beginPath(); g.arc(p.x, p.y, 20, 0, 7); g.fill(); g.restore(); TG.emo(g, '💣', p.x, p.y, 22); }
     const cx0 = BX + 6 * C, cy0 = BY + 6 * C, cc = { x: BX + 7.5 * C, y: BY + 7.5 * C }, tri = (q, a, b) => { g.fillStyle = QCOL[q]; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(cc.x, cc.y); g.closePath(); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 2; g.stroke(); };
     const tl = { x: cx0, y: cy0 }, tr = { x: cx0 + 3 * C, y: cy0 }, br = { x: cx0 + 3 * C, y: cy0 + 3 * C }, bl = { x: cx0, y: cy0 + 3 * C };
     tri(0, tl, bl); tri(1, tl, tr); tri(2, tr, br); tri(3, br, bl);
@@ -209,13 +284,12 @@ const Ludo = (() => {
         if (v.type === 'spawn') ghost = px(...PATH[START[ch.pi]]);
         if (v.type === 'back') victim = px(...PATH[v.target]); } }
     if (ghost) { g.save(); g.strokeStyle = QCOL[ch.pi]; g.lineWidth = 4; g.setLineDash([6, 5]); g.lineDashOffset = -L.t * 20; g.beginPath(); g.arc(ghost.x, ghost.y, 19, 0, 7); g.stroke(); g.restore(); }
-    // blockades: a thick wall frame in the owner's colour
     for (let abs = 0; abs < 52; abs++) { const w = wallAt(abs); if (w < 0) continue; const [c, r] = PATH[abs], x = BX + c * C, y = BY + r * C;
       g.save(); g.fillStyle = QLIGHT[w]; g.globalAlpha = 0.55; g.fillRect(x + 2, y + 2, C - 4, C - 4); g.globalAlpha = 1; g.strokeStyle = QDARK[w]; g.lineWidth = 5; g.strokeRect(x + 3, y + 3, C - 6, C - 6);
       g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.strokeRect(x + 3, y + 3, C - 6, C - 6); g.restore(); }
     const list = []; L.P.forEach((Q, j) => Q.toks.forEach((_, k) => list.push({ j, k, d: L.disp[j][k] })));
     list.sort((a, b) => a.d.y - b.d.y).forEach(o => { const sel = ch && ch.opts[ch.sel] && ch.opts[ch.sel].tok === o.k && ch.pi === o.j;
-      TG.chip(g, o.d.x, o.d.y, 16, L.P[o.j], QCOL[o.j], L.t, { lift: (o.d.lift || 0) + (sel ? 6 + Math.abs(Math.sin(L.t * 8)) * 6 : 0), hi: hiTok.has(o.j * 4 + o.k), lock: L.cur === o.j && L.locked.has(o.k) }); });
+      TG.chip(g, o.d.x, o.d.y, 16, L.P[o.j], QCOL[o.j], L.t, { lift: (o.d.lift || 0) + (sel ? 6 + Math.abs(Math.sin(L.t * 8)) * 6 : 0), hi: hiTok.has(o.j * 4 + o.k), shield: L.P[o.j].shield[o.k] > 0, lock: L.cur === o.j && L.locked.has(o.k) }); });
     for (let abs = 0; abs < 52; abs++) { const w = wallAt(abs); if (w < 0) continue; const p = px(...PATH[abs]), n = onTrack(abs).length; g.fillStyle = QDARK[w]; g.beginPath(); g.arc(p.x + 15, p.y - 15, 9, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#fff'; g.font = '900 11px Arial'; g.textAlign = 'center'; g.fillText('×' + n, p.x + 15, p.y - 11); }
     if (victim) { g.save(); g.strokeStyle = '#ff2a2a'; g.lineWidth = 4; const r = 20 + Math.sin(L.t * 10) * 3; g.beginPath(); g.arc(victim.x, victim.y, r, 0, 7); g.moveTo(victim.x - r - 6, victim.y); g.lineTo(victim.x + r + 6, victim.y); g.moveTo(victim.x, victim.y - r - 6); g.lineTo(victim.x, victim.y + r + 6); g.stroke(); g.restore(); }
     if (L.ui.boom) { const B = L.ui.boom; B.t += 1 / 60; if (B.t > 0.8) L.ui.boom = null; else { g.save(); g.globalAlpha = 1 - B.t / 0.8; MGH.glow(g, B.x, B.y, 30 + B.t * 80, 'rgba(255,200,80,0.9)'); for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4, d = B.t * 70; g.fillStyle = B.col; g.beginPath(); g.arc(B.x + Math.cos(a) * d, B.y + Math.sin(a) * d, 5, 0, 7); g.fill(); } g.restore(); } }
@@ -225,14 +299,14 @@ const Ludo = (() => {
     drawBoard(g, t); drawTokens(g);
     const pos = [[16, 14], [984, 14], [984, 586], [16, 586]];
     L.P.forEach((Q, j) => { const home = Q.toks.filter(p => p === 56).length, out = Q.toks.filter(p => p >= 0 && p < 56).length, rest = Q.toks.filter(p => p < 0).length;
-      TG.card(g, L, j, pos[j][0], pos[j][1], QCOL[j], `🏁 ${home}/${L.goal} home · ${QNAME[j]}`, `🏃 ${out} out · 💤 ${rest} in the yard`, {}); });
+      TG.card(g, L, j, pos[j][0], pos[j][1], QCOL[j], `🏁 ${home}/${L.goal} home · ${QNAME[j]}`, `🏃 ${out} out · 💤 ${rest} in the yard`, CARDS); });
     L.roundLabel = L.limit ? `Round ${L.round}/${L.limit}` : null; TG.choicePanel(g, L, 16, 148, 280, 426, j => QCOL[j], (g2, x, y) => {
-      if (L.pool.length) { L.pool.forEach((r, k) => TG.die(g2, x + 36 + k * 44, y + 20, { v: r.v, used: r.used }, 36)); return y + 44; }
+      if (L.pool.length) { L.pool.forEach((r, k) => TG.die(g2, x + 36 + k * 44, y + 20, { v: r.v, used: r.used, mult: r.mv !== r.v ? 2 : 0 }, 36)); return y + 44; }
       if (L.ui.die && L.ui.die.pi === L.cur) { TG.die(g2, x + 40, y + 24, L.ui.die, 44); return y + 52; }
       return y; });
     TG.logPanel(g, L, 984, 148, 280, 426, 'Ways to kill', '💥 land on it · 🔙 count one roll back onto it · ↔️ level across a lane (middle empty). ☆ stars are safe. 🧱 2+ of your tokens together = a wall nobody passes.');
     if (L.ui.roll) { const [ox, oy] = YARD[L.ui.roll.pi]; TG.rollBlock(g, L, BX + (ox + 3) * C, BY + (oy + 3) * C - 10, false); }
-    TG.overlays(g, L, j => QCOL[j], j => `🏁 ${L.P[j].toks.filter(p => p === 56).length}/${L.goal}`, `Kills: ${L.stats.kills} · Hit backs: ${L.stats.back} · Sideways: ${L.stats.side}`, 'Ludo');
+    TG.overlays(g, L, j => QCOL[j], j => `🏁 ${L.P[j].toks.filter(p => p === 56).length}/${L.goal}`, `Kills: ${L.stats.kills + L.stats.back + L.stats.side} · Bombs: ${L.stats.bombed} · Cards played: ${L.stats.used}`, 'Ludo');
   }
 
   const Mod = { start, update, draw, S: null };
@@ -240,6 +314,6 @@ const Ludo = (() => {
 })();
 
 (() => {
-  BD.MAPS.ludo = { name: 'Ludo', icon: '🎲', blurb: 'Classic Ludo + 3 ways to kill and blockades', theme: {}, setup() {} };
+  BD.MAPS.ludo = { name: 'Ludo', icon: '🎲', blurb: 'Classic Ludo + 3 ways to kill, blockades, power cards and minigames', theme: {}, setup() {} };
   TG.mods = TG.mods || {}; TG.mods.ludo = Ludo;
 })();
