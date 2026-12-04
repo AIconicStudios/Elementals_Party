@@ -241,55 +241,27 @@
     },
   });
   // ====================================================================== YOU GOT MAIL — find the right person in a busy street, round after round
-  const MW = 4200, STRIP = 170, MSKIN = ['#f8d8b8', '#e8b890', '#c88a5a', '#8a5a3a'], MHAIR = ['#2a1a10', '#8a4a1a', '#e8c050', '#c8382a', '#9a9aa6'],
-    MSHIRT = ['#e84a4a', '#4a8ae8', '#4ac86a', '#e8b84a', '#a05ae8', '#f08ac0'], MPANTS = ['#2a3a6a', '#6a4a2a', '#3a3a3a'], MHAT = ['none', 'cap', 'top', 'beanie', 'bow'];
-  const TRAITS = { skin: 4, hair: 5, shirt: 6, pants: 3, hat: 5, glass: 2, stache: 2 };
+  // Townsfolk are the same round folk as the heroes, drawn by Char.draw with their own outfits: headwrap colour,
+  // top, trousers, trim, a hat (or none), a face accessory and glove colour. Each look gets its own outfit slot.
+  const MW = 4200, STRIP = 170;
+  const MWRAP = ['#e84a4a', '#4a8ae8', '#4ac86a', '#f0c040', '#a05ae8', '#f08ac0'], MTOP = ['#ffffff', '#3a3a48', '#ff9a3a', '#5ad8d0', '#c8e86a', '#e86a9a'],
+    MBOT = ['#2a3a6a', '#6a4a2a', '#3a3a3a'], MTRIM = ['#ffffff', '#ffd34d', '#2a2a2a', '#ff6a6a'], MHATS = [null, 'tophat', 'refcap', 'strawhat', 'chefhat'], MACC = [null, 'moustache', 'goggles'], MGLOVE = ['#ffffff', '#ffd34d', '#4a4a5a'];
+  const TRAITS = { wrap: 6, top: 6, bottoms: 3, trim: 4, hat: 5, acc: 3, glove: 3 };
+  const TNAME = { wrap: 'headwrap', top: 'top', bottoms: 'trousers', trim: 'trim', hat: 'hat', acc: 'face', glove: 'gloves' };
   const randLook = () => { const o = {}; for (const k in TRAITS) o[k] = R.int(0, TRAITS[k] - 1); return o; };
   const sameLook = (a, b) => Object.keys(TRAITS).every(k => a[k] === b[k]);
   const nearLook = (base, d) => { for (;;) { const o = Object.assign({}, base); R.shuffle(Object.keys(TRAITS)).slice(0, d).forEach(k => { let v; do v = R.int(0, TRAITS[k] - 1); while (v === base[k]); o[k] = v; }); if (!sameLook(o, base)) return o; } };
+  const SLOT = {}; let nextSlot = 200;
+  const slotFor = L => { const key = Object.keys(TRAITS).map(k => L[k]).join(''); if (SLOT[key]) return SLOT[key]; const id = nextSlot++; SLOT[key] = id; const tr = MTRIM[L.trim];
+    CLAN[id] = { wrap: MWRAP[L.wrap], wrap2: tr, hem: tr, pattern: 'plain', orn: MHATS[L.hat], glove: MGLOVE[L.glove], cuff: tr, shoe: MBOT[L.bottoms], sole: '#2a2a2a', lace: tr };
+    Char.OUTFIT[id] = { style: 0, top: MTOP[L.top], trim: tr, bottoms: MBOT[L.bottoms], custom: true }; PERSONA[id] = id % 4;
+    if (MACC[L.acc]) FACEACC[id] = MACC[L.acc]; else delete FACEACC[id]; return id; };
   // a townsperson: feet at (x, y), s = scale
-  const person = (g, x, y, s, L, t, walk, face) => {
-    const st = walk ? Math.sin(t * 9) : 0, bob = walk ? Math.abs(Math.sin(t * 9)) * 1.5 : Math.sin(t * 2) * 0.6, lk = (face || 1) * 1.6;
-    const skin = MSKIN[L.skin], hair = MHAIR[L.hair], shirt = MSHIRT[L.shirt], sh = c => (Char.shade ? Char.shade(c, -0.25) : c);
-    g.save(); g.translate(x, y); g.scale(s, s);
-    g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.ellipse(0, 0, 13, 3.5, 0, 0, 7); g.fill();
-    // legs + shoes
-    g.strokeStyle = MPANTS[L.pants]; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(-4, -17); g.lineTo(-4 - st * 3, -3); g.moveTo(4, -17); g.lineTo(4 + st * 3, -3); g.stroke();
-    g.fillStyle = '#3a2a22'; g.beginPath(); g.ellipse(-5 - st * 3, -2, 4.5, 2.6, 0, 0, 7); g.ellipse(5 + st * 3, -2, 4.5, 2.6, 0, 0, 7); g.fill();
-    g.translate(0, -bob);
-    // body: a rounded shirt with a collar
-    const bg = g.createLinearGradient(-10, 0, 10, 0); bg.addColorStop(0, shirt); bg.addColorStop(1, sh(shirt)); g.fillStyle = bg; MGH.rr(g, -10, -36, 20, 22, 8); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.moveTo(-4, -36); g.lineTo(0, -31); g.lineTo(4, -36); g.closePath(); g.fill();
-    // arms
-    g.strokeStyle = shirt; g.lineWidth = 5; g.beginPath(); g.moveTo(-9, -32); g.lineTo(-12 - st * 2, -21); g.moveTo(9, -32); g.lineTo(12 + st * 2, -21); g.stroke();
-    g.fillStyle = skin; g.beginPath(); g.arc(-12 - st * 2, -20, 2.8, 0, 7); g.arc(12 + st * 2, -20, 2.8, 0, 7); g.fill();
-    // head (big and round), ears
-    g.fillStyle = skin; g.beginPath(); g.arc(-11.5, -48, 3, 0, 7); g.arc(11.5, -48, 3, 0, 7); g.fill();
-    const hg = g.createRadialGradient(-3, -52, 2, 0, -48, 13); hg.addColorStop(0, '#fff'); hg.addColorStop(0.25, skin); hg.addColorStop(1, sh(skin)); g.fillStyle = hg; g.beginPath(); g.arc(0, -48, 12, 0, 7); g.fill();
-    // hair: a full cap with a fringe, and sides
-    g.fillStyle = hair; g.beginPath(); g.arc(0, -50, 12.6, Math.PI * 0.95, Math.PI * 2.05); g.quadraticCurveTo(6, -53, 2, -55); g.quadraticCurveTo(-4, -51, -12.4, -48); g.closePath(); g.fill();
-    g.fillRect(-12.6, -50, 3.2, 7); g.fillRect(9.4, -50, 3.2, 7);
-    // face: two shiny eyes, blush, nose, smile or moustache
-    const ex = lk;
-    for (const sx of [-4.6, 4.6]) { g.fillStyle = '#2a1a1a'; g.beginPath(); g.ellipse(sx + ex, -47, 2.2, 2.8, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(sx + ex - 0.7, -48, 0.9, 0, 7); g.fill(); }
-    if (L.glass) { g.strokeStyle = '#222'; g.lineWidth = 1.3; g.beginPath(); g.arc(-4.6 + ex, -47, 4, 0, 7); g.moveTo(8.6 + ex, -47); g.arc(4.6 + ex, -47, 4, 0, 7); g.moveTo(-0.6 + ex, -47.5); g.lineTo(0.6 + ex, -47.5); g.stroke(); }
-    g.fillStyle = 'rgba(255,120,140,0.45)'; g.beginPath(); g.ellipse(-7.5, -42.5, 2.6, 1.6, 0, 0, 7); g.ellipse(7.5, -42.5, 2.6, 1.6, 0, 0, 7); g.fill();
-    g.fillStyle = sh(skin); g.beginPath(); g.ellipse(ex * 0.5, -43.5, 1.4, 1.1, 0, 0, 7); g.fill();
-    if (L.stache) { g.fillStyle = hair; g.beginPath(); g.ellipse(-2.6 + ex * 0.5, -40.6, 3.2, 1.6, 0.3, 0, 7); g.ellipse(2.6 + ex * 0.5, -40.6, 3.2, 1.6, -0.3, 0, 7); g.fill(); }
-    else { g.strokeStyle = '#7a2a1a'; g.lineWidth = 1.3; g.beginPath(); g.arc(ex * 0.5, -41.5, 2.4, 0.3, Math.PI - 0.3); g.stroke(); }
-    // hats
-    const hc = ['', '#d83a3a', '#2a2a32', '#3a8ac8', '#ff6aa8'][L.hat];
-    if (L.hat === 1) { g.fillStyle = hc; g.beginPath(); g.arc(0, -54, 11.5, Math.PI, 0); g.fill(); g.fillStyle = sh(hc); g.beginPath(); g.ellipse((face || 1) * 9, -54, 9, 2.6, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -65, 1.8, 0, 7); g.fill(); }
-    else if (L.hat === 2) { g.fillStyle = hc; g.fillRect(-9, -76, 18, 19); g.beginPath(); g.ellipse(0, -57, 15, 3.2, 0, 0, 7); g.fill(); g.fillStyle = '#d83a3a'; g.fillRect(-9, -62, 18, 3.5); }
-    else if (L.hat === 3) { g.fillStyle = hc; g.beginPath(); g.arc(0, -54, 12.6, Math.PI, 0); g.fill(); g.fillStyle = sh(hc); g.fillRect(-12.6, -55, 25.2, 4.5); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -67, 3.5, 0, 7); g.fill(); }
-    else if (L.hat === 4) { g.fillStyle = hc; g.beginPath(); g.moveTo(6, -60); g.lineTo(-2, -65); g.lineTo(-2, -55); g.closePath(); g.moveTo(6, -60); g.lineTo(14, -65); g.lineTo(14, -55); g.closePath(); g.fill(); g.fillStyle = sh(hc); g.beginPath(); g.arc(6, -60, 2.6, 0, 7); g.fill(); }
-    g.restore();
-  };
-
+  const person = (g, x, y, s, L, t, walk, face, mood) => { const r = 17 * s; Char.draw(g, x, y - r * 1.15, r, slotFor(L), MWRAP[L.wrap], { mood: mood || 'happy', look: { x: face || 1, y: 0 }, walk: walk ? 1 : 0, t, seed: x * 0.01, noIdle: true }); };
   MG.def({
     id: 'gotmail', name: 'You Got Mail', type: 'Race', controls: 'Walk + A deliver', dur: 0,
     rows: [['pad', 'Walk left / right along the street'], ['a', 'Hand the letter to the person you are next to']],
-    how: 'Each round everyone gets the SAME letter, with a picture of who it is for. Walk up and down the busy street, find that exact person and press A next to them to deliver it. First to deliver scores 5, then 3, then 2, then 1. Careful: lots of people look alike — check the hair, hat, shirt, trousers, glasses and moustache. Give it to the wrong person and you are stuck apologising for a moment. 4 rounds, and every round the lookalikes get closer. Most points wins!',
+    how: 'Each round everyone gets the SAME letter, with a picture of who it is for. Walk up and down the busy street, find that exact person and press A next to them to deliver it. First to deliver scores 5, then 3, then 2, then 1. Careful: lots of people look alike — check the headwrap colour, hat, top, trousers, trim, gloves and face (moustache or goggles). Give it to the wrong person and you are stuck apologising for a moment. 4 rounds, and every round the lookalikes get closer. Most points wins!',
     wins: 'Most points after 4 rounds.',
     init(m, S) { S.pts = [0, 0, 0, 0]; S.round = 0; this.newRound(m, S); },
     newRound(m, S) {
@@ -346,7 +318,7 @@
           MGH.text(g, String(k + 1), hx + 85, gy - 98, 14, '#5a3a1a', 'center', 'bold'); }
         g.fillStyle = '#b8b8b0'; g.fillRect(0, gy, 1280, 22); g.fillStyle = '#9a9a92'; for (let x = -((cx % 60) + 60) % 60; x < 1280; x += 60) g.fillRect(x, gy, 2, 22);
         // people
-        S.folk.forEach(F => { const x = F.x - cx; if (x < -40 || x > 1320) return; person(g, x, gy + 12, 1.15, F.L, t + F.home, F.vx !== 0 && !F.happy, F.face);
+        S.folk.forEach(F => { const x = F.x - cx; if (x < -40 || x > 1320) return; person(g, x, gy + 12, 1.15, F.L, t + F.home, F.vx !== 0 && !F.happy, F.face, F.nope > 0 ? 'angry' : F.happy > 0 ? 'cheer' : 'happy');
           if (F.nope > 0) MGH.text(g, '✋ Not me!', x, gy - 74, 14, '#ff6a6a', 'center', 'bold');
           if (F.happy > 0) MGH.text(g, '💌 ♥', x, gy - 78, 18, '#ff6aa8', 'center', 'bold'); });
         // everyone (rivals faded), you on top
@@ -355,7 +327,7 @@
         if (!P.done) { g.save(); g.translate(P.x - cx + P.face * 22, gy - 24); g.fillStyle = '#fff'; g.fillRect(-9, -6, 18, 12); g.strokeStyle = '#c83a3a'; g.lineWidth = 1.5; g.strokeRect(-9, -6, 18, 12); g.beginPath(); g.moveTo(-9, -6); g.lineTo(0, 1); g.lineTo(9, -6); g.stroke(); g.restore(); }
         g.restore();
         // the letter card: who it's for
-        g.fillStyle = 'rgba(255,255,255,0.92)'; MGH.rr(g, 10, y0 + 8, 150, STRIP - 16, 12); g.fill(); g.strokeStyle = col; g.lineWidth = 4; g.stroke();
+        g.fillStyle = '#fffaf0'; MGH.rr(g, 10, y0 + 8, 150, STRIP - 16, 12); g.fill(); g.strokeStyle = col; g.lineWidth = 4; g.stroke();
         MGH.text(g, m.players[i].name, 85, y0 + 28, 15, col, 'center', 'bold');
         if (S.ph !== 'end') { person(g, 85, y0 + STRIP - 20, 1.6, S.target, t, false, 1); MGH.text(g, 'deliver to:', 85, y0 + 46, 12, '#555', 'center', 'bold'); }
         MGH.text(g, P.done ? `✓ #${P.done}` : P.stuck > 0 ? 'oops!' : '', 85, y0 + STRIP - 4, 14, P.done ? '#2a9a3a' : '#d84a4a', 'center', 'bold');
