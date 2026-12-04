@@ -61,6 +61,13 @@ const TG = (() => {
     log(S, `🔀 Turn order: ${S.turnOrder.map(i => S.P[i].name).join(' → ')}`);
     await banner(S, '🔀 New turn order', S.turnOrder.map((i, k) => `${k + 1}. ${S.P[i].name}`).join('   '), 2200);
   }
+  // leave the game: settle everything that's waiting so the game loop can finish quietly
+  function quit(S) {
+    S.aborted = true; S.paused = false; S.waits.forEach(w => w.res()); S.waits = [];
+    if (S.ui.choice) { const c = S.ui.choice; S.ui.choice = null; c.res(c.bot !== undefined ? c.bot : c.opts[0].value); }
+    if (S.ui.roll) { const D = S.ui.roll; S.ui.roll = null; D.res(D.v); }
+    Shell.go('menu');
+  }
   function recordWin(S) {
     if (Settings.test) return; const c = Shell.seats[S.winner] && Shell.seats[S.winner].char;
     if (c !== undefined) { Shell.rec.wins[c] = (Shell.rec.wins[c] || 0) + 1; Shell.save && Shell.save('rec'); }
@@ -69,8 +76,15 @@ const TG = (() => {
   function update(S, dt) {
     S.t += dt; const dev = i => (Board.devOf ? Board.devOf(i) : {});
     if (S.phase === 'end') { if (S.t - (S.endT || (S.endT = S.t)) > 1 && Shell.anyA()) { Shell.go('menu'); return false; } return true; }
-    if (Shell.any('start')) { S.paused = !S.paused; Sfx.click && Sfx.click(); }
-    if (S.paused) { if (Shell.any('b')) { S.aborted = true; S.waits.forEach(w => w.res()); S.waits = []; if (S.ui.choice) { const c = S.ui.choice; S.ui.choice = null; c.res(c.opts[0].value); } Shell.go('menu'); return false; } return true; }
+    const esc = Shell.ev.esc && Shell.ev.esc.b;
+    if (!S.paused && (esc || Shell.any('start') || S.pauseClick)) { S.paused = true; S.pauseSel = 0; S.pauseT = 0; S.pauseClick = false; Sfx.click && Sfx.click(); return true; }
+    S.pauseClick = false;
+    if (S.paused) { S.pauseT += dt;
+      if (Shell.any('up') || Shell.any('down')) { S.pauseSel ^= 1; Sfx.click && Sfx.click(); }
+      const pick = S.pauseDo !== undefined ? S.pauseDo : (S.pauseT > 0.25 && Shell.any('a')) ? S.pauseSel : (S.pauseT > 0.25 && (Shell.any('b') || Shell.any('start') || esc)) ? 0 : -1; S.pauseDo = undefined;
+      if (pick === 0) { S.paused = false; Sfx.click && Sfx.click(); }
+      if (pick === 1) { quit(S); return false; }
+      return true; }
     const anyHumanA = S.P.some(Q => Q.human && dev(Q.i).a);
     for (const w of S.waits.slice()) { w.left -= dt; if (w.left <= 0 || (w.skip && anyHumanA && S.ui.banner && S.ui.banner.t > 0.35)) { S.waits.splice(S.waits.indexOf(w), 1); w.res(); } }
     if (S.ui.banner) S.ui.banner.t += dt;
@@ -171,7 +185,11 @@ const TG = (() => {
     const B = S.ui.banner;
     if (B) { const a = Math.min(1, B.t * 6); g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(14,10,36,0.9)'; rr(g, 340, 300, 600, 120, 20); g.fill(); g.strokeStyle = '#ffe680'; g.lineWidth = 3; rr(g, 340, 300, 600, 120, 20); g.stroke();
       T(g, B.title, 640, 342, 28, '#ffe680', 'center'); if (B.sub) wrap(g, B.sub, 640, 372, 560, 20, 16, '#fff', 'center'); g.restore(); }
-    if (S.paused) { g.fillStyle = 'rgba(0,0,0,0.65)'; g.fillRect(0, 0, 1280, 720); T(g, '⏸ Paused', 640, 320, 48, '#fff', 'center'); T(g, 'Start: resume   ·   B: quit to the menu', 640, 380, 22, '#ffe680', 'center'); }
+    if (S.phase !== 'end' && !S.paused) { g.fillStyle = 'rgba(14,10,36,0.9)'; rr(g, 1166, 154, 90, 30, 12); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 1.5; g.stroke(); T(g, '⏸ Pause', 1211, 175, 14, '#fff', 'center'); Shell.hit(1166, 154, 90, 30, () => { S.pauseClick = true; }); }
+    if (S.paused) { g.fillStyle = 'rgba(10,6,30,0.72)'; g.fillRect(0, 0, 1280, 720);
+      Shell.text(g, 'Paused', 640, 250, 44, '#ffe680');
+      ['▶ Resume', '🏠 Quit to menu'].forEach((o, k) => { Shell.button(g, 490, 300 + k * 90, 300, 66, o, S.pauseSel === k, k ? '#ff9a9a' : '#7cf06a'); Shell.hit(490, 300 + k * 90, 300, 66, () => { S.pauseDo = k; }, () => { S.pauseSel = k; }); });
+      T(g, 'Ⓐ choose  ·  Ⓑ / Start / Esc resume', 640, 500, 16, '#c8c0ff', 'center'); }
     if (S.phase === 'end') {
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, 0, 1280, 720); g.fillStyle = 'rgba(20,12,44,0.95)'; rr(g, 360, 120, 560, 480, 24); g.fill(); g.strokeStyle = '#ffe680'; g.lineWidth = 4; rr(g, 360, 120, 560, 480, 24); g.stroke();
       T(g, `🏆 ${S.P[S.winner] ? S.P[S.winner].name : ''} wins ${title}!`, 640, 180, 32, '#ffe680', 'center');
