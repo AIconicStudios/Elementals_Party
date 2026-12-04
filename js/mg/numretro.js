@@ -13,7 +13,9 @@
   NC.ROPES = [];
   [190, 300, 410, 520, 760, 870, 980, 1090].forEach(c => NC.ROPES.push(c - 22, c + 22));
   // numbers sit on single chains at staggered heights, so you can switch chains to dodge the ones you don't want
-  NC.makeTags = () => { const T = [], H = [0.08, 0.32, 0.56, 0.8, 1.0]; NC.ROPES.forEach((rx, r) => { [r % 5, (r + 2) % 5].forEach(k => T.push({ r, x: rx, y: NC.TOP + 40 + H[k] * (NC.BOT - NC.TOP - 30), v: R.int(1, 9), t: 0, sw: R.range(0, 6) })); }); return T; };
+  // the bottom of every chain is kept clear (so you can always climb on from an island), and the two chains of a pair
+  // use opposite heights, so whichever number you want to dodge, the chain beside it is clear at that height
+  NC.makeTags = () => { const T = [], H = [0, 0.23, 0.46, 0.69]; NC.ROPES.forEach((rx, r) => { [r % 2, (r % 2) + 2].forEach(k => T.push({ r, x: rx, y: NC.TOP + 40 + H[k] * 290, v: R.int(1, 9), t: 0, sw: R.range(0, 6) })); }); return T; };
 
   // ---------------------------------------------------------------- the NES palette and pixel helpers
   const P = { brick: '#c84c0c', brickHi: '#fca044', brickLo: '#7c0800', grass: '#00a800', grassHi: '#b8f818', dirt: '#a85010', dirtLo: '#503000', water: '#0000a8', waterHi: '#3cbcfc', white: '#fcfcfc', green: '#b8f818', chain: '#ac7c00', chainHi: '#fcd800' };

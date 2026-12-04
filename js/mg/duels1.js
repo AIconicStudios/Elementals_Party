@@ -288,8 +288,11 @@ const ncDef = (spec) => MG.def(Object.assign({
     if (myI !== tI) { const dir = Math.sign(dx), edge = dir > 0 ? myI[1] : myI[0], toEdge = (edge - P.x) * dir; // run up, then leap the gap at full speed
       v.ax = dir; if (toEdge < 26 && P.vx * dir > 90) v.a = true; return; }
     if (ground) { v.ax = Math.abs(dx) > 6 ? Math.sign(dx) : 0; return; }
-    const r = NC.ROPES.filter(rx => NC.islandAt(rx)).sort((a, b) => Math.abs(a - tx) - Math.abs(b - tx))[0]; const rd = r - P.x;
-    if (Math.abs(rd) > 12) { v.ax = Math.sign(rd); return; }
+    // chains you can reach from this island (including ones hanging just past its edge)
+    const reach = NC.ROPES.map(rx => ({ rx, sx: clamp(rx, myI[0] + 6, myI[1] - 6) })).filter(q => Math.abs(q.sx - q.rx) < 10).sort((a, b) => Math.abs(a.rx - tx) - Math.abs(b.rx - tx))[0];
+    if (!reach) { v.ax = Math.sign(dx); return; }
+    const rd = reach.sx - P.x;
+    if (Math.abs(rd) > 5) { v.ax = Math.sign(rd); return; }
     v.ay = -1;
   },
   score(m, S) { return [0, 1, 2, 3].map(i => S.who.includes(i) ? S.wins[i] : -1); },
