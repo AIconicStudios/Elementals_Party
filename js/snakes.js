@@ -227,6 +227,7 @@ const Snakes = (() => {
       return y; });
     TG.logPanel(g, L, 984, 148, 280, 426, 'How it works', '🪜 climb or stay at a ladder (⚠️ cracked ones can snap) · 🐍 snake heads slide you down · 🎁 gifts give cards · exact roll to 100.');
     if (ch) { /* nothing extra: the panel lists the choice */ }
+    if (L.ui.roll) { const q = L.P[L.ui.roll.pi], c = cellXY(Math.max(1, q.pos)); TG.rollBlock(g, L, c.x, c.y); }
     TG.overlays(g, L, j => L.P[j].color, j => `📍 ${L.P[j].pos}`, `Snake bites: ${L.stats.bites} · Ladders climbed: ${L.stats.climbs} · Snapped: ${L.stats.snapped}`, 'Snakes & Ladders');
   }
 

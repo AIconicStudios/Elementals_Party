@@ -174,14 +174,12 @@ const Ludo = (() => {
       if (c !== 'roll') { const r = await useCard(pi, c); forced = r.forced || 0; turbo = !!r.turbo; }
       if (done(pi)) { L.over = true; L.winner = pi; return; }
     }
-    // 1) roll: every 6 rolls again; with every token at rest you get 3 tries for a 6
-    const atRest = () => P.toks.every(p => p < 0 || p === 56);
-    for (let tries = 0; ;) {
+    // 1) roll the dice yourself: a 6 rolls again (and again). Count the rolls after.
+    for (;;) {
       if (L.aborted) return;
       const v = await TG.rollDie(L, pi, forced); forced = 0;
       const roll = { v, mv: turbo ? v * 2 : v }; turbo = false; L.pool.push(roll);
-      if (v === 6 && L.pool.length < 6) { log(`🎲 ${P.name} rolls a 6 — roll again!`); await wait(250); continue; }
-      if (v !== 6 && L.pool.length === 1 && atRest() && tries < 2) { tries++; L.pool = []; await banner(`🎲 ${v} — try again (${tries + 1}/3)`, 'All your tokens are at rest: 3 tries to roll a 6.', 700); continue; }
+      if (v === 6 && L.pool.length < 6) { log(`🎲 ${P.name} rolls a 6 — roll again!`); continue; }
       break;
     }
     log(`🎲 ${P.name} rolled ${L.pool.map(r => r.mv !== r.v ? `${r.v}⚡${r.mv}` : r.v).join(', ')}`);
@@ -289,6 +287,7 @@ const Ludo = (() => {
       if (L.ui.die && L.ui.die.pi === L.cur) { TG.die(g2, x + 40, y + 24, L.ui.die, 44); return y + 52; }
       return y; });
     TG.logPanel(g, L, 984, 148, 280, 426, 'Ways to kill', '💥 land on it · 🔙 count one roll back onto it · ↔️ level across a lane (middle empty). Only ☆ stars are safe.');
+    if (L.ui.roll) { const [ox, oy] = YARD[L.ui.roll.pi]; TG.rollBlock(g, L, BX + (ox + 3) * C, BY + (oy + 3) * C - 10, false); }
     TG.overlays(g, L, j => QCOL[j], j => `🏁 ${L.P[j].toks.filter(p => p === 56).length}/${L.goal}`, `Kills: ${L.stats.kills + L.stats.back + L.stats.side} · Bombs: ${L.stats.bombed} · Cards played: ${L.stats.used}`, 'Ludo');
   }
 
