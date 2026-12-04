@@ -7,7 +7,7 @@
   const run0 = MG.run.bind(MG);
   MG.run = function (id, players, order, opts = {}) {
     const game = MG.byId[id];
-    MG.vShift = !game || Shell.isBrawl(game) || game.noVary || Math.random() < 0.2 ? 0 : 1 + Math.floor(Math.random() * 97);
+    MG.vShift = !game || Shell.isBrawl(game) || game.noVary || Math.random() < 2 / 3 ? 0 : 1 + Math.floor(Math.random() * 97);
     return run0(id, players, order, opts);
   };
   const pick = (group, theme) => { const k = group.indexOf(theme); return k < 0 || !MG.vShift ? theme : group[(k + MG.vShift) % group.length]; };

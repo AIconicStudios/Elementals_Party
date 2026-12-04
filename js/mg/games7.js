@@ -284,6 +284,19 @@
     if (fx === 'heavy') { dmg += 1.5; base += 30; } if (fx === 'gust') base += 50; if (fx === 'wet' || fx === 'petal') dmg += 0.8;
     return Object.assign({}, B, { name, arch: a, eff: fx, hit: H(dmg, base, B.grow, ang), armor: a === 'smash' && fx === 'heavy' }); };
   const FXCOL = { burn: ['#ffe680', '#ff8a3d', '#ff3d1f'], freeze: ['#e8f8ff', '#8fd8ff', '#ffffff'], shock: ['#fff6a0', '#ffe03a', '#ffffff'], poison: ['#c8ff6a', '#5aaa1a', '#2a5a10'], drain: ['#ff4a6a', '#8a1030', '#ffffff'], pull: ['#c8a8ff', '#ff6a7a', '#6a9aff'], stun: ['#ffffff', '#fff1a8', '#c8c8ff'], gust: ['#ffffff', '#dff4ff'], heavy: ['#d9c7a8', '#a88a6a', '#ffffff'], wet: ['#bfe6ff', '#5fb8ff', '#ffffff'], petal: ['#ff9ac8', '#ffe0f0', '#7ccf4a'] };
+  // every newer hero's own recovery (up + B) and down move (down + B); the four originals keep their clan moves
+  const UPA = { cyclone: { st: 0.05, act: 0.32, end: 0.18 }, burstjump: { st: 0.08, act: 0.26, end: 0.18 }, column: { st: 0.06, act: 0.34, end: 0.18 }, dash: { st: 0.07, act: 0.24, end: 0.2 },
+    flap: { st: 0.04, act: 0.46, end: 0.16 }, rise: { st: 0.05, act: 0.3, end: 0.2 }, blink: { st: 0.16, act: 0.08, end: 0.22 }, rocket: { st: 0.08, act: 0.44, end: 0.18 }, spring: { st: 0.13, act: 0.24, end: 0.18 }, hook: { st: 0.08, act: 0.3, end: 0.18 } };
+  const DNA = { meteor: { st: 0.08, act: 0.7, end: 0.16, cd: 0.8 }, shield: { st: 0.03, act: 0.55, end: 0.25, cd: 2.2 }, eruption: { st: 0.16, act: 0.12, end: 0.24, cd: 1.0 }, quake: { st: 0.16, act: 0.14, end: 0.3, cd: 1.0 },
+    trap: { st: 0.12, act: 0.06, end: 0.22, cd: 2.4 }, spikes: { st: 0.12, act: 0.3, end: 0.2, cd: 1.1 }, stomp: { st: 0.06, act: 0.7, end: 0.16, cd: 0.9 }, cloud: { st: 0.12, act: 0.06, end: 0.24, cd: 2.6 },
+    ring: { st: 0.14, act: 0.12, end: 0.26, cd: 1.1 }, counter: { st: 0.02, act: 0.5, end: 0.25, cd: 2.0 }, drill: { st: 0.08, act: 0.5, end: 0.18, cd: 0.9 } };
+  const HMOVES = { 4: ['blink', 'Smoke Step', 'cloud', 'Smog Cloud'], 5: ['column', 'Rain Spout', 'ring', 'Downpour'], 6: ['spring', 'Rock Spring', 'quake', 'Rockslide'], 7: ['flap', 'Petal Flutter', 'spikes', 'Bramble Bloom'],
+    8: ['rise', 'Ice Uppercut', 'trap', 'Frost Mine'], 9: ['blink', 'Bolt Blink', 'meteor', 'Thunder Drop'], 10: ['cyclone', 'Dust Devil', 'quake', 'Sandslide'], 11: ['burstjump', 'Magma Leap', 'eruption', 'Lava Geyser'],
+    12: ['dash', 'Light Dash', 'ring', 'Flash Nova'], 13: ['blink', 'Shadow Warp', 'counter', 'Night Parry'], 14: ['rocket', 'Jet Pack', 'drill', 'Drill Dive'], 15: ['spring', 'Anti-Grav Hop', 'meteor', 'Gravity Slam'],
+    16: ['rise', 'Sonic Rise', 'ring', 'Bass Drop'], 17: ['dash', 'Venom Leap', 'cloud', 'Poison Puddle'], 18: ['hook', 'Magnet Pull', 'stomp', 'Polarity Stomp'], 19: ['flap', 'Ghost Float', 'counter', 'Spooky Swap'],
+    20: ['spring', 'Mainspring', 'trap', 'Time Bomb'], 21: ['column', 'Ink Spout', 'spikes', 'Ink Splash'], 22: ['flap', 'Bubble Float', 'shield', 'Bubble Guard'], 23: ['rocket', 'Comet Rise', 'meteor', 'Meteor Strike'],
+    24: ['spring', 'Gumdrop Bounce', 'stomp', 'Sugar Stomp'], 25: ['hook', 'Vine Swing', 'spikes', 'Thorn Patch'], 26: ['rocket', 'Steam Jet', 'quake', 'Piston Pound'], 27: ['cyclone', 'Paper Whirl', 'shield', 'Fold Shield'],
+    28: ['dash', 'Neon Streak', 'drill', 'Laser Dive'], 29: ['flap', 'Bee Buzz', 'drill', 'Stinger Dive'], 30: ['hook', 'Grapple Hook', 'trap', 'Land Mine'], 31: ['blink', 'Bat Form', 'drill', 'Fang Dive'], 32: ['rise', 'Sky Ascent', 'eruption', 'Thunder Pillar'] };
   const ease = q => q * q * (3 - 2 * q);
   const LH = (A, B, q) => ({ n: { x: A[0].x + (B[0].x - A[0].x) * q, y: A[0].y + (B[0].y - A[0].y) * q, d: A[0].d + (B[0].d - A[0].d) * q, o: q > 0.5 ? B[0].o : A[0].o, m: q > 0.5 ? B[0].m : A[0].m },
     f: { x: A[1].x + (B[1].x - A[1].x) * q, y: A[1].y + (B[1].y - A[1].y) * q, d: A[1].d + (B[1].d - A[1].d) * q, o: q > 0.5 ? B[1].o : A[1].o, m: q > 0.5 ? B[1].m : A[1].m } });
@@ -296,7 +309,7 @@
   const W = A.w || 1600, STAGE = A.stage, SOFT = A.soft, BLAST = A.blast, SPAWN = A.spawn, HAZ = A.id === 'brawl' ? (A.haz || HAZ_ALL) : [];
   const game = {
     id: A.id, name: A.name, type: 'Brawl', controls: 'Move + A & B buttons', dur: 210, finale: true, A,
-    how: (A.how ? '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Every hero has their OWN strike, special attack and unique weapon (Rook packs a machine gun, Rivet a rocket launcher) and their OWN power-up: grab a ? orb to unleash yours! ' + A.how : '') || '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Every hero has their OWN unique weapon (Rook packs a machine gun, Rivet a rocket launcher) and their OWN power-up: grab a ? orb to unleash yours! The ultimate brawl! Move, A = jump (tap for a short hop, jump again in the air). B = your clan power: TAP for a strike, HOLD and release for a charged shot, UP+B to fly back to the arena, DOWN+B for a slam. Hold DOWN on the main stage to brace. Damage % makes you fly further — get knocked out of the arena and you lose one of your 6 lives. Watch out for meteors, lightning, gales and crystal rain!',
+    how: (A.how ? '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Every hero has their OWN strike, special, up move, down move and unique weapon (Rook packs a machine gun, Rivet a rocket launcher) and their OWN power-up: grab a ? orb to unleash yours! ' + A.how : '') || '⚔️ WEAPONS drop in — touch one to grab YOUR hero\'s own weapon: B swings it, hold B for its special, Y throws it away. Every hero has their OWN unique weapon (Rook packs a machine gun, Rivet a rocket launcher) and their OWN power-up: grab a ? orb to unleash yours! The ultimate brawl! Move, A = jump (tap for a short hop, jump again in the air). B = your clan power: TAP for a strike, HOLD and release for a charged shot, UP+B to fly back to the arena, DOWN+B for a slam. Hold DOWN on the main stage to brace. Damage % makes you fly further — get knocked out of the arena and you lose one of your 6 lives. Watch out for meteors, lightning, gales and crystal rain!',
     wins: 'Last fighter standing (or most lives when time runs out).',
     init(m, S) {
       S.f = m.players.map((p, i) => this.spawn({ i, el: EL_BASE[p.el.id], hero: p.el.id, lives: A.lives || 6, pct: 0, place: 0, kos: 0 }, i, true));
@@ -335,6 +348,8 @@
     applyHit(m, S, ai, ti, hit, dir, scale = 1, opts = {}) {
       const a = ai >= 0 ? S.f[ai] : null, t = S.f[ti];
       if (t.lives <= 0 || t.state === 'dead' || t.inv > 0) return false;
+      if (t.parry > 0 && a && !opts.hazard && !opts.counter) { const sd = Math.sign(a.x - t.x) || 1; t.parry = 0; t.x = a.x + sd * 70; t.y = Math.min(t.y, a.y); t.face = -sd; t.inv = Math.max(t.inv, 0.3); t.state = 'idle'; t.mv = null; this.pushPart(S, t.x, t.y - 40, 16, { col: (SIGC[t.hero] || ['#fff', '#ccc']).concat(['#ffffff']), v: 300, life: 0.4 });
+        this.say(S, 'COUNTER!', t.x, t.y - 110, (SIGC[t.hero] || ['#fff'])[0], 30); Sfx.tone(1300, 0.1, 'square', 0.06, 500); this.applyHit(m, S, ti, ai, H(10, 360, 10.5, 40), -sd, 1, { counter: true, strike: (HSTRIKE[t.hero] || [])[2] }); return 'shield'; }
       if (t.shield > 0 && !opts.hazard) { // Drip's bubble: bounce it right back
         if (a && !opts.proj) this.applyHit(m, S, ti, ai, H(hit.dmg * 1.15 + 2, 380, 10.5, 45), Math.sign(a.x - t.x) || 1, 1, { counter: true });
         this.pushPart(S, t.x, t.y - 40, 18, { col: ['#bfe6ff', '#ffffff', '#5fb8ff'], v: 320, life: 0.5 });
@@ -411,6 +426,8 @@
         f.mv = { st: 0.14, act: 0.06, end: 0.24, proj: true }; f.cdProj = 0.6; f.pCharge = charge;
         return;
       }
+      if (kind === 'up' && HMOVES[f.hero]) { const [a, nm] = HMOVES[f.hero]; f.upUsed = true; f.mv = Object.assign({ gen: true, ua: a, name: nm, flaps: 0 }, UPA[a]); this.say(S, nm, f.x, f.y - 130, (SIGC[f.hero] || ['#fff'])[0], 16); return; }
+      if (kind === 'down' && HMOVES[f.hero]) { const [, , a, nm] = HMOVES[f.hero], D = DNA[a]; f.cdDown = D.cd; f.mvAir = !f.ground; f.mv = Object.assign({ gen: true, da: a, name: nm, shield: a === 'shield' }, D, a === 'meteor' || a === 'stomp' ? (f.ground ? (a === 'stomp' ? { hop: true } : {}) : { dive: a === 'stomp' ? 1750 : 1600 }) : {}); this.say(S, nm, f.x, f.y - 130, (SIGC[f.hero] || ['#fff'])[0], 16); return; }
       if (kind === 'up') {
         f.upUsed = true;
         f.mv = [{ st: 0.06, act: 0.32, end: 0.18 }, { st: 0.08, act: 0.36, end: 0.18 }, { st: 0.08, act: 0.26, end: 0.18 }, { st: 0.1, act: 0.36, end: 0.2 }][el];
@@ -449,6 +466,8 @@
         } else if (f.ground) f.vx *= Math.pow(0.0005, dt);
       }
       if (k === 'proj' && enter) this.fireProj(m, S, f, f.pCharge || 0);
+      if (k === 'up' && mv.gen) { this.genUp(m, S, f, dt, enter, active); if (f.mvT >= mv.st + mv.act + mv.end) { f.state = 'idle'; f.mv = null; f.ghost = 0; if (!f.ground) f.helpless = true; } return; }
+      if (k === 'down' && mv.gen && !mv.shield) { this.genDown(m, S, f, dt, enter, active); if (f.mv && f.mvT >= mv.st + mv.act + mv.end) { f.state = 'idle'; f.mv = null; } return; }
       if (k === 'up') {
         if (enter) {
           if (el === 0) { f.vy = -1380; f.vx = m.axis(f.i).x * 260; Sfx.whoosh(true); }
@@ -483,6 +502,73 @@
         else if (f.ground) f.vx *= Math.pow(0.001, dt);
       }
       if (f.mvT >= mv.st + mv.act + mv.end) { f.state = 'idle'; f.mv = null; }
+    },
+    // ---- the newer heroes' own up and down moves
+    genUp(m, S, f, dt, enter, active) {
+      const mv = f.mv, a = mv.ua, d = f.face, ax = m.axis(f.i).x, C = SIGC[f.hero] || [PCOL[f.el], '#ffffff'], eff = (HSTRIKE[f.hero] || [])[2];
+      const part = (n, ang = Math.PI / 2, v = 180) => this.pushPart(S, f.x + R.range(-14, 14), f.y - R.range(0, 30), n, { col: C.concat(['#ffffff']), v, life: 0.4, a: ang, spread: 0.6 });
+      const area = o => S.areas.push(Object.assign({ own: f.i, kind: 'burst', col: C, t: 0, set: new Set(), eff }, o));
+      if (enter) { f.ground = null;
+        if (a === 'cyclone') { f.vy = -1350; f.vx = ax * 260; Sfx.whoosh(true); }
+        if (a === 'burstjump') { f.vy = -1290; f.vx = d * 340 + ax * 150; area({ x: f.x, y: f.y - 20, w: 140, h: 90, life: 0.18, hit: H(8, 330, 10, 80) }); Sfx.boom(); S.shake = Math.max(S.shake, 6); }
+        if (a === 'column') { f.vy = -1320; f.vx = ax * 230; area({ x: f.x, y: f.y - 100, w: 74, h: 220, life: 0.42, vy: -120, hit: H(7, 320, 9, 88) }); Sfx.noise(0.5, 700, 0.1, 'lowpass', 0, 900); }
+        if (a === 'dash') { const dx = (Math.abs(ax) > 0.3 ? Math.sign(ax) : d) * 0.62, n = Math.hypot(dx, 0.9); mv.dvx = dx / n * 1150; mv.dvy = -0.9 / n * 1150; if (dx) f.face = Math.sign(dx); Sfx.whoosh(true); }
+        if (a === 'flap') { f.vy = -800; f.vx = ax * 240; mv.flaps = 1; area({ x: f.x, y: f.y + 6, w: 90, h: 40, life: 0.12, hit: H(4, 220, 6, 80) }); Sfx.whoosh(false); }
+        if (a === 'rise') { f.vy = -1420; f.vx = ax * 180; Sfx.whoosh(true); }
+        if (a === 'blink') { area({ x: f.x, y: f.y - 40, w: 70, h: 70, life: 0.25, hit: H(0, 0, 0, 0), harmless: true }); part(14, 0, 260); const tx = clamp(f.x + (Math.abs(ax) > 0.3 ? Math.sign(ax) : d * 0.35) * 230, (A.cage ? A.cage.x0 + 30 : -9999), (A.cage ? A.cage.x1 - 30 : 9999)); f.x = tx; f.y -= 300; f.vy = -260; f.vx = ax * 200; f.inv = Math.max(f.inv, 0.2); f.ghost = 0;
+          area({ x: f.x, y: f.y - 40, w: 110, h: 100, life: 0.2, hit: H(6, 300, 8, 70) }); Sfx.tone(1400, 0.12, 'sine', 0.05, -900); }
+        if (a === 'rocket') { f.vy = -600; Sfx.noise(0.6, 600, 0.1, 'lowpass', 0, 600); }
+        if (a === 'spring') { f.vy = -1530; f.vx = ax * 200; area({ x: f.x, y: f.y - 6, w: 130, h: 50, life: 0.16, hit: H(7, 340, 9, 80) }); Sfx.tone(300, 0.18, 'sine', 0.06, 900); }
+        if (a === 'hook') { mv.tx = f.x + d * 260 + ax * 90; mv.ty = f.y - 330; Sfx.tone(900, 0.08, 'square', 0.04, -300); }
+      }
+      if (f.mvT < mv.st && a === 'blink') f.ghost = 0.3;
+      if (!active) return;
+      if (a === 'cyclone') { this.hitRect(m, S, f.i, this.rect(f.x, f.y - 46, 100, 110), H(5, 300, 8, 88), f.hits, t => Math.sign(t.x - f.x) || 1, 1, { strike: eff }); if (Math.random() < 0.6) part(1, -Math.PI / 2, 120); }
+      if (a === 'column' || a === 'burstjump' || a === 'spring') { if (Math.random() < 0.6) part(1); }
+      if (a === 'dash') { f.vx = mv.dvx; f.vy = mv.dvy; this.hitRect(m, S, f.i, this.rect(f.x + f.face * 20, f.y - 44, 90, 80), H(7, 300, 8.5, 60), f.hits, () => f.face, 1, { strike: eff }); if (Math.random() < 0.9) part(1, Math.atan2(-mv.dvy, -mv.dvx), 80); }
+      if (a === 'flap') { const nxt = mv.st + mv.flaps * 0.15; if (mv.flaps < 3 && f.mvT >= nxt) { mv.flaps++; f.vy = Math.min(f.vy, -720); f.vx = ax * 240; f.hits = new Set(); S.areas.push({ own: f.i, kind: 'burst', col: C, x: f.x, y: f.y + 6, w: 90, h: 40, t: 0, life: 0.12, hit: H(4, 220, 6, 80), set: new Set(), eff }); Sfx.whoosh(false); } }
+      if (a === 'rise') { this.hitRect(m, S, f.i, this.rect(f.x + d * 18, f.y - 90, 84, 90), H(6.5, 310, 9, 85), f.hits, () => d, 1, { strike: eff }); if (Math.random() < 0.7) part(1, Math.PI / 2, 140); }
+      if (a === 'rocket') { f.vy = Math.max(f.vy - 2600 * dt, -1000); f.vx = ax * 320; f.rk = (f.rk || 0) - dt; if (f.rk <= 0) { f.rk = 0.12; f.hits = new Set(); } this.hitRect(m, S, f.i, this.rect(f.x, f.y + 20, 60, 60), H(3, 160, 3, -70), f.hits, () => d, 1, { strike: eff });
+        this.pushPart(S, f.x, f.y + 4, 2, { col: C.concat(['#ffffff', 'rgba(200,200,200,0.6)']), v: 260, life: 0.4, a: Math.PI / 2, spread: 0.35 }); }
+      if (a === 'hook') { const dx = mv.tx - f.x, dy = mv.ty - (f.y - 40), dd = Math.hypot(dx, dy); if (dd > 30) { f.vx = dx / dd * 1250; f.vy = dy / dd * 1250; } else { f.vx *= 0.5; f.vy = Math.min(f.vy, -200); }
+        this.hitRect(m, S, f.i, this.rect(f.x, f.y - 44, 80, 80), H(6, 290, 8, 70), f.hits, () => Math.sign(f.vx) || d, 1, { strike: eff }); }
+    },
+    genDown(m, S, f, dt, enter, active) {
+      const mv = f.mv, a = mv.da, d = f.face, C = SIGC[f.hero] || [PCOL[f.el], '#ffffff'], eff = (HSTRIKE[f.hero] || [])[2];
+      const area = o => S.areas.push(Object.assign({ own: f.i, kind: 'burst', col: C, t: 0, set: new Set(), eff }, o));
+      const gy = () => f.ground ? f.y : this.groundBelow(S, f.x, f.y);
+      const land = () => { // what happens when a dive touches down
+        if (a === 'meteor') { area({ x: f.x, y: f.y - 26, w: 240, h: 80, life: 0.22, hit: H(8, 345, 9.5, 70) }); S.shake = Math.max(S.shake, 8); Sfx.boom(); }
+        if (a === 'stomp') { area({ x: f.x, y: f.y - 20, w: 170, h: 60, life: 0.16, hit: H(7, 330, 9, 75) }); f.vy = -720; f.ground = null; S.shake = Math.max(S.shake, 5); Sfx.thud(); }
+        if (a === 'quake' || a === 'spikes') this.genGround(m, S, f, a, C, eff);
+        if (a === 'drill') { area({ x: f.x, y: f.y - 24, w: 150, h: 60, life: 0.16, hit: H(8, 330, 9.5, 60) }); Sfx.thud(); }
+        this.pushPart(S, f.x, f.y, 14, { col: C.concat(['#ffffff']), v: 260, life: 0.45, a: -Math.PI / 2, spread: 1.3, grav: 700 }); };
+      if (enter) {
+        if (a === 'meteor' || a === 'stomp') { if (mv.dive) { f.vy = mv.dive; f.vx *= 0.3; Sfx.whoosh(false); } else if (mv.hop) { f.vy = -620; f.ground = null; mv.dive = 1750; mv.hopT = 0.16; } else { land(); f.mvT = mv.st + mv.act; } }
+        if (a === 'eruption') { const ex = f.x + d * 130; area({ x: ex, y: this.groundBelow(S, ex, f.y - 40) - 100, w: 110, h: 210, life: 0.32, vy: -60, hit: H(10, 340, 10.5, 85) }); S.shake = Math.max(S.shake, 6); Sfx.boom(); }
+        if (a === 'quake' || a === 'spikes') { if (f.ground) { if (a === 'quake') this.genGround(m, S, f, a, C, eff); else mv.sp = 0; } else { mv.dive = 1600; f.vy = 1600; f.vx *= 0.3; } }
+        if (a === 'trap') { S.proj = S.proj.filter(p => !(p.mine && p.own === f.i)); S.proj.push({ own: f.i, kind: 'sig', s: 'mine', x: f.x + d * 30, y: f.y - 20, vx: d * 120, vy: -200, grav: 1500, r: 14, life: 8, t: 0, set: new Set(), tick: {}, cs: 1, harmless: true, mine: true, col: C, eff }); Sfx.tone(500, 0.08, 'square', 0.04, 200); }
+        if (a === 'cloud') { S.proj.push({ own: f.i, kind: 'sig', s: 'cloud', x: f.x + d * 40, y: gy() - 34, vx: 0, vy: 0, r: 62, life: 2.6, t: 0, set: new Set(), tick: {}, cs: 1, pierce: true, every: 0.45, hit: H(2.5, 140, 2, 80), col: C, eff, still: true }); Sfx.noise(0.6, 500, 0.07, 'lowpass'); }
+        if (a === 'ring') { area({ x: f.x, y: f.y - 44, w: 240, h: 150, life: 0.24, hit: H(9, 350, 10, 60) }); f.inv = Math.max(f.inv, 0.12); if (!f.ground) f.vy = Math.min(f.vy, -150); S.shake = Math.max(S.shake, 6); Sfx.boom(); }
+        if (a === 'counter') { f.parry = mv.act; Sfx.tone(900, 0.15, 'triangle', 0.05, 300); }
+        if (a === 'drill') { if (f.ground) { mv.gdrill = true; } else { f.vx = d * 700; f.vy = 1300; } Sfx.noise(0.5, 2000, 0.06, 'bandpass'); }
+      }
+      if (mv.hopT > 0) { mv.hopT -= dt; if (mv.hopT <= 0) { f.vy = mv.dive; } }
+      if (!active) { if (f.ground && !mv.dive) f.vx *= Math.pow(0.001, dt); return; }
+      if (a === 'spikes' && f.ground && mv.sp !== undefined) { const nx = Math.floor((f.mvT - mv.st) / 0.08); while (mv.sp < 4 && mv.sp <= nx) { const ex = f.x + d * (70 + mv.sp * 70); area({ x: ex, y: this.groundBelow(S, ex, f.y - 30) - 40, w: 66, h: 90, life: 0.22, hit: H(6.5, 300, 8.5, 80) }); this.pushPart(S, ex, f.y, 6, { col: C, v: 220, life: 0.35, a: -Math.PI / 2, spread: 0.5 }); Sfx.tone(700 + mv.sp * 90, 0.05, 'square', 0.03); mv.sp++; } }
+      if (a === 'drill') { f.dr = (f.dr || 0) - dt; if (f.dr <= 0) { f.dr = 0.1; f.hits = new Set(); }
+        if (mv.gdrill) { f.vx = d * 900 * (1 - (f.mvT - mv.st) / mv.act); this.hitRect(m, S, f.i, this.rect(f.x + d * 30, f.y - 30, 90, 56), H(2.6, 120, 2, 30), f.hits, () => d, 1, { strike: eff }); }
+        else { f.vy = Math.max(f.vy, 1100); this.hitRect(m, S, f.i, this.rect(f.x + d * 20, f.y - 20, 80, 70), H(2.6, 110, 2, -40), f.hits, () => d, 1, { strike: eff }); if (f.ground) { land(); f.mvT = mv.st + mv.act; } }
+        if (Math.random() < 0.8) this.pushPart(S, f.x, f.y - 30, 1, { col: C, v: 200, life: 0.3, spread: 3 }); }
+      if (mv.dive && (a === 'meteor' || a === 'stomp' || a === 'quake' || a === 'spikes') && !(mv.hopT > 0)) { f.vy = Math.max(f.vy, mv.dive * 0.8); this.hitRect(m, S, f.i, this.rect(f.x, f.y - 10, 76, 56), H(8, 300, 9, -62), f.hits, t => Math.sign(t.x - f.x) || 1, 1, { strike: eff });
+        if (Math.random() < 0.7) this.pushPart(S, f.x, f.y - 40, 2, { col: C, v: 160, life: 0.35, a: -Math.PI / 2, spread: 0.4 }); if (f.ground) { land(); f.mvT = mv.st + mv.act; if (a === 'spikes') { mv.sp = 0; mv.dive = 0; f.mvT = mv.st; } } }
+      if (a === 'counter' && f.ground) f.vx *= Math.pow(0.001, dt);
+    },
+    genGround(m, S, f, a, C, eff) {
+      const gy = f.y;
+      if (a === 'quake') { S.areas.push({ own: f.i, kind: 'burst', col: C, x: f.x, y: gy - 25, w: 130, h: 60, t: 0, life: 0.14, hit: H(10, 340, 10, 82), set: new Set(), eff });
+        for (const dd of [-1, 1]) S.areas.push({ own: f.i, kind: 'quake', x: f.x + dd * 40, y: gy - 22, w: 60, h: 48, vx: dd * 470, t: 0, life: 0.5, hit: H(8.5, 330, 9.6, 80), set: new Set(), groundY: gy, eff });
+        Sfx.thud(); Sfx.boom(); S.shake = Math.max(S.shake, 9); }
     },
     groundSlam(m, S, f) {
       const el = f.el, gy = f.y;
@@ -592,6 +678,10 @@
     },
     // per-frame behaviour of signature shots (moved by the shared projectile loop)
     sigTick(m, S, p, dt) {
+      if (p.mine) { if (!p.landed) { const gy = this.groundBelow(S, p.x, p.y - 10); if (p.y >= gy - 2 && p.vy >= 0) { p.landed = true; p.y = gy - 2; p.vx = 0; p.vy = 0; p.grav = 0; } }
+        else if (p.t > 0.6) { const foe = S.f.find(o => o.i !== p.own && o.lives > 0 && o.state !== 'dead' && Math.abs(o.x - p.x) < 44 && Math.abs(o.y - p.y) < 50); if (foe || p.t >= p.life - 0.05) { p.dead = true; S.areas.push({ own: p.own, kind: 'burst', col: p.col, x: p.x, y: p.y - 30, w: 170, h: 120, t: 0, life: 0.25, hit: H(10, 340, 10.5, 72), set: new Set(), eff: p.eff }); this.pushPart(S, p.x, p.y - 10, 18, { col: p.col.concat(['#ffffff', '#3a3a3a']), v: 360, life: 0.5, a: -Math.PI / 2, spread: 1.5, grav: 900 }); Sfx.boom(); S.shake = Math.max(S.shake, 7); } }
+        return; }
+      if (p.still) { p.vx = 0; p.vy = 0; if (Math.random() < 0.3) this.pushPart(S, p.x + R.range(-p.r, p.r), p.y + R.range(-20, 20), 1, { col: p.col, v: 30, life: 0.6, a: -Math.PI / 2, spread: 1 }); return; }
       if (p.s === 'wtoss') { p.spinA += p.spinV * dt; }
       if (p.s === 'bullet') { if (A.cage && (p.x < A.cage.x0 || p.x > A.cage.x1)) { p.dead = true; this.pushPart(S, clamp(p.x, A.cage.x0, A.cage.x1), p.y, 3, { col: '#ffe680', v: 160, life: 0.2, kind: 'spark', size: 2 }); } return; }
       if (p.s === 'rocket') {
@@ -632,6 +722,14 @@
       const C = SIGC[p.s] || ['#9fd0ff', '#ffffff'];
       g.save(); g.translate(p.x, p.y);
       switch (p.s) {
+        case 'mine': { const armed = p.landed && p.t > 0.6, bl = armed ? (Math.sin(p.t * 18) > 0) : (Math.sin(p.t * 6) > 0.6);
+          g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(2, 4, 18, 5, 0, 0, 7); g.fill();
+          const mg = g.createLinearGradient(-16, 0, 16, 0); mg.addColorStop(0, '#2a2a30'); mg.addColorStop(0.35, '#8a8a96'); mg.addColorStop(1, '#1a1a1e'); g.fillStyle = mg; g.beginPath(); g.ellipse(0, 0, 16, 6, 0, 0, Math.PI); g.lineTo(-16, -4); g.ellipse(0, -4, 16, 6, 0, Math.PI, 0, true); g.closePath(); g.fill();
+          g.fillStyle = '#5a5a64'; g.beginPath(); g.ellipse(0, -4, 16, 6, 0, 0, 7); g.fill(); g.fillStyle = p.col[0]; g.beginPath(); g.ellipse(0, -5, 9, 3.4, 0, 0, 7); g.fill();
+          if (bl) { g.save(); g.globalCompositeOperation = 'lighter'; MGH.glow(g, 0, -8, 14, armed ? 'rgba(255,60,40,0.8)' : p.col[0] + 'aa'); g.restore(); } g.fillStyle = bl ? (armed ? '#ff3a2a' : '#ffffff') : '#5a1a1a'; g.beginPath(); g.arc(0, -8, 3, 0, 7); g.fill(); break; }
+        case 'cloud': { const fade = Math.min(1, p.t * 4, (p.life - p.t) * 2); g.globalAlpha = fade * 0.85;
+          for (let k = 0; k < 9; k++) { const a = k * 0.7 + p.t * 0.6, rr = p.r * (0.38 + (k % 3) * 0.09), px = Math.cos(a) * p.r * 0.55, py = Math.sin(a * 1.3) * p.r * 0.22; const cg = g.createRadialGradient(px - rr * 0.3, py - rr * 0.3, 0, px, py, rr); cg.addColorStop(0, p.col[0]); cg.addColorStop(1, p.col[1] + '00'); g.fillStyle = cg; g.beginPath(); g.arc(px, py, rr, 0, 7); g.fill(); }
+          g.globalAlpha = 1; break; }
         case 4: for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(${k % 2 ? '200,205,215' : '150,155,165'},${0.55 * (1 - p.t / p.life)})`; g.beginPath(); g.arc(Math.cos(k * 1.7 + t * 2) * p.r * 0.5, Math.sin(k * 2.3 + t * 2) * p.r * 0.4, p.r * 0.6, 0, 7); g.fill(); } break;
         case 5: for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? '#8a9ab0' : '#a8b8cc'; g.beginPath(); g.arc((k - 1.5) * p.r * 0.5, Math.sin(k * 2) * 6, p.r * 0.55, 0, 7); g.fill(); } break;
         case 30: g.rotate(p.t * 12); g.fillStyle = '#4a5626'; g.strokeStyle = '#1a1e10'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, p.r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#8a9a3e'; g.fillRect(-p.r * 0.9, -2, p.r * 1.8, 4); g.fillStyle = '#c8c8c8'; g.fillRect(-3, -p.r - 6, 6, 7); g.strokeStyle = '#c8c8c8'; g.beginPath(); g.arc(5, -p.r - 4, 4, 0, 7); g.stroke(); if (Math.floor(p.t * 12) % 2) { g.fillStyle = '#ffe680'; g.beginPath(); g.arc(0, -p.r - 8, 3, 0, 7); g.fill(); } break;
@@ -748,7 +846,7 @@
         a.t += dt; if (a.vx) a.x += a.vx * dt; if (a.vy) a.y += a.vy * dt;
         if (a.groundY !== undefined && (a.x < STAGE.x0 - 10 || a.x > STAGE.x1 + 10)) a.t = a.life; // quakes only travel along the ground
         const box = this.rect(a.x, a.y, a.w, a.h);
-        this.hitRect(m, S, a.own, box, a.hit, a.set, t => a.kind === 'bolt' ? (Math.sign(t.x - a.x) || 1) : a.vx ? Math.sign(a.vx) : (Math.sign(t.x - a.x) || 1), 1, { hazard: a.hazard });
+        this.hitRect(m, S, a.own, box, a.hit, a.set, t => a.kind === 'bolt' ? (Math.sign(t.x - a.x) || 1) : a.vx ? Math.sign(a.vx) : (Math.sign(t.x - a.x) || 1), 1, { hazard: a.hazard, strike: a.eff });
         if (a.kind === 'quake' && Math.random() < 0.6) this.pushPart(S, a.x, a.groundY, 2, { col: ['#a88a6a', '#7a5a3a'], v: 150, life: 0.4, a: -Math.PI / 2, spread: 0.6, grav: 800 });
       }
       S.areas = S.areas.filter(a => a.t < a.life);
@@ -774,12 +872,12 @@
             if ((p.tick[t.i] || 0) > 0) continue;
             p.count[t.i] = (p.count[t.i] || 0) + 1; p.tick[t.i] = p.multi;
             if (p.count[t.i] < 4) { if (t.inv <= 0 && t.shield <= 0) { t.pct = Math.min(999, t.pct + 2.2 * p.cs); t.vx = p.vx * 0.9; t.vy = -140; t.state = 'hit'; t.hitstun = 0.16; t.ground = null; t.hurtFlash = 0.15; this.pushPart(S, t.x, t.y - 40, 4, { col: '#ffffff', v: 150, life: 0.3, kind: 'spark', size: 2 }); Sfx.tone(900, 0.04, 'triangle', 0.03); } else if (t.shield > 0) { p.own = t.i; p.vx = -p.vx; } }
-            else { this.applyHit(m, S, p.own, t.i, this.projHit(p), Math.sign(p.vx) || 1, 1, { proj: true }); p.dead = true; }
+            else { this.applyHit(m, S, p.own, t.i, this.projHit(p), Math.sign(p.vx) || 1, 1, { proj: true, strike: p.eff }); p.dead = true; }
             continue;
           }
           if (p.pierce) { if ((p.tick[t.i] || 0) > 0) continue; p.tick[t.i] = p.every; }
           else { if (p.set.has(t.i)) continue; p.set.add(t.i); }
-          const r = this.applyHit(m, S, p.own, t.i, this.projHit(p), Math.sign(p.vx) || 1, 1, { proj: true });
+          const r = this.applyHit(m, S, p.own, t.i, this.projHit(p), Math.sign(p.vx) || 1, 1, { proj: true, strike: p.eff });
           if (r && r !== 'shield' && p.stun) { t.hitstun += p.stun; if (p.freeze) { t.frozen = p.stun + 0.2; this.say(S, 'FROZEN!', t.x, t.y - 110, '#bfe8ff', 22); } }
           if (r === 'shield' && p.pierce) { p.own = t.i; p.vx = -p.vx; continue; }
           if (r === 'shield') { p.own = t.i; p.vx = -p.vx * 1.1; p.set = new Set([t.i]); continue; }
@@ -818,7 +916,7 @@
         return;
       }
       f.inv = Math.max(0, f.inv - dt); f.hurtFlash = Math.max(0, f.hurtFlash - dt); f.frozen = Math.max(0, (f.frozen || 0) - dt); f.dazed = Math.max(0, (f.dazed || 0) - dt); f.shockT = Math.max(0, (f.shockT || 0) - dt); if (f.dot) { f.dot.t -= dt; f.pct = Math.min(999, f.pct + f.dot.r * dt); if (Math.random() < 0.35) this.pushPart(S, f.x + R.range(-18, 18), f.y - R.range(20, 70), 1, { col: f.dot.col, v: 60, life: 0.45, a: -Math.PI / 2, spread: 0.6 }); if (f.dot.t <= 0) f.dot = null; } if (f.buffT > 0) { f.buffT -= dt; if (f.buffT <= 0) f.buff = null; } f.moodT -= dt; f.lastByT -= dt;
-      f.cdProj -= dt; f.cdDown -= dt; f.shield = Math.max(0, f.shield - dt); f.braceCd -= dt; f.drop -= dt; f.trail -= dt;
+      f.cdProj -= dt; f.cdDown -= dt; f.parry = Math.max(0, (f.parry || 0) - dt); f.shield = Math.max(0, f.shield - dt); f.braceCd -= dt; f.drop -= dt; f.trail -= dt;
       if (f.hs > 0) { f.hs -= dt; return; } // hitstop: frozen for a beat on impact
       this.tickSpecials(m, S, f, dt); if (f.swingT > 0) f.swingT += dt; if (f.ghost > 0) f.ghost -= dt;
       const ax = m.axis(i).x, ay = m.axis(i).y;
@@ -890,8 +988,8 @@
       // gravity
       if (!f.ground) {
         const fast = moving && ay > 0.6 && f.vy > 0 ? 1.45 : 1;
-        if (!(f.state === 'atk' && f.mvKind === 'up' && f.mvT < f.mv.st + f.mv.act && f.el !== 3)) f.vy += GRAV * dt * (f.buff === 'feather' && f.buffT > 0 && f.vy > 0 ? 0.45 : 1); if (f.buff === 'feather' && f.buffT > 0 && !f.ground && f.jumps < 1) f.jumps = 1;
-        if (f.state === 'atk' && f.mvKind === 'up' && f.el === 3 && f.mvT < f.mv.st) f.vy = Math.min(f.vy, 0);
+        if (!(f.state === 'atk' && f.mvKind === 'up' && f.mvT < f.mv.st + f.mv.act && (f.mv.gen ? f.mv.ua !== 'blink' && f.mvT >= f.mv.st * 0.5 : f.el !== 3))) f.vy += GRAV * dt * (f.buff === 'feather' && f.buffT > 0 && f.vy > 0 ? 0.45 : 1); if (f.buff === 'feather' && f.buffT > 0 && !f.ground && f.jumps < 1) f.jumps = 1;
+        if (f.state === 'atk' && f.mvKind === 'up' && ((f.el === 3 && !f.mv.gen) || f.mv.gen) && f.mvT < f.mv.st) f.vy = Math.min(f.vy, f.mv.gen ? 120 : 0);
         const cap = f.state === 'hit' ? 2600 : cls.fall * fast;
         if (f.vy > cap) f.vy = f.state === 'hit' ? f.vy : cap;
         if (fast > 1 && f.vy < cap) f.vy = Math.max(f.vy, cls.fall * 0.9);
@@ -1351,6 +1449,21 @@
         if (k === 'proj') { const Sy = STYLE[SIGSTYLE[f.hero] || 'push']; return { hands: PH(mv, f.mvT, Sy.w, Sy.r), feet: air ? airFeet : null, mood: ph === 'st' ? Sy.mw : Sy.mr, cast: Sy }; }
         if (k === 'jab' && mv.pw) { const hd = PH(mv, f.mvT, mv.pw, mv.pr), fr = mv.feetR ? (ph === 'st' ? (mv.feetW || null) : ph === 'act' ? mv.feetR : null) : (air ? airFeet : null); return { hands: hd, feet: fr || (air ? airFeet : null), mood: ph === 'st' ? 'effort' : mv.arch === 'headbutt' || mv.arch === 'smash' ? 'angry' : ph === 'act' ? 'angry' : 'determined', lean: mv.lean && ph !== 'end' ? 1 : 0, spinA: mv.arch === 'spin' && ph === 'act' ? (f.mvT - mv.st) / mv.act : 0 }; }
         if (k === 'jab') return ph === 'st' ? { hands: { n: S_(0.2, -0.2, 175), f: S_(-0.9, -0.15, 180) }, mood: 'effort' } : ph === 'act' ? { hands: { n: S_(-1.75, -0.28, 180), f: S_(0.7, 0.0, 160) }, mood: 'angry' } : { hands: { n: S_(-1.25, -0.2, 176), f: S_(0.72, 0.05, 160) }, mood: 'determined' };
+        if (k === 'up' && mv.gen) { const a = mv.ua;
+          if (a === 'cyclone') return { hands: { n: S_(-1.05, -2.45, -95), f: S_(0.85, -2.5, -82) }, feet: airFeet, mood: 'cheer', spinA: ph === 'act' ? ((f.mvT - mv.st) / 0.16) % 1 : 0 };
+          if (a === 'flap') { const up = Math.sin(f.mvT * 30) > 0; return { hands: up ? { n: S_(-1.4, -1.6, -130, 1, 1), f: S_(1.3, -1.6, -50, 1, 1) } : { n: S_(-1.5, -0.1, 160, 1, 1), f: S_(1.4, -0.1, 20, 1, 1) }, feet: airFeet, mood: 'effort' }; }
+          if (a === 'rocket') return { hands: { n: S_(-0.9, 0.4, 120, 1, 1), f: S_(0.9, 0.4, 60, 1, 1) }, feet: [{ x: -0.15, lift: 0.1, tip: 0.3 }, { x: 0.15, lift: 0.1, tip: -0.3 }], mood: 'determined' };
+          if (a === 'rise') return { hands: { n: S_(-0.6, -2.6, -90), f: S_(0.7, 0, 160) }, feet: airFeet, mood: 'angry' };
+          if (a === 'dash' || a === 'hook') return { hands: { n: S_(-2.0, -0.9, -160, 1), f: S_(1.0, -0.2, 20, 1) }, feet: airFeet, mood: 'determined', lean: 1 };
+          if (a === 'spring' && ph === 'st') return { hands: { n: S_(-0.8, 0.5, 120, 1, 1), f: S_(0.8, 0.5, 60, 1, 1) }, mood: 'effort' };
+          if (a === 'blink' && ph === 'st') return { hands: { n: S_(-0.4, -0.5, -120, 1, 1), f: S_(0.4, -0.5, -60, 1, 1) }, mood: 'smug' };
+        }
+        if (k === 'down' && mv.gen) { const a = mv.da;
+          if (a === 'counter') return { hands: { n: S_(-1.3, -0.9, -130, 1, 1), f: S_(-0.9, -0.4, -150, 1, 1) }, mood: 'smug' };
+          if (a === 'ring') return ph === 'st' ? { hands: { n: S_(-0.3, -0.4, 170, 1, 1), f: S_(0.3, -0.4, 10, 1, 1) }, mood: 'effort' } : { hands: { n: S_(-2.0, -1.0, -150, 1, 1), f: S_(1.9, -1.0, -30, 1, 1) }, mood: 'angry' };
+          if (a === 'trap' || a === 'cloud' || a === 'eruption' || (a === 'spikes' && f.ground)) return { hands: ph === 'st' ? { n: S_(-0.5, -1.6, -100, 1, 1), f: S_(0.5, -1.6, -80, 1, 1) } : { n: S_(-1.3, 0.8, 110, 1), f: S_(-0.7, 0.85, 100, 1) }, mood: ph === 'st' ? 'effort' : 'determined' };
+          if (a === 'drill') return { hands: { n: S_(-1.8, 0.3, 150, 1, 1), f: S_(-1.5, 0.6, 140, 1, 1) }, feet: airFeet, mood: 'angry', spinA: (f.mvT * 8) % 1 };
+        }
         if (k === 'up') return { hands: { n: S_(-1.05, -2.45, -95), f: S_(0.85, -2.5, -82) }, feet: airFeet, mood: 'cheer' };
         if (k === 'down') { if (mv.shield) return { hands: { n: S_(-0.8, -0.6, -110, 1, 1), f: S_(0.7, -0.62, -70, 1, 1) }, mood: 'smug' }; return { hands: { n: S_(-0.75, 0.55, 90), f: S_(0.68, 0.55, 90) }, feet: air ? airFeet : null, mood: 'angry' }; }
       }
@@ -1362,6 +1475,9 @@
     drawWeapon(g, f, t) {
       const mv = f.mv, jab = f.state === 'atk' && f.mvKind === 'jab' && mv, q = jab ? clamp((f.mvT - mv.st) / Math.max(0.01, mv.act), -0.4, 1.4) : -1;
       const W = f.wpn ? f.wpn.d : null, d = f.face;
+      if (f.state === 'atk' && f.mvKind === 'up' && f.mv && f.mv.ua === 'hook' && f.mv.tx !== undefined && f.mvT >= f.mv.st && f.mvT < f.mv.st + f.mv.act) { const hx = f.mv.tx - f.x, hy = f.mv.ty - (f.y - R0 * 1.25), C = SIGC[f.hero] || ['#c8c8c8', '#888'];
+        g.save(); g.strokeStyle = '#3a2a1a'; g.lineWidth = 4; g.beginPath(); g.moveTo(d * R0 * 0.6, 0); g.lineTo(hx, hy); g.stroke(); g.strokeStyle = C[0]; g.lineWidth = 2; g.beginPath(); g.moveTo(d * R0 * 0.6, 0); g.lineTo(hx, hy); g.stroke();
+        g.translate(hx, hy); g.rotate(Math.atan2(hy, hx - d * R0 * 0.6)); g.strokeStyle = '#d8d8e0'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(-8, 0); g.lineTo(8, 0); g.moveTo(8, 0); g.quadraticCurveTo(14, -8, 6, -12); g.moveTo(8, 0); g.quadraticCurveTo(14, 8, 6, 12); g.stroke(); g.restore(); }
       if (W && W.gun) { // a firearm: held level in both hands, kicks back when it fires, flashes at the muzzle
         const rc = f.recoil || 0, rk = W.cls === 'rocket';
         g.save(); g.scale(d, 1); g.translate(R0 * 0.4 - rc * 5, R0 * (rk ? 0.25 : 0.5)); g.rotate(-rc * (rk ? 0.18 : 0.08)); g.scale(0.62, 0.62); WDRAW(g, W, t);
@@ -1426,6 +1542,7 @@
         const fr = clamp(f.buffT / 8, 0, 1); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 4; g.beginPath(); g.arc(0, -R0 * 3.4, 15, 0, 7); g.stroke(); g.strokeStyle = B.col; g.lineWidth = 3; g.beginPath(); g.arc(0, -R0 * 3.4, 15, -Math.PI / 2, -Math.PI / 2 + fr * Math.PI * 2); g.stroke(); } }
       if (f.starT > 0) { f.starT -= m.dt; g.save(); g.globalCompositeOperation = 'lighter'; MGH.glow(g, 0, 0, R0 * 2, `hsla(${(t * 360) % 360},100%,60%,0.45)`); for (let q = 0; q < 6; q++) { const a = t * 4 + q * Math.PI / 3, sx = Math.cos(a) * R0 * 1.3, sy = Math.sin(a) * R0 * 1.3; g.fillStyle = `hsl(${(t * 360 + q * 60) % 360},100%,70%)`; g.beginPath(); for (let j = 0; j < 8; j++) { const b = j * Math.PI / 4, l = j % 2 ? 2 : 7; g.lineTo(sx + Math.cos(b) * l, sy + Math.sin(b) * l); } g.fill(); } g.restore(); }
       if (f.frozen > 0) { g.save(); g.globalAlpha = Math.min(0.75, f.frozen * 1.5); g.fillStyle = 'rgba(190,235,255,0.8)'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, rr = R0 * (k % 2 ? 1.05 : 1.3); g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr - 6); } g.closePath(); g.fill(); g.stroke(); g.restore(); }
+      if (f.parry > 0) { const C = SIGC[f.hero] || ['#ffffff', '#cccccc']; g.save(); g.globalAlpha = 0.5 + Math.sin(t * 30) * 0.25; g.strokeStyle = C[0]; g.lineWidth = 3; g.beginPath(); g.arc(f.face * R0 * 0.9, 0, R0 * 0.9, -1.2, 1.2); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.arc(f.face * R0 * 0.9, 0, R0 * 0.75, -1.0, 1.0); g.stroke(); g.restore(); }
       if (f.dazed > 0) for (let k = 0; k < 3; k++) { const a = t * 6 + k * 2.1; ICON(g, 'star', Math.cos(a) * R0 * 0.9, -R0 * 1.55 + Math.sin(a) * R0 * 0.25, 0.32, t); }
       if (f.shockT > 0) { g.save(); g.strokeStyle = '#fff6a0'; g.lineWidth = 2.5; g.shadowColor = '#ffe03a'; g.shadowBlur = 8; for (let k = 0; k < 3; k++) { let a = Math.random() * 6.28, x = Math.cos(a) * R0 * 0.6, y = Math.sin(a) * R0 * 0.8 - 6; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 3; q++) { x += Math.cos(a) * 9 + R.range(-7, 7); y += Math.sin(a) * 9 + R.range(-7, 7); g.lineTo(x, y); } g.stroke(); } g.restore(); }
       if (f.state === 'brace') { g.strokeStyle = 'rgba(255,240,200,0.8)'; g.lineWidth = 4; g.beginPath(); g.arc(0, 4, 50, Math.PI * 0.9, Math.PI * 2.1); g.stroke(); }
@@ -1484,7 +1601,7 @@
     },
   };
   if (A.over) Object.assign(game, A.over);
-  game._W = { STRIKE, HSTRIKE, ARCH, WEAP, GUNS, ITEMS, WDRAW, ORB, ICON, HERO_WEAPON, PUP }; MG.def(game);
+  game._W = { HMOVES, UPA, DNA, STRIKE, HSTRIKE, ARCH, WEAP, GUNS, ITEMS, WDRAW, ORB, ICON, HERO_WEAPON, PUP }; MG.def(game);
   }
   defArena(CLASH);
   window.BrawlArena = defArena; // the other arenas live in games12.js

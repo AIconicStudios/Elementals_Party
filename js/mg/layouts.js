@@ -15,7 +15,7 @@
   const L = MG.layout = { kind: null, terrain: null, box: null, calls: 0, seen: [], t: 0, show: 0 };
   MG.setLayout = k => { L.kind = k; L.terrain = null; L.box = null; L.calls = 0; L.seen = []; L.show = k ? 3 : 0; };
   const run0 = MG.run.bind(MG);
-  MG.run = function (id, players, order, opts = {}) { L.game = id; MG.setLayout(GAMES.includes(id) && Math.random() > 0.15 ? R.pick(Object.keys(KINDS)) : null); return run0(id, players, order, opts); };
+  MG.run = function (id, players, order, opts = {}) { L.game = id; MG.setLayout(GAMES.includes(id) && Math.random() < 1 / 3 ? R.pick(Object.keys(KINDS)) : null); return run0(id, players, order, opts); };
   const mk0 = MG.makeCtx.bind(MG);
   MG.makeCtx = function (game, players, opts) { const m = mk0(game, players, opts); if (L.kind) { L.terrain = null; L.box = null; L.calls = 0; L.seen = []; } return m; };
 
@@ -167,4 +167,5 @@
     try { dg0(g, game, m, S, dt, frozen); } finally { game.draw = d0; Char.draw = cd0; }
     if (L.show > 0 && L.terrain) { const K = KINDS[L.kind], a = Math.min(1, L.show); g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(20,12,44,0.8)'; MGH.rr(g, 440, 64, 400, 46, 23); g.fill(); MGH.text(g, LABEL(L.kind), 640, 96, 22, '#ffe680', 'center', 'bold'); g.restore(); }
   };
+  MG.layoutArt = { P, B, S2 };
 })();
