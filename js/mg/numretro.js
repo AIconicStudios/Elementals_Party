@@ -16,7 +16,7 @@
   // Numbers are laid out at random, then CHECKED: a path-finder walks every hand height on every chain (climbing, and
   // swinging sideways to the next chain) starting from the chain bottoms, and the layout is only used if every single
   // number can be reached while touching no other number, and every chain can be reached. Otherwise it re-rolls.
-  const HY0 = NC.TOP - 6, HY1 = NC.BOT - 6, STEP = 2, TX = 22, TY = 34; // hand height range while on a chain, touch box
+  const HY0 = NC.TOP - 6, HY1 = NC.BOT - 6, STEP = 2, TX = 20, TY = 28; // hand height range while on a chain, touch box
   NC.HY = [HY0, HY1, STEP, TY];
   NC.verify = (T, keep) => {
     const nR = NC.ROPES.length, nY = Math.floor((HY1 - HY0) / STEP) + 1, on = [];
@@ -36,16 +36,15 @@
       return true; });
     return { ok: reachChains && !bad.length, bad, reachChains, seen: keep ? seen : null, nY };
   };
+  // ONE number per chain, always in the upper part: the whole lower band of every chain is clear, so you can always move
+  // along the bottom from chain to chain and climb straight up to the number you want — nothing else is ever in the way.
   NC.makeTags = () => {
-    for (let tries = 0; tries < 400; tries++) {
-      const T = [];
-      NC.ROPES.forEach((rx, r) => { const n = Math.random() < 0.55 ? 2 : 1, ys = [];
-        for (let a = 0; a < 30 && ys.length < n; a++) { const y = Math.round(R.range(NC.TOP + 34, NC.BOT - 96)); if (ys.every(z => Math.abs(z - y) > 104)) ys.push(y); }
-        ys.forEach(y => T.push({ r, x: rx, y, v: R.int(1, 9), t: 0, sw: R.range(0, 6) })); });
-      if (T.length >= 22 && NC.verify(T).ok) return T;
+    for (let tries = 0; tries < 200; tries++) {
+      const T = []; let prev = -1;
+      NC.ROPES.forEach((rx, r) => { let y; for (let a = 0; a < 20; a++) { y = Math.round(R.range(NC.TOP + 40, NC.TOP + 168)); if (Math.abs(y - prev) > 46) break; } prev = y; T.push({ r, x: rx, y, v: R.int(1, 9), t: 0, sw: R.range(0, 6) }); });
+      if (NC.verify(T).ok) return T;
     }
-    // fallback (never needed in testing): one number per chain, alternating high/low
-    return NC.ROPES.map((rx, r) => ({ r, x: rx, y: r % 2 ? 300 : 400, v: R.int(1, 9), t: 0, sw: 0 }));
+    return NC.ROPES.map((rx, r) => ({ r, x: rx, y: r % 2 ? NC.TOP + 60 : NC.TOP + 140, v: R.int(1, 9), t: 0, sw: 0 }));
   };
 
   // ---------------------------------------------------------------- the NES palette and pixel helpers
@@ -127,7 +126,7 @@
       const pulse = S.ph === 'show' && Math.sin(t * 12) > 0 ? 1 : 0; box(g, 640, 46, 120, 64); ptext(g, String(S.target), 700, 96, 40, pulse ? P.chainHi : P.white);
       ptext(g, `ROUND ${S.round + 1}`, 700, 130, 18, P.white);
       S.tags.forEach(tg => { let a = 1; if (tg.t > 0) { const k = 1 - tg.t / 2.2; if (k > 0.75) a = (k - 0.75) * 4; else return; } NCART.tag(g, tg, t, a);
-        if (tg.t <= 0 && S.who.some(j => { const Q = S.p[j]; return Q.st !== 'ground' && !(Q.fall > 0) && Math.abs(tg.x - Q.x) < 22 && Math.abs(tg.y - (Q.y - 46)) < 34; })) { const on = Math.sin(t * 10) > 0; g.strokeStyle = on ? P.chainHi : P.white; g.lineWidth = 3; g.strokeRect(tg.x - 19, tg.y - 24, 38, 42); ptext(g, 'B', tg.x + 30, tg.y - 10, 18, P.chainHi); } });
+        if (tg.t <= 0 && S.who.some(j => { const Q = S.p[j]; return Q.st !== 'ground' && !(Q.fall > 0) && Math.abs(tg.x - Q.x) < 20 && Math.abs(tg.y - (Q.y - 46)) < 28; })) { const on = Math.sin(t * 10) > 0; g.strokeStyle = on ? P.chainHi : P.white; g.lineWidth = 3; g.strokeRect(tg.x - 19, tg.y - 24, 38, 42); ptext(g, 'B', tg.x + 30, tg.y - 10, 18, P.chainHi); } });
       S.who.forEach(i => this.climber(g, m, S, i, S.p[i]));
       S.fx.forEach(f => { const k = f.t / 1.2; if (f.k === 'splash') { for (let q = 0; q < 8; q++) { g.fillStyle = `rgba(60,188,252,${1 - k})`; g.fillRect(f.x - 40 + q * 10, 650 - Math.sin(q / 7 * Math.PI) * k * 60, U, U); } } else if (f.k !== 'opgo') ptext(g, String(f.v), f.x, f.y - k * 60, 26, f.c); });
       // score boxes along the top: current total with sign, and wins

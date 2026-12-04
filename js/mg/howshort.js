@@ -184,9 +184,9 @@
     balloonjoust: 'Hold A to flap up, let go to sink. Bump rivals from ABOVE to pop their balloons. Too high and the storm clouds zap a balloon, too low and the fish bites. Most points.',
     bricktanks: 'Drive and fire (A). Smash bricks, hit tanks (+2) and rival bases (+3). Guard your own base. Most points.',
     rampriders: 'Hold A to ride, hold B for turbo (watch the heat). Lean with left/right in the air and land level. First to finish.',
-    roadhop: 'Hop across the traffic, then ride logs and turtles over the river. Reach a lily nook: +1, firefly nook +3. Hit or splash = back to the start.',
-    skyshot: 'Move your crosshair, A shoots. Puffbird or balloon +1, golden puffbird +3, storm cloud -2.',
-    neontrail: 'Turn with the stick, hold B to boost. Do not hit any wall. +1 each time a rival crashes, +2 for the last rider.',
+    bubblecave: 'B blows a bubble, A jumps. Trap a blobby in a bubble, then touch the bubble to pop it: +2. Free blobbies make you dizzy.',
+    brickrace: 'Slide your paddle, A launches. +1 per brick. Lightning brick sends junk rows to rivals. Drop the ball: -2. Clear the wall: +10.',
+    paperroute: 'Steer your bike. A tosses left, B tosses right into glowing mailboxes: +2. Grab bundles for more papers. Dodge cones, dogs and cars.',
     clockduel: 'A = jump, B = power (UP+B recover). Ride the clock hands. Knock your rival out 3 times.',
   };
   Object.entries(H).forEach(([id, s]) => { const g = MG.byId[id]; if (g) { g.howLong = g.how; g.how = s; } });

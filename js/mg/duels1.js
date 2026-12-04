@@ -233,7 +233,7 @@ const ncDef = (spec) => MG.def(Object.assign({
       // your board: a number first, then a sign, then a number (the answer becomes your new number), and so on
       // numbers are only taken when you press B — climbing and swinging past them is always free
       if (m.pressed(i, 'b')) P.grabBuf = 0.25; P.grabBuf = Math.max(0, (P.grabBuf || 0) - dt);
-      if (P.st !== 'ground' && P.grabBuf > 0) S.tags.forEach(t => { if (t.t > 0 || P.grabBuf <= 0 || Math.abs(t.x - P.x) > 22 || Math.abs(t.y - (P.y - 46)) > 34) return; P.grabBuf = 0;
+      if (P.st !== 'ground' && P.grabBuf > 0) S.tags.forEach(t => { if (t.t > 0 || P.grabBuf <= 0 || Math.abs(t.x - P.x) > 20 || Math.abs(t.y - (P.y - 46)) > 28) return; P.grabBuf = 0;
         if (P.tot !== null && P.op === null) return; // you need a sign first: climb straight past
         const res = P.tot === null ? t.v : NC.apply(P.tot, P.op, t.v);
         if (res === null) { if (P.nope <= 0) { P.nope = 0.6; P.last = `${P.tot} ÷ ${t.v} ✖`; P.lastT = 1.2; if (!m.bot(i)) Sfx.bad(); } return; }
