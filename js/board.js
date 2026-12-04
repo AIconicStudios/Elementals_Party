@@ -970,23 +970,27 @@ Object.assign(Shell, {
   boardOpts: { rounds: 12, bonus: true, info: false },
   scr_boardsetup(g) {
     this.logo(g, 640, 70, 0.42);
-    this.text(g, '🎲 The Crossing', 640, 196, 36, '#ffe680');
+    this.text(g, this.boardOpts.map === 'ludo' ? '🎲 Ludo' : '🎲 The Crossing', 640, 196, 36, '#ffe680');
     const O = this.boardOpts, R_ = [10, 12, 15, 20];
     O.style = 'print'; if (O.map === 'star') O.map = null;
-    const items = [
-      { label: `Rounds: ◀ ${O.rounds} ▶`, sub: 'Left / Right to change', lr: d => { O.rounds = R_[(R_.indexOf(O.rounds) + d + R_.length) % R_.length]; }, col: '#8fd8ff' },
-      { label: `Bonus stars: ◀ ${O.bonus ? 'ON' : 'OFF'} ▶`, sub: O.bonus ? `A secret 1–${O.rounds <= 12 ? 2 : 3} extra stars at the end` : 'No bonus stars', lr: () => { O.bonus = !O.bonus; }, col: '#ffcc33' },
-      { label: `Show board info: ◀ ${O.info ? 'ON' : 'OFF'} ▶`, sub: O.info ? 'Shows where the star goes next, the Alternator\'s next move and the zoo\'s hunger' : 'Hidden — keep everyone guessing', lr: () => { O.info = !O.info; }, col: '#c8a0ff' },
+    const LD = O.map === 'ludo', G_ = [2, 3, 4]; if (!O.ludoGoal) O.ludoGoal = 4;
+    let items = [
+      { ludoOnly: 1, label: `Tokens to win: ◀ ${O.ludoGoal} ▶`, sub: O.ludoGoal === 4 ? 'Classic: bring all 4 tokens home (a long game)' : `Quick game: first to get ${O.ludoGoal} tokens home wins`, lr: d => { O.ludoGoal = G_[(G_.indexOf(O.ludoGoal) + d + G_.length) % G_.length]; }, col: '#8fd8ff' },
+      { ludoHide: 1, label: `Rounds: ◀ ${O.rounds} ▶`, sub: 'Left / Right to change', lr: d => { O.rounds = R_[(R_.indexOf(O.rounds) + d + R_.length) % R_.length]; }, col: '#8fd8ff' },
+      { ludoHide: 1, label: `Bonus stars: ◀ ${O.bonus ? 'ON' : 'OFF'} ▶`, sub: O.bonus ? `A secret 1–${O.rounds <= 12 ? 2 : 3} extra stars at the end` : 'No bonus stars', lr: () => { O.bonus = !O.bonus; }, col: '#ffcc33' },
+      { ludoHide: 1, label: `Show board info: ◀ ${O.info ? 'ON' : 'OFF'} ▶`, sub: O.info ? 'Shows where the star goes next, the Alternator\'s next move and the zoo\'s hunger' : 'Hidden — keep everyone guessing', lr: () => { O.info = !O.info; }, col: '#c8a0ff' },
       // (the classic look is retired: every board uses the Party Print style)
-      ...(O.style === 'print' ? [{ label: `Board: ◀ ${O.map && BD.MAPS && BD.MAPS[O.map] ? BD.MAPS[O.map].icon + ' ' + BD.MAPS[O.map].name : '🎲 The Crossing'} ▶`, sub: O.map && BD.MAPS[O.map] ? BD.MAPS[O.map].blurb : 'The original board: guardians, banks, Holds and raids', lr: d => { const L = [null, 'pirate', 'volcano', 'clock', 'jungle', 'carnival', 'desert', 'spy']; O.map = L[(L.indexOf(O.map || null) + d + L.length) % L.length]; }, col: '#ffcc33' }] : []),
-      { label: '▶ Start the party!', sub: `${O.rounds} rounds · Final Frenzy in the last 5`, fn: () => Board.start(this.players(), Object.assign({}, O)), col: '#7cf06a' },
+      ...(O.style === 'print' ? [{ label: `Board: ◀ ${O.map && BD.MAPS && BD.MAPS[O.map] ? BD.MAPS[O.map].icon + ' ' + BD.MAPS[O.map].name : '🎲 The Crossing'} ▶`, sub: O.map && BD.MAPS[O.map] ? BD.MAPS[O.map].blurb : 'The original board: guardians, banks, Holds and raids', lr: d => { const L = [null, 'pirate', 'volcano', 'clock', 'jungle', 'carnival', 'desert', 'spy', 'ludo']; O.map = L[(L.indexOf(O.map || null) + d + L.length) % L.length]; }, col: '#ffcc33' }] : []),
+      { label: '▶ Start the party!', sub: LD ? `Ludo · first to ${O.ludoGoal} tokens home · a minigame every 5 rounds` : `${O.rounds} rounds · Final Frenzy in the last 5`, fn: () => Board.start(this.players(), Object.assign({}, O)), col: '#7cf06a' },
     ];
+    items = items.filter(it => (LD ? !it.ludoHide : !it.ludoOnly));
+    if (this.sel >= items.length) this.sel = items.length - 1;
     if (this.any('left') && items[this.sel] && items[this.sel].lr) { items[this.sel].lr(-1); Sfx.click(); }
     if (this.any('right') && items[this.sel] && items[this.sel].lr) { items[this.sel].lr(1); Sfx.click(); }
     items.forEach(it => { if (!it.fn) it.fn = () => it.lr(1); });
     this.menuList(g, items, 90, 228, 470, 62, items.length > 5 ? 72 : 84);
     this.panel(g, 620, 236, 600, 400);
-    const lines = ['⭐ Buy stars at the bank where the star is — it moves after every sale.', '🏰 Stash coins and stars in your Hold (your Gate space) to keep them safe…', '🏴‍☠️ …but rivals can RAID it! Day: mostly nothing. Night: rich pickings. Golden hour: best for stars.', '🐕 Guard dogs, traps and padlocks protect Holds.', '🔥 The last 5 rounds: double spaces and DUELS when you land on a rival.', '🏡 A Hold can\'t be raided while its owner is within 5 spaces of home.'];
+    const lines = LD ? ['🎲 Roll a 6 to bring a token out of rest. All 4 tokens can be out — you pick which one moves.', '💥 Land on a rival to send it back to rest. ☆ squares are safe.', '🔙 Hit back: a rival exactly your roll behind you? Count back and kill it — your token stays put.', '↔️ Side by side across a lane with the middle square empty? That\'s a kill too!', '🎁 Gift squares and minigames give power cards: Lucky Six, Pick a Number, Turbo, Shield, Swap, Free Spawn, Bomb, Freeze.', '🏁 Exact roll to get home. A 6, a kill or a token home = roll again.'] : ['⭐ Buy stars at the bank where the star is — it moves after every sale.', '🏰 Stash coins and stars in your Hold (your Gate space) to keep them safe…', '🏴‍☠️ …but rivals can RAID it! Day: mostly nothing. Night: rich pickings. Golden hour: best for stars.', '🐕 Guard dogs, traps and padlocks protect Holds.', '🔥 The last 5 rounds: double spaces and DUELS when you land on a rival.', '🏡 A Hold can\'t be raided while its owner is within 5 spaces of home.'];
     lines.forEach((l, k) => this.wrap(g, l, 650, 276 + k * 60, 540, 22, 16, '#fff'));
     this.hints(g, [['A', 'Choose'], ['B', 'Back']]);
     if (this.any('b')) this.go('menu');
