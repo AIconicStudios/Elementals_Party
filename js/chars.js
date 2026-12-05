@@ -186,7 +186,7 @@ const Char = {
   ],
   fullBody(g, r, el, C, skin, mood, faceMood, o, t, seed, walk, out, squash, face, idle, color) {
     const h = r * 0.7, hy = -r * 0.32, tx = r * 0.01, ty = hy + h * 1.3, ground = r * 1.25;
-    const P = o.noArms ? null : (o.hands || this.handPose(faceMood, t, seed, walk, idle));
+    const P = o.noArms ? null : (o.hands || (o.hold ? this.holdPose(o.holdPose || 'aim', t, seed, walk) : null) || this.handPose(faceMood, t, seed, walk, idle));
     // far hand, then the feet, then the cape (all behind the torso)
     if (P) this.floatHand(g, h, C, tx + P.f.x * h, ty + P.f.y * h, P.f, false, faceMood);
     if (!o.noFeet) {
@@ -219,6 +219,8 @@ const Char = {
       if (P.wave && h > 9) { g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = h * 0.035; g.lineCap = 'round'; for (const k of [0, 1]) { g.beginPath(); g.arc(tx + P.n.x * h, ty + P.n.y * h, h * (0.34 + k * 0.1), -Math.PI * 0.95, -Math.PI * 0.62); g.stroke(); } }
       // the near glove never covers the face: if a pose would put it inside the head, slide it out to the edge
       let nx = tx + P.n.x * h, ny = ty + P.n.y * h; { const dx = nx, dy = ny - hy, d = Math.hypot(dx, dy), R = h * 1.1; if (d < R) { const k = d > 0.001 ? R / d : 1; nx = d > 0.001 ? dx * k : -R; ny = hy + (d > 0.001 ? dy * k : 0); } }
+      // a held thing sits in the near glove (drawn first so the glove wraps round it); frame: origin at the glove, forward = -x
+      if (o.hold) { g.save(); g.translate(nx, ny); o.hold(g, h, P); g.restore(); }
       this.floatHand(g, h, C, nx, ny, P.n, true, faceMood);
     }
     // effects that belong to the head ride along with it
@@ -233,6 +235,26 @@ const Char = {
     this.mitt(g, h * (near ? 0.9 : 0.8), C, X, Y, Math.atan2(-Math.sin(d), -Math.cos(d)), near, mood, H.m, H.o);
   },
   // hand positions (head radii from the torso centre) and finger directions (deg: 0 back, 90 down, 180 forward, -90 up)
+  // hands for holding things: 'aim' (both hands forward on a weapon), 'carry' (in front, at the chest), 'overhead' (both up, holding it high)
+  holdPose(kind, t, seed, walk) {
+    const S = (x, y, d, op, mi) => ({ x, y, d, o: !!op, m: !!mi }), sw = walk > 0.1 ? Math.sin(t * 14 + seed) * 0.05 : Math.sin(t * 3 + seed) * 0.02;
+    if (kind === 'overhead') return { n: S(-0.55, -2.05 + sw, -95, 1, 1), f: S(0.35, -2.0 - sw, -85, 1, 1) };
+    if (kind === 'carry') return { n: S(-1.05, -0.05 + sw, 175), f: S(-0.75, 0.0 - sw, 170) };
+    if (kind === 'side') return { n: S(-0.95, 0.3 + sw, 120), f: S(0.84, 0.12 - sw, 74) };
+    return { n: S(-1.2, 0.02 + sw, 180), f: S(-0.78, 0.12 + sw, 175) };
+  },
+  // a chunky toy blaster held in the glove, barrel pointing forward (-x); h = head radius
+  gun(g, h, col = '#4a5060', big = false) {
+    const L = h * (big ? 1.5 : 1.15), H = h * 0.3, sh = c => this.shade(c, -0.35);
+    g.fillStyle = sh(col); g.beginPath(); g.roundRect(-h * 0.08, -H * 0.1, H * 0.85, H * 1.5, H * 0.25); g.fill(); // grip
+    const bg = g.createLinearGradient(0, -H, 0, H * 0.4); bg.addColorStop(0, this.shade(col, 0.35)); bg.addColorStop(1, sh(col));
+    g.fillStyle = bg; g.beginPath(); g.roundRect(-L, -H * 0.95, L + h * 0.5, H * 1.05, H * 0.35); g.fill(); // body
+    g.fillStyle = '#2a2e38'; g.beginPath(); g.roundRect(-L - h * 0.22, -H * 0.72, h * 0.3, H * 0.6, H * 0.15); g.fill(); // muzzle
+    g.fillStyle = '#ffd34d'; g.fillRect(-L * 0.55, -H * 0.62, L * 0.28, H * 0.22); // stripe
+    g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = Math.max(0.8, h * 0.035); g.beginPath(); g.roundRect(-L, -H * 0.95, L + h * 0.5, H * 1.05, H * 0.35); g.stroke();
+  },
+  // where the near glove ends up in world space (for muzzles and thrown things): x,y = Char.draw centre, face = 1 right / -1 left
+  handAt(x, y, r, face, pose = 'aim') { const h = r * 0.7, P = this.holdPose(pose, 0, 0, 0).n; return { x: x - face * P.x * h, y: y + r * 0.59 + P.y * h }; },
   handPose(mood, t, seed, walk, idle) {
     const S = (x, y, d, op, mi) => ({ x, y, d, o: !!op, m: !!mi });
     const bn = Math.sin(t * 3.1 + seed) * 0.045, bf = Math.sin(t * 3.1 + seed + 1.9) * 0.045, shake = Math.sin(t * 40) * 0.05;
@@ -694,6 +716,15 @@ const Char = {
       g.restore();
     } else if (kind === 'refcap') { // a referee's cap with a peak, sitting on top
       g.translate(-r * 0.42, r * 0.02); g.fillStyle = '#1a1a1a'; g.beginPath(); g.ellipse(0, 0, r * 0.62, r * 0.32, 0, Math.PI, 0); g.fill(); g.fillRect(-r * 1.02, -r * 0.04, r * 0.5, r * 0.08); g.fillStyle = '#fff'; g.fillRect(-r * 0.55, -r * 0.12, r * 1.1, r * 0.05);
+    } else if (kind === 'seccap') { // a security guard's peaked cap with a gold badge
+      g.translate(-r * 0.42, r * 0.02); g.fillStyle = '#1e2a4a'; g.beginPath(); g.moveTo(-r * 0.6, 0); g.quadraticCurveTo(-r * 0.62, -r * 0.42, 0, -r * 0.46); g.quadraticCurveTo(r * 0.66, -r * 0.42, r * 0.62, 0); g.closePath(); g.fill();
+      g.fillStyle = '#111827'; g.beginPath(); g.ellipse(-r * 0.78, r * 0.02, r * 0.36, r * 0.08, -0.08, 0, 7); g.fill(); g.fillStyle = '#2e3c66'; g.fillRect(-r * 0.6, -r * 0.1, r * 1.22, r * 0.1);
+      g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(-r * 0.36, -r * 0.34); g.lineTo(-r * 0.24, -r * 0.28); g.lineTo(-r * 0.26, -r * 0.15); g.lineTo(-r * 0.36, -r * 0.1); g.lineTo(-r * 0.46, -r * 0.15); g.lineTo(-r * 0.48, -r * 0.28); g.closePath(); g.fill();
+    } else if (kind === 'flatcap') { // a grumpy neighbour's tweed flat cap
+      g.translate(-r * 0.42, r * 0.04); const cg = g.createLinearGradient(0, -r * 0.4, 0, 0); cg.addColorStop(0, '#8a7a5a'); cg.addColorStop(1, '#5a4a32'); g.fillStyle = cg;
+      g.beginPath(); g.moveTo(r * 0.62, 0); g.quadraticCurveTo(r * 0.5, -r * 0.42, -r * 0.1, -r * 0.38); g.quadraticCurveTo(-r * 0.75, -r * 0.3, -r * 0.98, r * 0.02); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(40,30,20,0.35)'; g.lineWidth = Math.max(0.6, r * 0.02); for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(r * (0.5 - k * 0.3), -r * 0.05); g.lineTo(r * (0.4 - k * 0.3), -r * 0.34); g.stroke(); }
+      g.fillStyle = '#4a3c28'; g.beginPath(); g.arc(-r * 0.05, -r * 0.38, r * 0.05, 0, 7); g.fill();
     } else if (kind === 'tophat') {
       g.translate(-r * 0.42, r * 0.02); g.fillStyle = '#1a1a2a'; g.fillRect(-r * 0.34, -r * 0.62, r * 0.68, r * 0.62); g.beginPath(); g.ellipse(0, 0, r * 0.62, r * 0.1, 0, 0, 7); g.fill(); g.fillStyle = '#e8323e'; g.fillRect(-r * 0.34, -r * 0.18, r * 0.68, r * 0.1); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(-r * 0.28, -r * 0.58, r * 0.1, r * 0.4);
     } else if (kind === 'chefhat') {

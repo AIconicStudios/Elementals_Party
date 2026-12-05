@@ -195,7 +195,7 @@ MG.def({
       const [x, y] = this.SPOT[i], p = m.players[i], hold = S.ph === 'play' && S.hold === i && !S.fly;
       MGH.shadow(g, x, y + 46, 40, 0.3);
       g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.ellipse(x, y + 46, 52, 16, 0, 0, 7); g.fill();
-      Char.draw(g, x, y, 38, p.el.id, p.color, { mood: MGH.persona(!S.alive[i] ? 'out' : hold ? (fizz > 0.6 ? 'scared' : 'nervous') : 'happy', p.el.id), seed: i * 1.7, look: { x: (640 - x) / 400, y: (400 - y) / 300 }, alpha: S.alive[i] ? 1 : 0.35, hands: hold ? { n: { x: -0.4, y: -1.6, d: -90, o: true, m: true }, f: { x: 0.4, y: -1.6, d: -90, o: true, m: false } } : undefined });
+      Char.draw(g, x, y, 38, p.el.id, p.color, { mood: MGH.persona(!S.alive[i] ? 'out' : hold ? (fizz > 0.6 ? 'scared' : 'nervous') : 'happy', p.el.id), seed: i * 1.7, look: { x: (640 - x) / 400, y: (400 - y) / 300 }, alpha: S.alive[i] ? 1 : 0.35, hands: hold ? { n: { x: -0.82, y: -2.5, d: -60, o: true, m: true }, f: { x: 0.82, y: -2.5, d: -120, o: true, m: false } } : undefined });
       if (S.aim[i] >= 0 && hold) { const [tx, ty] = this.SPOT[S.aim[i]]; g.strokeStyle = 'rgba(255,230,120,0.7)'; g.lineWidth = 5; g.setLineDash([10, 10]); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (tx - x) * 0.4, y + (ty - y) * 0.4); g.stroke(); g.setLineDash([]); }
       MGH.text(g, p.name, x, y + 80, 18, p.color, 'center', 'bold');
     }
@@ -203,7 +203,7 @@ MG.def({
     let bx, by;
     if (S.ph === 'play') {
       if (S.fly) { const [x0, y0] = this.SPOT[S.fly.from], [x1, y1] = this.SPOT[S.fly.to], k = S.fly.t; bx = x0 + (x1 - x0) * k; by = y0 - 70 + (y1 - y0) * k - Math.sin(Math.PI * k) * 120; }
-      else { [bx, by] = this.SPOT[S.hold]; by -= 76; }
+      else { [bx, by] = this.SPOT[S.hold]; by -= 70; }
       const sh = fizz > 0.7 ? Math.sin(m.t * 60) * 3 : 0;
       g.fillStyle = '#2a2a3a'; g.beginPath(); g.arc(bx + sh, by, 24, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(bx - 8 + sh, by - 8, 7, 0, 7); g.fill();
       g.fillStyle = '#6a6a7a'; g.fillRect(bx - 6 + sh, by - 32, 12, 10);

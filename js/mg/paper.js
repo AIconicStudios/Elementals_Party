@@ -150,7 +150,7 @@ MG.def({
     S.stars.forEach(s => ents.push({ y: s.y, f: () => { const hide = S.fold && this.half(S.fold.tab, s.x, s.y); if (hide) return; if (s.fresh > 0) g.globalAlpha = 1 - s.fresh; this.pstar(g, s.x, s.y - 10 - Math.sin(s.ph * 3) * 4, 18, s.col, Math.sin(s.ph) * 0.2); g.globalAlpha = 1; } }));
     S.b.forEach((b, i) => ents.push({ y: b.y, f: () => {
       if (S.fold && this.half(S.fold.tab, b.x, b.y) && !this.onCrease(S.fold.tab, b)) return;
-      const p = m.players[i]; g.save(); if (b.flip > 0) { g.translate(b.x, b.y); g.scale(Math.cos(b.flip / 0.4 * Math.PI), 1); g.translate(-b.x, -b.y); }
+      const p = m.players[i]; g.save(); if (b.flip > 0) { const q = b.flip / 0.4; g.translate(b.x, b.y - Math.sin(q * Math.PI) * 26); g.rotate(q * Math.PI * 2); g.translate(-b.x, -b.y); }
       if (b.stun > 0) g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 20);
       MGH.drawBody(g, b, p, '', b.stun > 0 ? 'dizzy' : b.carry >= 3 ? 'proud' : b.dash > 0 ? 'determined' : 'happy'); g.restore();
       for (let k = 0; k < b.carry; k++) this.pstar(g, b.x - 16 + k * 16, b.y - 96 - k * 4, 11, this.PAPER[(i + k) % this.PAPER.length], 0.2);

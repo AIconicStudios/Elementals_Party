@@ -126,18 +126,19 @@
         g.fillStyle = '#2a6a3a'; g.fillRect(SLEN, SFY - 110, 70, 110); g.fillStyle = '#4aff8a'; g.fillRect(SLEN + 8, SFY - 130, 54, 16); MGH.text(g, 'EXIT', SLEN + 35, SFY - 118, 13, '#0a2a10', 'center', 'bold');
         SDEF.cps.forEach(c => { if (c < 100) return; g.fillStyle = P.cp >= c ? '#4aff8a' : '#5a6a7a'; g.fillRect(c - 2, SFY - 18, 4, 18); g.beginPath(); g.arc(c, SFY - 20, 4, 0, 7); g.fill(); });
         // guards with flashlight cones
-        P.guards.forEach(G => { const x = G.x, z = zoneOf(x), lit = z < 0 || P.dark[z] <= 0;
-          if (!G.ko) { g.fillStyle = lit ? 'rgba(255,250,200,0.13)' : 'rgba(180,200,255,0.06)'; g.beginPath(); g.moveTo(x + G.dir * 8, SFY - 50); g.lineTo(x + G.dir * 250, SFY - 50 - 250 * 0.38 - 26); g.lineTo(x + G.dir * 250, SFY + 0); g.closePath(); g.fill(); }
-          g.save(); g.translate(x, SFY); if (G.ko) g.rotate(-Math.PI / 2 * G.dir);
-          g.fillStyle = '#2a2a3a'; g.fillRect(-10, -26, 8, 26); g.fillRect(2, -26, 8, 26); g.fillStyle = '#3a4a7a'; g.fillRect(-13, -56, 26, 32); g.fillStyle = '#e0b090'; g.beginPath(); g.arc(0, -64, 10, 0, 7); g.fill();
-          g.fillStyle = '#2a3a6a'; g.fillRect(-12, -76, 24, 8); g.fillRect(G.dir > 0 ? 0 : -16, -71, 16, 4); g.fillStyle = '#111'; g.beginPath(); g.arc(G.dir * 4, -65, 1.8, 0, 7); g.fill();
-          g.fillStyle = '#ffd84a'; g.fillRect(G.dir > 0 ? 10 : -20, -48, 10, 6); g.restore();
+        P.guards.forEach(G => { const x = G.x, z = zoneOf(x), lit = z < 0 || P.dark[z] <= 0, GR = 20, hx = x + G.dir * 26, hy = SFY - 36;
+          if (!G.ko) { const cg = g.createLinearGradient(hx, 0, x + G.dir * 250, 0); cg.addColorStop(0, lit ? 'rgba(255,250,200,0.32)' : 'rgba(180,200,255,0.14)'); cg.addColorStop(1, 'rgba(255,250,200,0.02)');
+            g.fillStyle = cg; g.beginPath(); g.moveTo(hx + G.dir * 10, hy); g.lineTo(x + G.dir * 250, SFY - 50 - 250 * 0.38 - 26); g.lineTo(x + G.dir * 250, SFY + 0); g.closePath(); g.fill(); }
+          if (G.ko) { g.save(); g.translate(x, SFY - GR * 0.7); g.rotate(-Math.PI / 2 * G.dir); Char.npc(g, 0, 0, GR, 'security', { mood: 'dizzy', t, noShadow: true, look: { x: G.dir, y: 0 } }); g.restore(); }
+          else Char.npc(g, x, SFY - GR * 1.15, GR, 'security', { mood: G.wait > 0 ? 'neutral' : 'determined', t: t + x * 0.01, walk: G.wait > 0 ? 0 : 1, look: { x: G.dir, y: 0 },
+            hands: { n: { x: -1.3, y: -0.55, d: 180, o: false, m: false }, f: { x: 0.8, y: 0.2, d: 80, o: false, m: false } },
+            hold: (q, h) => { q.fillStyle = '#3a3e48'; q.beginPath(); q.roundRect(-h * 0.7, -h * 0.16, h * 0.9, h * 0.32, h * 0.08); q.fill(); q.fillStyle = '#5a5e6a'; q.beginPath(); q.roundRect(-h * 0.95, -h * 0.24, h * 0.34, h * 0.48, h * 0.08); q.fill(); q.fillStyle = '#fff8c0'; q.beginPath(); q.ellipse(-h * 0.97, 0, h * 0.06, h * 0.2, 0, 0, 7); q.fill(); } });
           if (G.ko) MGH.text(g, 'z z', x - G.dir * 30, SFY - 30 - Math.sin(t * 3) * 4, 14, '#aab', 'center', 'bold');
-          else if (G.wait > 0) MGH.text(g, '…', x, SFY - 90, 16, '#fff', 'center', 'bold'); });
+          else if (G.wait > 0) MGH.text(g, '…', x, SFY - 62, 16, '#fff', 'center', 'bold'); });
         // the player
         const px = P.x, flick = P.stun > 0 && Math.sin(t * 30) > 0;
         if (!flick) { if (P.hang) { hero(g, m, i, px, SPIPE + 70, 17, 'nervous', { look: { x: P.face, y: -0.5 }, noShadow: true, hands: { n: { x: -0.3, y: -2.2, d: -90, o: false, m: true }, f: { x: 0.3, y: -2.2, d: -90, o: false, m: false } } }); }
-          else if (P.crouch) { g.save(); g.translate(px, P.y); g.scale(1.1, 0.62); hero(g, m, i, 0, 0, 17, 'determined', { look: { x: P.face, y: 0 }, noShadow: true, walk: 1, t: P.run / 30 }); g.restore(); }
+          else if (P.crouch) { const sw = Math.sin(P.run / 30 * 9) * (Math.abs(m.axis(i).x) > 0.3 ? 0.18 : 0); hero(g, m, i, px, P.y + 3, 15, 'determined', { look: { x: P.face, y: 0.3 }, noShadow: true, t: P.run / 30, hands: { n: { x: -1.15, y: 0.35 + sw * 0.3, d: 150, o: false, m: false }, f: { x: -0.6, y: 0.4, d: 140, o: false, m: false } }, feet: [{ x: -0.5 + sw, lift: 0, tip: 0 }, { x: 0.55 - sw, lift: 0, tip: 0 }] }); }
           else hero(g, m, i, px, P.y, 17, P.alert > 0.4 ? 'scared' : 'determined', { look: { x: P.face, y: 0 }, noShadow: true, walk: Math.abs(m.axis(i).x) > 0.3 ? 1 : 0, t: P.run / 40 }); }
         if (P.alert > 0.02) { const ay = (P.hang ? SPIPE + 70 : P.y) - (P.crouch ? 52 : 86); g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(px - 22, ay, 44, 7); g.fillStyle = P.alert > 0.6 ? '#ff3a3a' : '#ffb030'; g.fillRect(px - 22, ay, 44 * Math.min(1, P.alert), 7); MGH.text(g, '!', px, ay - 4, 16, P.alert > 0.6 ? '#ff3a3a' : '#ffb030', 'center', 'bold'); }
         g.restore();
@@ -319,17 +320,12 @@
         if (P.setT > 0) { g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(P.x - 24, y - 88, 48, 8); g.fillStyle = col; g.fillRect(P.x - 24, y - 88, 48 * P.setT / 1.2, 8); }
         MGH.text(g, m.players[i].name, P.x, y - 92 - (P.setT > 0 ? 10 : 0), 12, col, 'center', 'bold'); });
       // the neighbour
-      { const y = this.actorY(N), x = N.x, ang = N.chase >= 0, sh = N.react > 0 ? Math.sin(t * 40) * 3 : 0, bob = Math.abs(Math.sin(t * (ang ? 14 : 8))) * 3;
-        g.save(); g.translate(x + sh, y - bob);
-        g.fillStyle = '#3a3a5a'; g.fillRect(-14, -34, 11, 34); g.fillRect(3, -34, 11, 34); g.fillStyle = '#222'; g.fillRect(-16, -6, 14, 6); g.fillRect(2, -6, 14, 6);
-        g.fillStyle = '#f4f4f0'; g.beginPath(); g.ellipse(0, -58, 26, 30, 0, 0, 7); g.fill(); g.strokeStyle = '#c84a3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(-12, -86); g.lineTo(-12, -32); g.moveTo(12, -86); g.lineTo(12, -32); g.stroke();
-        const skin = N.react > 0 && N.said.includes('BLUE') ? '#7ab8f0' : N.react > 0 || ang ? '#f08a7a' : '#f0c8a0';
-        g.fillStyle = skin; g.beginPath(); g.arc(0, -104, 20, 0, 7); g.fill(); g.fillStyle = '#8a6a5a'; g.fillRect(-20, -108, 6, 12); g.fillRect(14, -108, 6, 12);
-        g.fillStyle = '#4a3a3a'; g.beginPath(); g.ellipse(N.face * 5, -96, 12, 4, 0, 0, 7); g.fill(); // moustache
-        g.strokeStyle = '#222'; g.lineWidth = 3; g.beginPath(); g.moveTo(N.face * 2 - 6, -116); g.lineTo(N.face * 2 + 1, -112); g.moveTo(N.face * 2 + 14, -116); g.lineTo(N.face * 2 + 7, -112); g.stroke();
-        g.fillStyle = '#111'; g.beginPath(); g.arc(N.face * 2 - 2, -108, 2.2, 0, 7); g.arc(N.face * 2 + 10, -108, 2.2, 0, 7); g.fill();
-        g.fillStyle = skin; g.save(); g.translate(N.face * 22, -72); g.rotate(ang ? N.face * -1.2 + Math.sin(t * 16) * 0.4 : 0.2 * N.face); g.fillRect(-5, 0, 10, 30); g.restore(); g.fillRect(-N.face * 26, -72, 9, 28);
-        g.restore();
+      { let y = this.actorY(N); const x = N.x, ang = N.chase >= 0, sh = N.react > 0 ? Math.sin(t * 40) * 3 : 0, bob = Math.abs(Math.sin(t * (ang ? 14 : 8))) * 3;
+        const NR = 30, walking = N.climb || N.wait <= 0 && N.task <= 0, blue = N.react > 0 && N.said && N.said.includes('BLUE');
+        Char.npc(g, x + sh, y - NR * 1.15, NR, 'grump', { mood: N.react > 0 ? (blue ? 'sad' : 'shock') : ang ? 'angry' : 'grim', t: t * (ang ? 1.6 : 1), walk: walking ? 1 : 0, look: { x: N.face, y: 0 },
+          hands: ang ? { n: { x: -1.35, y: -0.9 + Math.sin(t * 16) * 0.2, d: 175, o: false, m: false }, f: { x: 0.9, y: -0.6 - Math.sin(t * 16) * 0.2, d: 170, o: false, m: false } } : undefined });
+        if (blue) { g.fillStyle = 'rgba(60,120,230,0.55)'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(x + Math.sin(k * 2.1) * 18, y - 62 + Math.cos(k * 1.7) * 14, 7 + (k % 3) * 2, 0, 7); g.fill(); } }
+        y += 58;
         if (N.saidT > 0 && N.said) { g.font = 'bold 16px Arial'; const w = g.measureText(N.said).width + 20; g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - 168, w, 28, 10) : g.rect(x - w / 2, y - 168, w, 28); g.fill(); g.strokeStyle = '#333'; g.lineWidth = 2; g.stroke(); MGH.text(g, N.said, x, y - 148, 16, ang ? '#c82020' : '#333', 'center', 'bold'); }
         else if (N.goal && N.task > 0 && N.react <= 0 && N.chase < 0) MGH.text(g, `…${N.goal.act}`, x, y - 140, 13, '#555', 'center', 'bold'); }
       S.fx.forEach(f => { const y = FLOORS[f.f] - 130 - f.t * 40; g.globalAlpha = Math.max(0, 1 - f.t / 1.4); MGH.text(g, f.txt, f.x, y, 26, f.c, 'center', 'bold'); if (f.k === 'boom') MGH.text(g, '💥', f.x + 30, y + 10, 30, '#fff', 'center'); g.globalAlpha = 1; });

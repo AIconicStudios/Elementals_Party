@@ -7,7 +7,17 @@
   // ---------------------------------------------------------------- move the NPCs out of the way
   const MOVE = [30, 31, 32, 33, 34];
   MOVE.forEach(k => { CLAN[k + 10] = CLAN[k]; PERSONA[k + 10] = PERSONA[k]; Char.OUTFIT[k + 10] = Char.OUTFIT[k]; Char.IRIS[k + 10] = Char.IRIS[k]; if (FACEACC[k] !== undefined) { FACEACC[k + 10] = FACEACC[k]; delete FACEACC[k]; } });
-  Char.NPC = { ref: 40, host: 41, chef: 42, guard: 43, sensei: 44 };
+  Char.NPC = { ref: 40, host: 41, chef: 42, guard: 43, sensei: 44, security: 45, grump: 46 };
+  // 45: night security guard (navy uniform, peaked cap) · 46: the grumpy neighbour (vest + braces, flat cap, moustache)
+  CLAN[45] = { wrap: '#2a3456', wrap2: '#ffd34d', hem: '#ffd34d', pattern: 'plain', orn: 'seccap', glove: '#2a2e3a', cuff: '#1e2a4a', shoe: '#14161c', sole: '#3a3a44', lace: '#14161c', boot: true };
+  CLAN[46] = { wrap: '#8a7a5a', wrap2: '#5a4a32', hem: '#5a4a32', pattern: 'plain', orn: 'flatcap', glove: '#f0e0c8', cuff: '#c8302a', shoe: '#5a3a20', sole: '#2a1a10', lace: '#2a1a10' };
+  Char.OUTFIT[45] = { style: 0, top: '#2e3c66', trim: '#c8d0e0', bottoms: '#1e2440', badge: '#ffd34d' };
+  Char.OUTFIT[46] = { style: 3, top: '#f4f2ea', trim: '#c8302a', bottoms: '#4a5470' };
+  // 47: the jungle base's red-beret trooper (enemy soldier, same round species)
+  CLAN[47] = { wrap: '#a8303a', wrap2: '#5a1a20', hem: '#5a1a20', pattern: 'plain', orn: null, glove: '#2a2a30', cuff: '#a8303a', shoe: '#2a2420', sole: '#1a1410', lace: '#1a1410', boot: true };
+  Char.OUTFIT[47] = { style: 8, top: '#6a3a2a', trim: '#2a2a30', bottoms: '#3a3a48', stripe: '#ff5a4a' };
+  PERSONA[47] = 2; Char.IRIS[47] = '#6a2a2a'; FACEACC[47] = 'stubble'; EL_BASE[47] = 2; Char.NPC.trooper = 47;
+  PERSONA[45] = 3; PERSONA[46] = 2; Char.IRIS[45] = '#3a4a6a'; Char.IRIS[46] = '#5a4a3a'; FACEACC[45] = 'stubble'; FACEACC[46] = 'moustache';
 
   // ---------------------------------------------------------------- the new heroes' data
   window.HEROES3 = [
@@ -22,7 +32,7 @@
   Object.assign(Char.IRIS, { 30: '#4a6a3a', 31: '#e0102e', 32: '#ffcf2a' });
   // the elemental clan each draws on (for clan powers and effects): Rook earth, Orbit air, Aurelion air
   EL_BASE[40] = EL_BASE[30]; EL_BASE[41] = EL_BASE[31]; EL_BASE[42] = EL_BASE[32]; EL_BASE[43] = EL_BASE[33]; EL_BASE[44] = EL_BASE[34];
-  EL_BASE[30] = 3; EL_BASE[31] = 2; EL_BASE[32] = 0; EL_BASE.length = 45;
+  EL_BASE[30] = 3; EL_BASE[31] = 2; EL_BASE[32] = 0; EL_BASE[45] = 3; EL_BASE[46] = 3; EL_BASE.length = 48;
   for (let k = 33; k < 40; k++) if (EL_BASE[k] === undefined) EL_BASE[k] = 0;
   // playable now: they join the roster
   window.HEROES3.forEach(h => { if (!ELEMENTS.some(e => e.id === h.id)) ELEMENTS.push(h); });

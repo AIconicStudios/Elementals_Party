@@ -699,7 +699,7 @@ const MGH = {
     const hands = o.carry ? { n: H(-0.62, -2.4, -100, 1), f: H(0.55, -2.4, -80, 1) } : tool ? { n: H(-1.1, 0.12, 150), f: H(0.82, 0.12, 80) } : undefined;
     const face = b.face && b.face.x > 0.25 ? 1 : -1, h = r * 0.7, cy = fy - r * 1.25, wx = L => b.x + (face === 1 ? -L : L), wy = Y => cy + r * 0.59 + Y * h;
     g.save(); g.translate(b.x, fy + b._sq * r * 1.5); g.rotate(b._lean); // a little dip on hard stops (no squashing, so heads keep their shape)
-    Char.draw(g, 0, -r * 1.25, r, p.el.id, p.color, { mood: MGH.persona(mood, p.el.id), look: b.face, walk: sp > 40 ? Math.min(1, sp / 160) : 0, seed: (p.i || 0) * 1.7, alpha: b.alive ? 1 : 0.4, hands });
+    Char.draw(g, 0, -r * 1.25, r, p.el.id, p.color, { mood: MGH.persona(mood, p.el.id), look: b.face, walk: sp > 40 ? Math.min(1, sp / 160) : 0, seed: (p.i || 0) * 1.7, alpha: b.alive ? 1 : 0.4, hands, hold: o.hold, holdPose: o.holdPose });
     g.restore();
     if (o.carry) { o.carry(g, b.x - face * r * 0.03, cy - r * 1.32, r); }
     else if (tool) { // tools are held in the near glove, not floating over the head

@@ -462,7 +462,7 @@ MG.def({
         for (let k = 0; k < pr.pts.length; k += 6) { g.beginPath(); g.arc(pr.pts[k], pr.pts[k + 1], 3, 0, 7); g.fill(); }
       }
       const fx = S.ropes[S.ropes.length - 1].x; MGH.plat(g, fx + 40, 220, 200, 20, 'grass'); MGH.emoji(g, '🏁', fx + 110, 190, 34);
-      if (p.fall <= 0) MGH.av(g, m, i, me.x, me.y + 6, 18, p.fin ? 'cheer' : p.fly ? 'cheer' : 'determined', { noFeet: true, look: { x: 1, y: 0 } });
+      if (p.fall <= 0) { g.save(); g.translate(me.x, me.y + 6); g.scale(0.85, 1); MGH.av(g, m, i, 0, 0, 20, p.fin ? 'cheer' : p.fly ? 'cheer' : 'determined', { noFeet: true, look: { x: 1, y: 0 } }); g.restore(); }
       g.restore();
       if (p.fall > 0) MGH.label(g, 'Splash! Climbing back…', ox + 320, oy + 170, 22, '#fff');
       g.strokeStyle = m.players[i].color; g.lineWidth = 3; g.strokeRect(ox + 2, oy + 2, 636, 336);

@@ -133,9 +133,9 @@
         g.fillStyle = '#14142a'; g.fillRect(shaft - 22, 54, 44, 618); g.strokeStyle = '#5a5a7a'; g.lineWidth = 2; g.beginPath(); g.moveTo(shaft, 54); g.lineTo(shaft, EFY(P.car) - 66); g.stroke();
         const cy = EFY(P.car); g.fillStyle = '#c8b070'; g.fillRect(shaft - 20, cy - 66, 40, 66); g.fillStyle = '#7a6a3a'; g.fillRect(shaft - 16, cy - 62, 32, 58);
         P.guards.forEach(G => { if (G.fade > 0) g.globalAlpha = Math.abs(G.fade - 0.25) * 4; const fy = EFY(G.fl);
-          if (G.stun <= 0) { g.fillStyle = 'rgba(255,255,160,0.18)'; g.beginPath(); g.moveTo(G.x + G.dir * 8, fy - 30); g.lineTo(G.x + G.dir * 90, fy - 50); g.lineTo(G.x + G.dir * 90, fy - 6); g.closePath(); g.fill(); }
-          g.fillStyle = '#1a1a1a'; g.fillRect(G.x - 9, fy - 40, 18, 30); g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(G.x, fy - 46, 8, 0, 7); g.fill(); g.fillStyle = '#111'; g.fillRect(G.x - 8, fy - 50, 16, 4); g.fillStyle = '#1a1a1a'; g.fillRect(G.x - 8, fy - 10, 6, 10); g.fillRect(G.x + 2, fy - 10, 6, 10);
-          if (G.stun > 0) for (let q = 0; q < 3; q++) MGH.star(g, G.x + Math.cos(t * 6 + q * 2) * 12, fy - 62, 4, '#ffe060', t, false);
+          if (G.stun <= 0) { g.fillStyle = 'rgba(255,255,160,0.18)'; g.beginPath(); g.moveTo(G.x + G.dir * 20, fy - 14); g.lineTo(G.x + G.dir * 90, fy - 50); g.lineTo(G.x + G.dir * 90, fy - 6); g.closePath(); g.fill(); }
+          Char.npc(g, G.x, fy - 14 * 1.15, 14, 'security', { mood: G.stun > 0 ? 'dizzy' : 'determined', t: t + G.x * 0.01, walk: G.stun > 0 ? 0 : 1, look: { x: G.dir, y: 0 }, noShadow: true, hands: G.stun > 0 ? undefined : { n: { x: -1.3, y: -0.4, d: 180, o: false, m: false }, f: { x: 0.8, y: 0.2, d: 80, o: false, m: false } }, hold: G.stun > 0 ? undefined : (q, h) => { q.fillStyle = '#3a3e48'; q.fillRect(-h * 0.7, -h * 0.16, h * 0.9, h * 0.32); q.fillStyle = '#fff8c0'; q.fillRect(-h * 0.9, -h * 0.22, h * 0.22, h * 0.44); } });
+          if (G.stun > 0) for (let q = 0; q < 3; q++) MGH.star(g, G.x + Math.cos(t * 6 + q * 2) * 12, fy - 40, 4, '#ffe060', t, false);
           g.globalAlpha = 1; });
         if (P.mode !== 'inside' && !(P.inv > 0 && P.stun <= 0 && Math.sin(t * 30) > 0.4)) { const fy = P.mode === 'ride' ? EFY(P.car) : EFY(P.fl); hero(g, m, i, P.x, fy, 14, P.stun > 0 ? 'dizzy' : 'determined', { look: { x: P.face, y: 0 } }); }
         if (P.zap > 0) { const fy = EFY(P.fl) - 30; g.strokeStyle = '#7ae8ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(P.x + P.face * 14, fy); for (let q = 1; q <= 6; q++) g.lineTo(P.x + P.face * (14 + q * 23), fy + (q % 2 ? -6 : 6)); g.stroke(); }

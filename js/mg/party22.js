@@ -289,9 +289,10 @@ MG.def({
       const p = m.players[i];
       if (b.mag) { g.save(); g.globalCompositeOperation = 'lighter'; for (let q = 0; q < 3; q++) { const ph = (m.t * 2 + q / 3) % 1; g.strokeStyle = `rgba(120,180,255,${0.5 * ph})`; g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, 210 * (1 - ph) + 20, 0, 7); g.stroke(); } g.restore(); }
       if (b.pulse > 0) { const k = 1 - b.pulse / 0.35; g.strokeStyle = `rgba(255,120,80,${1 - k})`; g.lineWidth = 10 * (1 - k) + 2; g.beginPath(); g.arc(b.x, b.y, 20 + k * 160, 0, 7); g.stroke(); }
-      MGH.drawBody(g, b, p, '', b.hit > 0 ? 'dizzy' : b.mag ? 'effort' : 'happy');
-      // horseshoe magnet held up
-      const mx = b.x + 22, my = b.y - 30 + (b.mag ? Math.sin(m.t * 40) * 1.5 : 0); g.save(); g.translate(mx, my); g.rotate(-0.4); g.lineWidth = 9; g.strokeStyle = '#e8323e'; g.beginPath(); g.arc(0, 0, 11, Math.PI, 0); g.stroke(); g.strokeStyle = '#c8ccd4'; g.beginPath(); g.moveTo(-11, 0); g.lineTo(-11, 8); g.moveTo(11, 0); g.lineTo(11, 8); g.stroke(); g.restore();
+      // the horseshoe magnet is held out in both hands, buzzing while it pulls
+      MGH.drawBody(g, b, p, '', b.hit > 0 ? 'dizzy' : b.mag ? 'effort' : 'happy', { holdPose: 'carry', hold: (q, h) => { q.rotate(-0.25 + (b.mag ? Math.sin(m.t * 40) * 0.05 : 0)); q.translate(-h * 0.45, -h * 0.1); q.rotate(-Math.PI / 2); const R = h * 0.42;
+        q.lineWidth = h * 0.3; q.lineCap = 'butt'; q.strokeStyle = '#e8323e'; q.beginPath(); q.arc(0, 0, R, Math.PI, 0); q.stroke(); q.strokeStyle = '#c8ccd4'; q.beginPath(); q.moveTo(-R, 0); q.lineTo(-R, h * 0.3); q.moveTo(R, 0); q.lineTo(R, h * 0.3); q.stroke();
+        q.strokeStyle = 'rgba(255,255,255,0.4)'; q.lineWidth = h * 0.07; q.beginPath(); q.arc(0, 0, R + h * 0.06, Math.PI * 1.15, Math.PI * 1.6); q.stroke(); } });
       b.carry.forEach((c, k) => { const a = k / Math.max(1, b.carry.length) * Math.PI * 2 + m.t * 2; this.partDraw(g, c, b.x + Math.cos(a) * 26, b.y - 4 + Math.sin(a) * 14, a, 0.8); });
     } }));
     ents.sort((a, b) => a.y - b.y).forEach(e => e.f());

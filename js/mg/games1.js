@@ -266,7 +266,7 @@ MG.def({
       const k = silent ? Math.max(0, 1 - since / 0.3) : Math.max(0, 1 - ph / 0.35);
       const bob = -k * 18, lean = Math.sin(beatN * Math.PI / 2 + i) * (silent ? k * 0.25 : 0.2);
       MGH.shadow(g, x, 612, 46 - k * 10, 0.35);
-      g.save(); g.translate(x, 560 + bob); g.rotate(lean); g.scale(1 + k * 0.08, 1 - k * 0.08);
+      g.save(); g.translate(x, 560 + bob); g.rotate(lean);
       MGH.av(g, m, i, 0, 0, 40, since < 0.2 ? 'cheer' : (silent ? 'determined' : 'happy'));
       g.restore();
       if (since < 0.25) MGH.ring(x, 540, p.color, 20, 50, 0.3);
