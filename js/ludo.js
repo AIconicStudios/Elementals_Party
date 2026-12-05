@@ -96,9 +96,11 @@ const Ludo = (() => {
   // what landing at p kills: { vic (direct), slide, to (where the killer ends up) } or null
   function killInfo(pi, p) {
     if (p === 56 || p < 0) return null;
-    const a = absOfP(pi, p); if (a >= 0 && L.bombs[a] !== undefined && L.bombs[a] !== pi) return null;
-    const vic = victimsAt(pi, p), sl = a >= 0 ? slideFrom(pi, a) : null;
-    return vic.length || sl ? { vic, slide: sl, to: sl ? sl.to : p } : null;
+    const a = absOfP(pi, p), bomb = a >= 0 && L.bombs[a] !== undefined && L.bombs[a] !== pi;
+    const vic = victimsAt(pi, p), sl = a >= 0 && !(bomb && vic.length) ? slideFrom(pi, a) : null;
+    if (bomb && !vic.length) return null; // an empty bomb square: you just blow up
+    const sb = sl && L.bombs[sl.abs] !== undefined && L.bombs[sl.abs] !== pi;
+    return vic.length || sl ? { vic, slide: sl, to: bomb || sb ? -1 : sl ? sl.to : p, bomb: bomb || sb } : null;
   }
   function addCard(pi, id) { const P = L.P[pi]; if (P.cards.length >= L.maxCards) return false; P.cards.push(id); L.stats.cards++; return true; }
 
@@ -190,7 +192,7 @@ const Ludo = (() => {
   let budget = 0;
   function applyQuick(pi, o) {
     const P = L.P[pi]; P.toks[o.k] = o.to; const ki = killInfo(pi, o.to); if (!ki) return false;
-    ki.vic.forEach(v => { L.P[v.j].toks[v.m] = -1; }); if (ki.slide) { ki.slide.vic.forEach(v => { L.P[v.j].toks[v.m] = -1; }); P.toks[o.k] = ki.slide.to; }
+    ki.vic.forEach(v => { L.P[v.j].toks[v.m] = -1; }); if (ki.slide) { ki.slide.vic.forEach(v => { L.P[v.j].toks[v.m] = -1; }); P.toks[o.k] = ki.slide.to; } if (ki.bomb) P.toks[o.k] = -1;
     return true;
   }
   function canSpend(pi, left, locked) {
@@ -225,7 +227,7 @@ const Ludo = (() => {
     else if (o.type === 'back') s = `🔙 ${t} counts back ${n}${intoCol}${ki && ki.slide ? ' and SLIDES across' : ''}: kill ${who}`;
     else if (o.to === 56) s = `🏁 ${t} goes HOME`;
     else s = `➡️ ${t} forward ${n}${intoCol}${ki ? (o.noKill ? ` — passes ${who} (no kill: keep counting)` : `${sl} 💥 kills ${who}`) : ''}`;
-    return `${dice}  ${s}`;
+    return `${dice}  ${s}${ki && ki.bomb ? ' 💣 (the bomb takes you too!)' : ''}`;
   }
 
   // ---------------------------------------------------------------- doing a move
@@ -235,6 +237,9 @@ const Ludo = (() => {
     const P = L.P[pi], p = P.toks[k];
     if (p === 56) { Sfx.star && Sfx.star(); await banner(`🏁 ${P.name} gets a token HOME!`, `${P.toks.filter(q => q === 56).length} of ${L.goal} needed.`, 1300); return false; }
     const a = absOfP(pi, p);
+    if (a >= 0 && L.bombs[a] !== undefined && L.bombs[a] !== pi && victimsAt(pi, p).length) { const ow = L.bombs[a], vic = victimsAt(pi, p); delete L.bombs[a];
+      vic.forEach(v => sendHome(v.j, v.m, o && o.type === 'back' ? 'back' : 'kills')); sendHome(pi, k, 'bombed'); MGH.shake && MGH.shake(10);
+      await banner('💥💣 KABOOM!', `${P.name} hits ${names(vic)} on ${L.P[ow].name}'s bomb — BOTH are blown back to rest!`, 1900); return true; }
     if (a >= 0 && L.bombs[a] !== undefined && L.bombs[a] !== pi) { const ow = L.bombs[a]; delete L.bombs[a]; sendHome(pi, k, 'bombed'); MGH.shake && MGH.shake(8); await banner('💣 BOOM!', `${P.name} steps on ${L.P[ow].name}'s bomb and is blown back to rest!`, 1700); return false; }
     const ki = killInfo(pi, p);
     if (ki) {
@@ -278,6 +283,7 @@ const Ludo = (() => {
     let s = (prg(pi, end) - prg(pi, p0)) / 6;
     if (end >= 51 && end <= 55) s += 55;
     if (ki) s += 110 + (ki.vic.length + (ki.slide ? ki.slide.vic.length : 0)) * 10;
+    if (ki && ki.bomb) { const vq = [...ki.vic, ...(ki.slide ? ki.slide.vic : [])].reduce((m, v) => Math.max(m, prg(v.j, L.P[v.j].toks[v.m])), 0); s = 40 + vq - prg(pi, p0); }
     const a1 = absOfP(pi, end), a0 = absOfP(pi, p0);
     if (a1 >= 0 && L.bombs[a1] !== undefined && L.bombs[a1] !== pi) return -200;
     if (a1 >= 0 && (wallAt(a1) === pi || onTrack(a1).some(q => q.j === pi && q.m !== o.k))) s += 20; if (a0 >= 0 && wallAt(a0) === pi) s -= 12;
@@ -469,7 +475,7 @@ const Ludo = (() => {
     const ch = L.ui.choice, hiTok = new Set(); let ghost = null, victim = null;
     if (ch) { const o = ch.opts[ch.sel]; ch.opts.forEach(q => { if (q.tok !== undefined) hiTok.add(ch.pi * 4 + q.tok); });
       if (o && o.value && typeof o.value === 'object') { const v = o.value;
-        if (v.type === 'move' || v.type === 'back') { const p = v.to, ki = v.noKill ? null : killInfo(ch.pi, p); ghost = p === 56 ? { x: BX + 7.5 * C, y: BY + 7.5 * C } : px(...cellP(ch.pi, ki ? ki.to : p));
+        if (v.type === 'move' || v.type === 'back') { const p = v.to, ki = v.noKill ? null : killInfo(ch.pi, p); ghost = p === 56 ? { x: BX + 7.5 * C, y: BY + 7.5 * C } : px(...cellP(ch.pi, ki && ki.to >= 0 ? ki.to : p));
           if (ki) victim = ki.slide ? px(...PATH[ki.slide.abs]) : px(...cellP(ch.pi, p)); }
         if (v.type === 'spawn') ghost = px(...PATH[START[ch.pi]]); } }
     if (ghost) { g.save(); g.strokeStyle = QCOL[ch.pi]; g.lineWidth = 4; g.setLineDash([6, 5]); g.lineDashOffset = -L.t * 20; g.beginPath(); g.arc(ghost.x, ghost.y, 19, 0, 7); g.stroke(); g.restore(); }

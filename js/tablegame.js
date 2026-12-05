@@ -171,11 +171,23 @@ const TG = (() => {
     let yy = y + 84; if (header) yy = header(g, x, yy, w) || yy;
     const ch = S.ui.choice;
     if (ch) { yy = wrap(g, ch.title, x + 16, yy + 18, w - 32, 22, 17, '#ffe680') + 4;
-      ch.opts.forEach((o, k) => { if (yy > y + h - (S.turnOrder ? 70 : 40)) return; const on = k === ch.sel; g.font = 'bold 14px Arial'; const lines = []; { let line = ''; for (const wd of o.label.split(' ')) { const tst = line ? line + ' ' + wd : wd; if (g.measureText(tst).width > w - 52 && line) { lines.push(line); line = wd; } else line = tst; } lines.push(line); }
-        const hh = 12 + lines.length * 18; g.fillStyle = o.off ? 'rgba(255,255,255,0.05)' : on ? colOf(ch.pi) : 'rgba(255,255,255,0.1)'; rr(g, x + 12, yy, w - 24, hh, 10); g.fill(); if (on) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
-        lines.forEach((ln, q) => T(g, ln, x + 24, yy + 21 + q * 18, 14, o.off ? 'rgba(255,255,255,0.35)' : '#fff')); yy += hh + 6; });
-      const o = ch.opts[ch.sel]; if (o && o.desc && yy < y + h - (S.turnOrder ? 64 : 30)) wrap(g, o.desc, x + 16, yy + 12, w - 32, 17, 13, '#c8c0ff');
-      if (ch.human) T(g, '◀ ▶ choose · Ⓐ confirm', x + w / 2, y + h - 14, 13, '#fff', 'center'); else T(g, `${S.P[ch.pi].name} is thinking…`, x + w / 2, y + h - 14, 13, '#c8c0ff', 'center'); }
+      // the hint sits above the turn-order row; the options scroll so the selected one is always in view
+      const hintY = S.turnOrder ? y + h - 62 : y + h - 14, bottom = hintY - 18;
+      g.font = 'bold 14px Arial';
+      const linesOf = o => { const out = []; let line = ''; for (const wd of o.label.split(' ')) { const tst = line ? line + ' ' + wd : wd; if (g.measureText(tst).width > w - 48 && line) { out.push(line); line = wd; } else line = tst; } if (line) out.push(line); return out; };
+      const L2 = ch.opts.map(linesOf), H = L2.map(l => 12 + l.length * 18 + 6);
+      const descH = (() => { const o = ch.opts[ch.sel]; if (!o || !o.desc) return 0; g.font = 'bold 13px Arial'; let n = 1, line = ''; for (const wd of o.desc.split(' ')) { const tst = line ? line + ' ' + wd : wd; if (g.measureText(tst).width > w - 32 && line) { n++; line = wd; } else line = tst; } g.font = 'bold 14px Arial'; return n * 17 + 8; })();
+      const room = bottom - yy - descH, fits = (a, b) => { let s = 0; for (let q = a; q <= b; q++) s += H[q]; return s <= room; };
+      ch.top = Math.min(ch.top || 0, ch.sel); while (ch.top < ch.sel && !fits(ch.top, ch.sel)) ch.top++;
+      const y0 = yy; if (ch.top > 0) T(g, `▲ ${ch.top} more`, x + w - 16, y0 - 2, 11, '#c8c0ff', 'right');
+      let last = ch.top - 1;
+      for (let k = ch.top; k < ch.opts.length; k++) { if (yy + H[k] - 6 > bottom - descH && k > ch.sel) break; if (yy + H[k] - 6 > bottom) break;
+        const o = ch.opts[k], on = k === ch.sel, hh = H[k] - 6;
+        g.fillStyle = o.off ? 'rgba(255,255,255,0.05)' : on ? colOf(ch.pi) : 'rgba(255,255,255,0.1)'; rr(g, x + 12, yy, w - 24, hh, 10); g.fill(); if (on) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+        L2[k].forEach((ln, q) => T(g, ln, x + 24, yy + 21 + q * 18, 14, o.off ? 'rgba(255,255,255,0.35)' : '#fff')); yy += H[k]; last = k; }
+      if (last < ch.opts.length - 1) T(g, `▼ ${ch.opts.length - 1 - last} more`, x + w - 16, Math.min(yy + 10, bottom + 4), 11, '#c8c0ff', 'right');
+      const o = ch.opts[ch.sel]; if (o && o.desc) wrap(g, o.desc, x + 16, yy + 12, w - 32, 17, 13, '#c8c0ff');
+      if (ch.human) T(g, '▲▼ choose · Ⓐ confirm', x + w / 2, hintY, 13, '#fff', 'center'); else T(g, `${S.P[ch.pi].name} is thinking…`, x + w / 2, hintY, 13, '#c8c0ff', 'center'); }
   }
   function logPanel(g, S, x, y, w, h, footTitle, foot) {
     g.fillStyle = 'rgba(14,10,36,0.86)'; rr(g, x, y, w, h, 16); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2; rr(g, x, y, w, h, 16); g.stroke();
