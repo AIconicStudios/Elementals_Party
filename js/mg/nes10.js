@@ -171,9 +171,9 @@
   const roomOf = x => clamp(Math.floor((x - HX0) / RW), 0, 2);
 
   MG.def({
-    id: 'prankhouse', name: 'Prank House', type: 'Stealth', controls: 'Walk · UP/DOWN stairs · A grab / set prank · B hide / shove', dur: 100,
-    rows: [['stick', 'Walk · UP / DOWN at the stairs'], ['a', 'Grab an item · HOLD at a prank spot to set the prank'], ['b', 'Hide (at a plant, closet or box) · shove a rival so they drop their item']],
-    how: 'Sneak around your grumpy neighbour\'s house! Grab a prank item (A) and carry it to the spot it belongs to — the spot shows the item it needs — then HOLD A to set the prank (+1). When the neighbour next uses that spot, the prank goes off: +3 for whoever set it! But if he SEES you in the same room, he chases you — get caught and you\'re thrown out into the yard (−1). Hide behind plants, closets and boxes with B, or shove a rival with B to make them drop their item. Most points wins.',
+    id: 'prankhouse', name: 'Prank House', type: 'Stealth', controls: 'Walk · UP/DOWN stairs · A grab / set prank · B hide', dur: 100,
+    rows: [['stick', 'Walk · UP / DOWN at the stairs'], ['a', 'Grab an item · HOLD at a prank spot to set the prank'], ['b', 'Hide at a plant, closet or box — no attacking or stealing between players']],
+    how: 'Sneak around your grumpy neighbour\'s house! Grab a prank item (A) and carry it to the spot it belongs to — the spot shows the item it needs — then HOLD A to set the prank (+1). When the neighbour next uses that spot, the prank goes off: +3 for whoever set it! But if he SEES you in the same room, he chases you — get caught and you\'re thrown out into the yard (−1). Hide behind plants, closets and boxes with B. No fighting here: you can\'t attack rivals or take what they carry — it\'s a race of sneaky wits. Most points wins.',
     wins: 'Most points after 100 seconds.',
     init(m, S) {
       S.nb = { f: 0, x: 700, face: -1, goal: null, task: 0, react: 0, chase: -1, chaseT: 0, path: null, said: '', saidT: 0, climb: null, rage: 0 };
@@ -234,11 +234,9 @@
         if (spot && m.held(i, 'a')) { P.setT += dt; if (P.setT >= 1.2) { S.set[spot.id] = i; P.item = null; P.setT = 0; P.pts += 1; S.fx.push({ k: 'set', x: spot.x, f: spot.f, t: 0, c: m.players[i].color, txt: '+1' }); if (!m.bot(i)) Sfx.coin(); } }
         else { P.setT = 0;
           if (m.pressed(i, 'a')) { const it = S.items.find(it => it.f === P.f && Math.abs(it.x - P.x) < 30); if (it) { const old = P.item; P.item = it.k; S.items.splice(S.items.indexOf(it), 1); if (old) S.items.push({ k: old, f: it.f, x: it.x }); if (!m.bot(i)) Sfx.pop(); } } }
-        // B: hide or shove
+        // B: hide (no attacking rivals, and nobody can take what another player carries)
         if (m.pressed(i, 'b') && P.cd <= 0) { const H = HIDES.find(h => h.f === P.f && Math.abs(h.x - P.x) < 30 && !S.p.some(Q => Q !== P && Q.hide && Q.f === h.f && Math.abs(Q.x - h.x) < 30));
-          if (H) { P.hide = true; P.x = H.x; P.setT = 0; }
-          else { const Q = S.p.find((Q, j) => j !== i && Q.f === P.f && !Q.climb && !Q.hide && Q.out <= 0 && Math.abs(Q.x - P.x) < 46); P.cd = 1.2;
-            if (Q) { Q.stun = 0.9; Q.setT = 0; if (Q.item) { this.dropItem(S, Q); } MGH.burst(Q.x, FLOORS[Q.f] - 40, ['#fff', m.players[i].color], 8); if (!m.bot(i)) Sfx.punch && Sfx.punch(); } } }
+          if (H) { P.hide = true; P.x = H.x; P.setT = 0; } }
       });
     },
     dropItem(S, Q) { const free = STASH.filter(st => !S.items.some(it => it.f === st.f && it.x === st.x)); const st = free.find(s => s.f === Q.f) || R.pick(free.length ? free : STASH); S.items.push({ k: Q.item, f: st.f, x: st.x }); Q.item = null; },
@@ -261,8 +259,6 @@
       // don't walk into the neighbour's view
       if (danger(tf, tx) && P.f === tf && roomOf(P.x) !== roomOf(tx)) return;
       if (danger(P.f, P.x)) { const H = HIDES.filter(h => h.f === P.f && roomOf(h.x) === roomOf(P.x))[0]; if (H && Math.abs(H.x - P.x) < 28) { v.b = !m.prev[i].b; return; } v.ax = H ? Math.sign(H.x - P.x) : Math.sign(P.x - N.x) || 1; return; }
-      // shove a rival carrying something, now and then
-      const Q = S.p.find((Q, j) => j !== i && Q.item && Q.f === P.f && !Q.hide && Math.abs(Q.x - P.x) < 40); if (Q && P.cd <= 0 && Math.random() < 0.05) { v.b = true; return; }
       if (P.f !== tf) { const up = tf > P.f, S0 = STAIRS.find(s => s.f === (up ? P.f : P.f - 1)), sx = up ? S0.x : this.stairTopX(S0);
         if (Math.abs(P.x - sx) > 12) { v.ax = Math.sign(sx - P.x); return; } v.ay = up ? -1 : 1; return; }
       if (Math.abs(P.x - tx) > 14) { v.ax = Math.sign(tx - P.x); return; }

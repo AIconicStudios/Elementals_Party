@@ -185,6 +185,7 @@ const ncDef = (spec) => MG.def(Object.assign({
     S.tags.forEach(t => { t.v = R.int(1, 9); t.t = 0; });
   },
   update(m, S, dt) {
+    if (S.leaf) { S.leaf.forEach(L => { L.t += dt; L.x += L.vx * dt; L.y += L.vy * dt; L.vy += 260 * dt; L.vx *= 0.97; L.a += dt * 6; }); S.leaf = S.leaf.filter(L => L.t < 0.9); }
     S.pt += dt;
     S.tags.forEach(t => { if (t.t > 0) { t.t -= dt; if (t.t <= 0) t.v = R.int(1, 9); } t.sw += dt; });
     if (S.ops) S.ops.forEach(o => { o.pop = Math.max(0, o.pop - dt); if (o.t > 0) { o.t -= dt; if (o.t <= 0) { const used = S.ops.filter(q => q !== o && q.t <= 0).map(q => q.x).concat(S.who.map(j => S.p[j].x)); const free = NC.SITES.filter(x => used.every(u => Math.abs(u - x) > 60)); o.x = R.pick(free.length ? free : NC.SITES); o.pop = 0.4; } } });
@@ -210,7 +211,11 @@ const ncDef = (spec) => MG.def(Object.assign({
         if (m.pressed(i, 'a')) { P.st = 'air'; P.vy = -470; P.vx = (Math.abs(a.x) > 0.3 ? Math.sign(a.x) : P.face) * 290; P.face = Math.sign(P.vx); P.leftRope = P.rope; P.noGrab = 0.45; P.fromVine = true; P.rope = -1; if (!m.bot(i)) Sfx.tone(520, 0.05, 'triangle', 0.04, 300); }
         else if (cy > 0 && P.y >= NC.BOT + 36) { P.st = 'air'; P.vy = 0; P.vx = 0; P.rope = -1; }
       } else if (P.st === 'swing') {
-        const W = P.sw; if (W.y0 === undefined) W.y0 = P.y; W.t += dt / 0.36; const q = Math.min(1, W.t), e = q * q * (3 - 2 * q), x0 = NC.ROPES[W.from], x1 = NC.ROPES[W.to]; P.x = x0 + (x1 - x0) * e; P.y = W.y0 + Math.sin(q * Math.PI) * 18;
+        // hand over hand: reach out and grab the next vine (0-0.3), swing the body across under it (0.3-0.8), bring the other hand over (0.8-1)
+        const W = P.sw; if (W.y0 === undefined) W.y0 = P.y; W.t += dt / 0.6; const q = Math.min(1, W.t), x0 = NC.ROPES[W.from], x1 = NC.ROPES[W.to], ez = u => u * u * (3 - 2 * u);
+        const a = ez(clamp(q / 0.3, 0, 1)), b = ez(clamp((q - 0.3) / 0.5, 0, 1)), c = clamp((q - 0.8) / 0.2, 0, 1);
+        P.x = x0 + (x1 - x0) * (0.1 * a + 0.9 * b); P.y = W.y0 + Math.sin(b * Math.PI) * 20 - Math.sin(c * Math.PI) * 5 + (1 - b) * a * 3;
+        if (!W.grip && q >= 0.3) { W.grip = true; if (!m.bot(i)) Sfx.tone(300, 0.05, 'triangle', 0.05, 200); S.leaf = S.leaf || []; for (let k = 0; k < 5; k++) S.leaf.push({ x: x1, y: W.y0 - 44, vx: (Math.random() - 0.5) * 90, vy: -40 - Math.random() * 60, a: Math.random() * 6, t: 0 }); }
         if (q >= 1) { P.st = 'rope'; P.rope = W.to; P.x = x1; P.y = W.y0; P.sideT = 0; }
         else if (m.pressed(i, 'a')) { const d = Math.sign(x1 - x0) || P.face; P.y = W.y0; P.st = 'air'; P.fromVine = true; P.vy = -470; P.vx = d * 300; P.face = d; P.leftRope = W.from; P.noGrab = 0.45; P.rope = -1; if (!m.bot(i)) Sfx.tone(520, 0.05, 'triangle', 0.04, 300); }
       } else {
@@ -307,9 +312,27 @@ const ncDef = (spec) => MG.def(Object.assign({
       const k = 1 - P.fall / 1.3; if (k < 0.35) { g.save(); g.translate(P.x, Math.min(650, P.y - 28 + k * 200)); g.rotate(Math.sin(t * 30) * 0.4); Char.draw(g, 0, 0, r, p.el.id, p.color, { mood: 'shock', seed: i * 1.7, noShadow: true, hands: { n: { x: -1.2, y: -1.3 + Math.sin(t * 30) * 0.3, d: -120, o: true, m: false }, f: { x: 1.2, y: -1.3 - Math.sin(t * 30) * 0.3, d: -60, o: true, m: false } } }); g.restore(); }
       else { Char.draw(g, P.x + (k - 0.35) * 60 * (P.face || 1), 652 + Math.sin(t * 6) * 3, 16, p.el.id, p.color, { headOnly: true, mood: 'sad', seed: i * 1.7, noShadow: true }); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(P.x + (k - 0.35) * 60 * (P.face || 1), 664, 22, 5, 0, 0, 7); g.stroke(); }
       return; }
-    if (P.st === 'swing') { // one hand lets go and reaches across to the next vine
-      const q = Math.min(1, P.sw.t), dir = Math.sign(NC.ROPES[P.sw.to] - NC.ROPES[P.sw.from]) || 1, arc = Math.sin(q * Math.PI) * 14;
-      Char.draw(g, P.x - 4 * dir, P.y - 30 + arc, r, p.el.id, p.color, { mood: MGH.persona('cheer', p.el.id), seed: i * 1.7, noShadow: true, look: { x: dir, y: -0.2 }, hands: { n: { x: -0.9 * dir, y: -1.2, d: -120, o: false, m: true }, f: { x: 1.4 * dir, y: -1.3, d: dir > 0 ? -40 : -140, o: true, m: false } } });
+    if (P.st === 'swing') { // hand over hand: the lead glove reaches across and grabs the next vine, the body swings under, then the other hand follows
+      const W = P.sw, q = Math.min(1, W.t), x0 = NC.ROPES[W.from], x1 = NC.ROPES[W.to], dir = Math.sign(x1 - x0) || 1, ez = u => u * u * (3 - 2 * u);
+      const a = ez(clamp(q / 0.3, 0, 1)), b = ez(clamp((q - 0.3) / 0.5, 0, 1)), c = ez(clamp((q - 0.8) / 0.2, 0, 1));
+      const h = r * 0.7, cx = P.x, cy = P.y - 30, tx = cx, ty = cy + r * 0.59, G = W.y0 - 42, face = dir;
+      // world positions of the two gloves
+      const leadX = x0 + (x1 - x0) * a, leadY = G - 2 - Math.sin(a * Math.PI) * 16 - a * 4 + c * 4;
+      const rel = clamp((b - 0.45) / 0.55, 0, 1), tx0 = x0, ty0 = G + 8;
+      let trX = tx0, trY = ty0;
+      if (rel > 0) { const mx = cx - dir * 0.9 * h, my = ty - 0.2 * h; trX = tx0 + (mx - tx0) * rel; trY = ty0 + (my - ty0) * rel; }
+      if (c > 0) { const ex = x1, ey = G + 10, sx0 = cx - dir * 0.9 * h, sy0 = ty - 0.2 * h; trX = sx0 + (ex - sx0) * c; trY = sy0 + (ey - sy0) * c - Math.sin(c * Math.PI) * 18; }
+      const toH = (X, Y) => ({ x: -face * (X - tx) / h, y: (Y - ty) / h });
+      const L = toH(leadX, leadY), Tr = toH(trX, trY);
+      // speed streaks behind the reaching glove, and the vine creaks where it is grabbed
+      if (a > 0.05 && a < 0.98) { g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 2; g.lineCap = 'round'; for (let k = 0; k < 3; k++) { const yy = leadY - 6 + k * 6; g.beginPath(); g.moveTo(leadX - dir * (10 + k * 3), yy); g.lineTo(leadX - dir * (24 + 16 * a + k * 3), yy); g.stroke(); } }
+      if (q >= 0.3 && q < 0.6) { const k = (q - 0.3) / 0.3; g.strokeStyle = `rgba(255,255,255,${0.7 * (1 - k)})`; g.lineWidth = 2; g.beginPath(); g.arc(leadX, leadY, 10 + k * 16, 0, 7); g.stroke(); }
+      const tilt = dir * (0.12 * a * (1 - b) + Math.sin(b * Math.PI) * 0.1 - 0.06 * c * (1 - c) * 4);
+      g.save(); g.translate(cx, ty); g.rotate(tilt); g.translate(-cx, -ty);
+      Char.draw(g, cx, cy, r, p.el.id, p.color, { mood: MGH.persona(b > 0.1 && b < 0.9 ? 'cheer' : 'determined', p.el.id), seed: i * 1.7, noShadow: true, look: { x: dir, y: -0.3 },
+        hands: { n: { x: L.x, y: L.y, d: -90, o: a < 0.95, m: a >= 0.95 }, f: { x: Tr.x, y: Tr.y, d: -90, o: rel > 0 && c < 0.95, m: rel === 0 || c >= 0.95 } },
+        feet: [{ x: -0.3 - Math.sin(b * Math.PI) * 0.4, lift: 0.2 + Math.sin(b * Math.PI) * 0.25, tip: 0.5 }, { x: 0.4 + Math.sin(b * Math.PI) * 0.3, lift: 0.35, tip: 0.4 }] });
+      g.restore();
       return; }
     if (P.st === 'rope') { // hand over hand: arms take turns reaching up, feet hug the vine
       const ph = Math.sin(P.clim), ph2 = Math.cos(P.clim);
@@ -350,6 +373,7 @@ const ncDef = (spec) => MG.def(Object.assign({
     for (let k = 0; k < 3; k++) { const x = 200 + k * 420 + Math.sin(t * 0.6 + k * 2) * 120, y = 420 + Math.sin(t * 0.9 + k) * 70, fl = Math.abs(Math.sin(t * 14 + k)); g.fillStyle = ['#ff8ac8', '#ffd34d', '#8ae0ff'][k]; g.beginPath(); g.ellipse(x - 5 * fl, y, 6 * fl + 1, 4, -0.5, 0, 7); g.ellipse(x + 5 * fl, y, 6 * fl + 1, 4, 0.5, 0, 7); g.fill(); g.fillStyle = '#3a2a2a'; g.fillRect(x - 1, y - 4, 2, 8); }
     // climbers
     S.who.forEach(i => this.climber(g, m, S, i, S.p[i]));
+    (S.leaf || []).forEach(L => { g.save(); g.globalAlpha = Math.max(0, 1 - L.t / 0.9); g.translate(L.x, L.y); g.rotate(L.a); g.fillStyle = L.a % 2 < 1 ? '#fcd800' : '#fcfcfc'; g.fillRect(-3, -3, 6, 6); g.restore(); });
     S.fx.forEach(f => { if (f.k === 'opgo') { const k = f.t / 1.2; for (let q = 0; q < 8; q++) { g.fillStyle = `rgba(255,255,255,${0.7 * (1 - k)})`; g.beginPath(); g.arc(f.x + Math.cos(q * 0.8) * k * 50, NC.GY - 26 + Math.sin(q * 0.8) * k * 30 - k * 20, 8 * (1 - k) + 2, 0, 7); g.fill(); } return; } if (f.k === 'splash') { const k = f.t / 1.2; for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + (q - 4.5) * 0.28; g.fillStyle = `rgba(220,245,255,${1 - k})`; g.beginPath(); g.arc(f.x + Math.cos(a) * k * 64, 640 + Math.sin(a) * k * 56 + k * k * 64, 4.5 - k * 2, 0, 7); g.fill(); } g.strokeStyle = `rgba(255,255,255,${1 - k})`; g.lineWidth = 3; g.beginPath(); g.ellipse(f.x, 646, 10 + k * 54, 3 + k * 9, 0, 0, 7); g.stroke(); }
       else { const k = f.t / 1.2; g.globalAlpha = 1 - k * 0.6; MGH.text(g, String(f.v), f.x + 18, f.y - k * 60, 28 + k * 8, f.c, 'center', 'bold'); g.globalAlpha = 1; for (let q = 0; q < 5; q++) MGH.star(g, f.x + 18 + Math.cos(q * 1.26) * k * 40, f.y + Math.sin(q * 1.26) * k * 40, 5 * (1 - k), '#ffe680', q, false); } });
     // personal signboards hanging from the canopy: total and current sign
