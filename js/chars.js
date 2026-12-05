@@ -77,13 +77,18 @@ const Char = {
 
   draw(g, x, y, r, el, color, o = {}) {
     if (!(r > 0.5)) r = 0.5; // never let an animation shrink a character to zero or below (canvas gradients throw on negative sizes)
-    const t = o.t !== undefined ? o.t : this.T();
+    let t = o.t !== undefined ? o.t : this.T();
     const seed = o.seed || 0;
     let mood = o.mood || 'happy';
     // Pebble (Earth) never goes bubbly: wins are a stoic nod, losses turn into a scowl or feisty anger
     if (STOIC[el] && PEBBLE_MOOD[mood]) mood = PEBBLE_MOOD[mood];
     else if (MOODMAP[el] && MOODMAP[el][mood]) mood = MOODMAP[el][mood]; // each hero reacts in character
-    const walk = o.walk || 0;
+    let walk = o.walk || 0;
+    // automatic walk cycle (minigames that opt in): a character that moved since the last frame walks, then settles
+    if (this._aw && o.walk === undefined && !o.noFeet && !o.feet && el >= 0) { const T = g.getTransform(), sx = T.a * x + T.c * y + T.e, sy = T.b * x + T.d * y + T.f, key = el + '|' + (o.seed || 0) + '|' + Math.round(r / 4);
+      const A = this._aw[key] || (this._aw[key] = { x: sx, y: sy, f: this._awF, w: 0, ph: 0 }); const df = Math.max(1, this._awF - A.f), d = Math.hypot(sx - A.x, sy - A.y) / df;
+      if (df < 30) { const target = d > 0.7 && d < 40 ? 1 : 0; A.w += (target - A.w) * 0.35; A.ph += Math.min(d, 8) * 0.0062 * df; } A.x = sx; A.y = sy; A.f = this._awF;
+      if (A.w > 0.15) { walk = Math.max(0.2, A.w); t = A.ph; } }
     const out = mood === 'out';
     const C = CLAN[el] || GENERIC;
     const skin = el >= 0 ? SKIN : { light: this.shade(color, 0.5), mid: color, dark: this.shade(color, -0.25), line: this.shade(color, -0.6), blush: 'rgba(255,150,160,0.35)' };

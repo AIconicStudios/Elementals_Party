@@ -349,8 +349,11 @@ const MG = {
 
   // a game may declare view: [x0, y0, x1, y1] — that part of its world fills the play area (a closer camera)
   viewT(g, game) { const v = game.view; if (!v) return; const k = Math.min(1280 / (v[2] - v[0]), 680 / (v[3] - v[1])); g.translate(640 - (v[0] + v[2]) / 2 * k, 380 - (v[1] + v[3]) / 2 * k); g.scale(k, k); },
+  // on-foot games whose characters get an automatic walk cycle whenever they move (see Char.draw)
+  AUTOWALK: new Set(['lightning', 'sling', 'pong', 'coinshower', 'gladiators', 'crossing', 'snowroll', 'pizza', 'snowfight', 'boxing', 'clockduel', 'sillyfair', 'summit', 'munchmaze', 'elevatoragent', 'lanternmaze', 'harborchase', 'beam', 'frogcatch']),
   drawGame(g, game, m, S, dt, frozen) {
     this.stepFx(dt);
+    Char._aw = this.AUTOWALK.has(game.id) ? (Char._aw && Char._awId === game.id ? Char._aw : {}) : null; Char._awId = game.id; Char._awF = (Char._awF || 0) + 1; Char._awT = m.t;
     g.save();
     if (this.shakeAmt > 0) g.translate(R.range(-1, 1) * this.shakeAmt, R.range(-1, 1) * this.shakeAmt);
     this.viewT(g, game);
