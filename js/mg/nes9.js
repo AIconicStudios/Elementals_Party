@@ -50,7 +50,7 @@
           if (!P.on && !(a.y > 0.55)) JPLAT.forEach(([x0, x1, y]) => { if (P.x > x0 && P.x < x1 && py <= y + 1 && P.y >= y) { P.y = y; P.vy = 0; P.on = true; } }); }
         if (P.y > 780) { P.pts = Math.max(0, P.pts - 2); MGH.pop('-2', P.x - S.cam, 640, '#ff6a6a', 20); const sx = S.cam + 140; P.x = sx; P.y = (jGroundAt(sx) || 600) - 200; P.vy = 0; P.inv = 2; }
         // fire
-        if (m.held(i, 'b') && P.cd <= 0) { P.cd = 0.17; const ox = P.x + P.aim.x * 38, oy = P.prone ? P.y - 6 : P.y - 11 + P.aim.y * 36, an = Math.atan2(P.aim.y, P.aim.x);
+        if (m.held(i, 'b') && P.cd <= 0) { P.cd = 0.17; const ox = P.x + P.aim.x * 40, oy = P.prone ? P.y - 6 : P.y - 24 + P.aim.y * 38, an = Math.atan2(P.aim.y, P.aim.x);
           (P.spread > 0 ? [-0.22, 0, 0.22] : [0]).forEach(d => S.b.push({ x: ox, y: oy, vx: Math.cos(an + d) * 760, vy: Math.sin(an + d) * 760, o: i, t: 0 }));
           if (!m.bot(i)) Sfx.tone(P.spread > 0 ? 900 : 1200, 0.03, 'square', 0.02, 700); }
       });
@@ -162,7 +162,7 @@
         if (P.prone) { g.save(); g.translate(P.x, P.y - 9); hero(g, m, i, 0, 9, 15, 'determined', { look: { x: P.face, y: 0 }, noShadow: true, noFeet: true, hold: (q, h) => Char.gun(q, h, P.spread > 0 ? '#c8a020' : '#4a5a3a') }); g.restore(); }
         else { const ph = Math.atan2(P.aim.y, Math.abs(P.aim.x) < 0.01 ? 0.0001 : Math.abs(P.aim.x)), c = Math.cos(ph), sn = Math.sin(ph), gc = P.spread > 0 ? '#c8a020' : '#4a5a3a';
           hero(g, m, i, P.x, P.y, 23, P.inv > 0 ? 'hurt' : 'determined', { look: { x: P.face, y: P.aim.y }, noShadow: true, walk: P.on && Math.abs(P.vx) > 30 ? 1 : 0, t: P.run / 60,
-            hands: { n: { x: -1.15 * c, y: 0.05 + 1.15 * sn, d: 180, o: false, m: false }, f: { x: -0.72 * c, y: 0.18 + 0.72 * sn, d: 175, o: false, m: false } },
+            hands: { n: { x: -1.15 * c, y: -0.69 + 1.15 * sn, d: 180, o: false, m: false }, f: { x: -0.72 * c, y: -0.52 + 0.72 * sn, d: 175, o: false, m: false } },
             hold: (q, h) => { q.rotate(-ph); Char.gun(q, h, gc, P.spread > 0); } }); } });
       S.b.forEach(b => { g.fillStyle = m.players[b.o].color; g.beginPath(); g.arc(b.x, b.y, 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(b.x, b.y, 2, 0, 7); g.fill(); });
       S.eb.forEach(b => { MGH.glow(g, b.x, b.y, 12, 'rgba(255,80,40,0.7)'); g.fillStyle = '#ff5a2a'; g.beginPath(); g.arc(b.x, b.y, 5, 0, 7); g.fill(); });
