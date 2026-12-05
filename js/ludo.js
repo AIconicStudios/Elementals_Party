@@ -1,21 +1,21 @@
 'use strict';
 // 🎲 LUDO — the classic cross-shaped board, played with the Party Print token chips.
 //  • Four tokens each start at rest in your corner yard. A 6 brings one out onto your start square. All four can be out at once.
-//  • Roll first, count after: every 6 rolls again (6, 6, 4 …). Then spend each roll on whichever token you like.
-//    A token that KILLS with one roll is done for the turn — the rest of the rolls go to your other tokens. So a kill is only
-//    allowed if your other tokens can still use every roll that's left (roll 6, 6, 1 with nothing else able to use the 1? Then
-//    you can't kill with a 6 — you have to move with it).
+//  • Roll first, count after: every 6 rolls again (6, 6, 4 …) — or press Ⓑ after a 6 to stop and keep what you have.
+//    Then spend each roll on whichever token you like, or add rolls together.
 //  • Go once round, up your coloured home column and into the middle (exact roll needed).
-//  • KILL a rival token by landing on it: it goes back to rest. Only the ☆ star squares are safe — a token sitting on its
-//    start square waiting to set off can be killed too.
-//  • HIT BACK: a rival exactly one of your rolls BEHIND your token? Count back and kill it — your token moves onto its square.
-//  • SIDEWAYS (slide): level with a rival in the other lane of an arm, middle (home column) square empty — killed, and your token
-//    slides across onto its square, carrying on from there along your own route (a slide can take you onto the stretch
-//    leading to your home, as if you'd gone all the way round). You can slide forward (landing level) or count back to a
-//    square that's level with a rival and slide from there.
-//  • BLOCKADE: two or more of your tokens on one square make a wall. Nobody can pass it — not even you — and it can't be killed.
-//    Your own token may land exactly on it (and join it), then carry on as normal.
-//  • Only minigame wins hand out power cards — and you can hold just ONE (win another and it's thrown away) (hold 2): Lucky Six, Turbo, Shield, Free Spawn, Bomb, Freeze.
+//  • KILL a rival by landing on it, by COUNTING BACK onto it (from anywhere — out of a home column, back past your own
+//    start, using one roll or several added together) or by a SLIDE: level with it across a lane, middle square empty.
+//    The killer always takes the victim's square and carries on from there along its own route.
+//  • Home columns aren't safe: you can count into a rival's column (or deeper into it) to make a kill. Your token then sits
+//    there and counts back out later. Kill a rival sitting in YOUR column and you're in your home column.
+//  • Passing a rival partway through a move (more rolls to use)? Kill now, or keep counting with the same token. The last
+//    roll of a move always kills.
+//  • A token that kills rests for the rest of the turn, so a kill is only allowed if your other tokens can still use every
+//    roll that's left (roll 6, 6, 1 with nothing able to use the 1? Then you can't kill with a 6 — move with it instead).
+//  • Only ☆ star squares are safe. BLOCKADE: two or more of your tokens on one track square make a wall nobody can pass.
+//  • When someone gets all their tokens home, they choose: everyone else plays on for the places, or the game ends.
+//  • Only minigame wins hand out power cards — hold just ONE: Lucky Six, Turbo, Shield, Free Spawn, Bomb, Freeze.
 const Ludo = (() => {
   const C = 44, BX = 310, BY = 30;
   const QCOL = ['#e8323a', '#2aa84a', '#f4c20d', '#2a6ae8'], QDARK = ['#8a1218', '#13602a', '#9a7400', '#123a8a'], QLIGHT = ['#ffb0b4', '#a8e8b8', '#fff0a0', '#b0ccff'];
@@ -41,23 +41,34 @@ const Ludo = (() => {
   const names = list => [...new Set(list.map(o => L.P[o.j].name))].join(' & ');
 
   // ---------------------------------------------------------------- positions
+  // A token's position p (per player pi): -1 = resting in the yard · 0..50 = steps along its own route round the track ·
+  // 51..55 = its own home column · 56 = home. Two extra places only reachable by kills:
+  //   PRE (99) = the track square just behind its own start (counting back past the start lands there; from it the token
+  //              has to go round again) · 100 + q*5 + d = inside RIVAL q's home column, d squares in (it got there by a kill).
+  const PRE = 99, colCode = (q, d) => 100 + q * 5 + d, mouth = q => (START[q] + 50) % 52;
+  const absOfP = (pi, p) => (p === PRE ? (START[pi] + 51) % 52 : p >= 0 && p <= 50 ? (START[pi] + p) % 52 : -1);
+  const colOfP = (pi, p) => (p >= 51 && p <= 55 ? { q: pi, d: p - 51 } : p >= 100 ? { q: Math.floor((p - 100) / 5), d: (p - 100) % 5 } : null);
+  const cellP = (pi, p) => { const a = absOfP(pi, p); if (a >= 0) return PATH[a]; const cq = colOfP(pi, p); return cq ? HOME[cq.q][cq.d] : null; };
+  const pFromAbs = (pi, a) => { const d = (a - START[pi] + 52) % 52; return d === 51 ? PRE : d; };
+  const onBoard = p => p >= 0 && p !== 56;
+  // how far along a position is (for the computer players and tie-breaks)
+  const prg = (pi, p) => (p < 0 ? -6 : p === PRE ? 0 : p >= 100 ? pFromAbs(pi, mouth(Math.floor((p - 100) / 5))) : p);
   function cellOf(pi, k) {
-    const p = L.P[pi].toks[k];
-    if (p < 0) return null; if (p <= 50) { const a = (START[pi] + p) % 52, [c, r] = PATH[a]; return { c, r, abs: a }; }
-    if (p <= 55) { const [c, r] = HOME[pi][p - 51]; return { c, r, home: true }; }
-    return null;
+    const p = L.P[pi].toks[k], cl = cellP(pi, p); if (!cl) return null;
+    const a = absOfP(pi, p); return { c: cl[0], r: cl[1], abs: a >= 0 ? a : undefined, home: a < 0 };
   }
   function spotOf(pi, k) {
     const p = L.P[pi].toks[k];
     if (p < 0) { const [ox, oy] = YARD[pi]; return { x: BX + (ox + 2 + (k % 2) * 2) * C, y: BY + (oy + 2 + Math.floor(k / 2) * 2) * C + 8 }; }
-    if (p >= 56) { const cx = BX + 7.5 * C, cy = BY + 7.5 * C, d = 0.85 * C, dir = [[-1, 0], [0, -1], [1, 0], [0, 1]][pi], perp = [-dir[1], dir[0]], o = (k - 1.5) * 0.38 * C; return { x: cx + dir[0] * d + perp[0] * o, y: cy + dir[1] * d + perp[1] * o + 8 }; }
+    if (p === 56) { const cx = BX + 7.5 * C, cy = BY + 7.5 * C, d = 0.85 * C, dir = [[-1, 0], [0, -1], [1, 0], [0, 1]][pi], perp = [-dir[1], dir[0]], o = (k - 1.5) * 0.38 * C; return { x: cx + dir[0] * d + perp[0] * o, y: cy + dir[1] * d + perp[1] * o + 8 }; }
     const cl = cellOf(pi, k), base = px(cl.c, cl.r); base.y += 8;
-    const here = []; L.P.forEach((Q, j) => Q.toks.forEach((q, m) => { const o = cellOf(j, m); if (o && o.c === cl.c && o.r === cl.r) here.push(j * 4 + m); }));
+    const here = tokensAt(cl.c, cl.r).map(o => o.j * 4 + o.m);
     const n = here.length, idx = here.indexOf(pi * 4 + k); if (n <= 1) return base;
     const a = idx / n * Math.PI * 2; return { x: base.x + Math.cos(a) * 9, y: base.y + Math.sin(a) * 6 };
   }
-  const onTrack = abs => { const out = []; L.P.forEach((Q, j) => Q.toks.forEach((p, m) => { if (p >= 0 && p <= 50 && (START[j] + p) % 52 === abs) out.push({ j, m }); })); return out; };
-  const occupied = (c, r) => L.P.some((Q, j) => Q.toks.some((p, m) => { const o = cellOf(j, m); return o && o.c === c && o.r === r; }));
+  const tokensAt = (c, r) => { const out = []; L.P.forEach((Q, j) => Q.toks.forEach((p, m) => { const cl = cellP(j, p); if (cl && cl[0] === c && cl[1] === r) out.push({ j, m }); })); return out; };
+  const onTrack = abs => { const out = []; L.P.forEach((Q, j) => Q.toks.forEach((p, m) => { if (absOfP(j, p) === abs) out.push({ j, m }); })); return out; };
+  const occupied = (c, r) => tokensAt(c, r).length > 0;
   const absOfCell = (c, r) => PATH.findIndex(([a, b]) => a === c && b === r);
   function across(c, r) {
     if ((c === 6 || c === 8) && (r <= 5 || r >= 9)) return { o: [14 - c, r], m: [7, r] };
@@ -65,93 +76,219 @@ const Ludo = (() => {
     return null;
   }
   const shielded = (j, m) => L.P[j].shield[m] > 0;
-  // a sideways (slide) kill from track square `abs`: the rival level across the lane (middle square empty). Returns where your
-  // token ends up on its own route (it slides onto the victim's square), or null.
-  function slideFrom(pi, abs) {
-    const [c, r] = PATH[abs], ac = across(c, r); if (!ac || occupied(...ac.m)) return null;
-    const oa = absOfCell(...ac.o); if (oa < 0) return null; const vic = rivalsAt(pi, oa); if (!vic.length) return null;
-    const to = (oa - START[pi] + 52) % 52; if (to > 50) return null; // that square isn't on your route
-    return { abs: oa, to, vic };
-  }
   // a blockade: 2+ tokens of one player on one track square. Returns the owner, or -1.
   const wallAt = abs => { const n = [0, 0, 0, 0]; onTrack(abs).forEach(o => n[o.j]++); return n.findIndex(c => c >= 2); };
   const rivalsAt = (pi, abs) => SAFE.has(abs) || wallAt(abs) >= 0 ? [] : onTrack(abs).filter(o => o.j !== pi && !shielded(o.j, o.m));
-  // can token of player pi go from step p0 to step p1? (no passing any wall; may land only on its own wall)
-  function clear(pi, p0, p1) {
-    for (let p = Math.max(0, p0 + 1); p <= Math.min(50, p1); p++) { const w = wallAt((START[pi] + p) % 52); if (w < 0) continue; if (p < p1 || w !== pi) return false; }
-    return true;
+  // the rivals a token standing at p would kill there (track: not on a ☆ star or a wall; home columns: nowhere is safe)
+  function victimsAt(pi, p) {
+    const a = absOfP(pi, p); if (a >= 0) return rivalsAt(pi, a);
+    const cl = cellP(pi, p); if (!cl || p === 56) return [];
+    return tokensAt(cl[0], cl[1]).filter(o => o.j !== pi && !shielded(o.j, o.m));
+  }
+  // a sideways (slide) kill from track square `abs`: the rival level across the lane, middle square empty. Your token slides
+  // onto its square and carries on along its own route from there.
+  function slideFrom(pi, abs) {
+    if (abs < 0) return null;
+    const [c, r] = PATH[abs], ac = across(c, r); if (!ac || occupied(...ac.m)) return null;
+    const oa = absOfCell(...ac.o); if (oa < 0) return null; const vic = rivalsAt(pi, oa); if (!vic.length) return null;
+    return { abs: oa, to: pFromAbs(pi, oa), vic };
+  }
+  // what landing at p kills: { vic (direct), slide, to (where the killer ends up) } or null
+  function killInfo(pi, p) {
+    if (p === 56 || p < 0) return null;
+    const a = absOfP(pi, p); if (a >= 0 && L.bombs[a] !== undefined && L.bombs[a] !== pi) return null;
+    const vic = victimsAt(pi, p), sl = a >= 0 ? slideFrom(pi, a) : null;
+    return vic.length || sl ? { vic, slide: sl, to: sl ? sl.to : p } : null;
   }
   function addCard(pi, id) { const P = L.P[pi]; if (P.cards.length >= L.maxCards) return false; P.cards.push(id); L.stats.cards++; return true; }
 
-  // ---------------------------------------------------------------- rules
-  // the moves one roll allows (tokens in `locked` already killed this turn and can't be used again)
-  function legal(pi, roll, locked) {
-    const P = L.P[pi], out = [], seen = new Set(), v = roll.v, mv = roll.mv;
-    P.toks.forEach((p, k) => {
-      if (locked.has(k)) return;
-      if (p < 0) { const w = wallAt(START[pi]); if (v === 6 && !seen.has('spawn') && (w < 0 || w === pi)) { seen.add('spawn'); out.push({ type: 'spawn', k, label: `🏠 Bring a token out` }); } return; }
-      if (p >= 56) return;
-      const cl = cellOf(pi, k), id = `${cl.c},${cl.r}`;
-      if (p + mv <= 56 && !seen.has('m' + id) && clear(pi, p, p + mv)) { seen.add('m' + id); out.push({ type: 'move', k, to: p + mv, label: p + mv === 56 ? `🏁 Token ${k + 1} goes HOME` : `➡️ Token ${k + 1} forward ${mv}` }); }
-      if (p <= 50 && p - mv >= 0 && !seen.has('b' + id)) { const t = (cl.abs - mv + 52) % 52, vic = rivalsAt(pi, t);
-        if (vic.length) { seen.add('b' + id); out.push({ type: 'back', k, target: t, to: p - mv, label: `🔙 Token ${k + 1} counts back ${mv}: kill ${L.P[vic[0].j].name} and take its square` }); }
-        else { const sl = slideFrom(pi, t); if (sl) { seen.add('b' + id); out.push({ type: 'backslide', k, target: sl.abs, from: t, to: sl.to, label: `↩️↔️ Token ${k + 1} counts back ${mv} and SLIDES across: kill ${L.P[sl.vic[0].j].name} and take its square` }); } } }
-    });
+  // ---------------------------------------------------------------- moving: forward and counting back
+  // forward paths of n steps from p. Normally a token follows its own route; it can also turn INTO a rival's home column at
+  // its mouth (or go deeper inside one it is already in) — but only when that move ends in a kill (ko = kill only).
+  function fwdPaths(pi, p, n) {
+    const out = [];
+    const rec = (cur, mode, left, path, ko) => {
+      if (!left) { out.push({ path, ko }); return; }
+      const nx = [];
+      if (mode === 'in') { const cq = colOfP(pi, cur); if (cq && cq.q !== pi && cq.d < 4) nx.push([colCode(cq.q, cq.d + 1), 'in', true]); }
+      else if (cur === PRE) nx.push([0, 'norm', ko]);
+      else if (cur >= 100) { const cq = colOfP(pi, cur); nx.push([cq.d > 0 ? colCode(cq.q, cq.d - 1) : pFromAbs(pi, mouth(cq.q)), 'norm', ko]); }
+      else if (cur >= 0 && cur < 56) {
+        nx.push([cur + 1, 'norm', ko]);
+        const a = absOfP(pi, cur); if (a >= 0) for (let q = 0; q < 4; q++) if (q !== pi && mouth(q) === a) nx.push([colCode(q, 0), 'in', true]);
+      }
+      nx.forEach(([np, md, k2]) => { if (np === 56 && left > 1) return; rec(np, md, left - 1, path.concat([np]), k2); });
+    };
+    if (p < 0 || p === 56) return out;
+    rec(p, 'norm', n, [], false);
+    if (p >= 100) { const cq = colOfP(pi, p); if (cq.d < 4) rec(colCode(cq.q, cq.d + 1), 'in', n - 1, [colCode(cq.q, cq.d + 1)], true); }
     return out;
   }
+  // counting back n steps from p (always kill-only): back along the track, past your own start, out of a home column, or
+  // into a home column at its mouth.
+  function backPaths(pi, p, n) {
+    const out = [];
+    const rec = (cur, mode, left, path) => {
+      if (!left) { out.push({ path, ko: true }); return; }
+      const nx = [];
+      if (mode === 'in' || cur >= 100) { const cq = colOfP(pi, cur); if (cq && cq.d < 4) nx.push([colCode(cq.q, cq.d + 1), 'in']); }
+      else if (cur === 0) nx.push([PRE, 'norm']);
+      else if (cur === PRE) nx.push([50, 'norm']);
+      else if (cur >= 51 && cur <= 55) nx.push([cur - 1, 'norm']);
+      else if (cur >= 1 && cur <= 50) {
+        nx.push([cur - 1, 'norm']);
+        const a = absOfP(pi, cur); for (let q = 0; q < 4; q++) if (q !== pi && mouth(q) === a) nx.push([colCode(q, 0), 'in']);
+      }
+      nx.forEach(([np, md]) => rec(np, md, left - 1, path.concat([np])));
+    };
+    if (p < 0 || p === 56) return out;
+    rec(p, 'norm', n, []);
+    return out;
+  }
+  // no token may pass a blockade (not even its owner); you may land only on your own one
+  function blocked(pi, path) {
+    for (let q = 0; q < path.length; q++) { const a = absOfP(pi, path[q]); if (a < 0) continue; const w = wallAt(a); if (w < 0) continue; if (q < path.length - 1 || w !== pi) return true; }
+    return false;
+  }
+
+  // ---------------------------------------------------------------- the moves your rolls allow
+  // pool: the rolls ({v, mv, used}); locked: tokens that already killed this turn; must: a token that passed a rival without
+  // killing and has to keep counting (or -1). Single rolls, plus any 2+ rolls added together for kills.
+  function genOpts(pi, pool, locked, must) {
+    const P = L.P[pi], out = [], seen = new Set(), free = pool.map((r, i) => i).filter(i => !pool[i].used);
+    const tokOK = k => !locked.has(k) && (must < 0 || k === must);
+    const firstAt = k => { const p = P.toks[k]; return P.toks.findIndex((q, m) => q === p && tokOK(m)) === k; };
+    const add = (o, key) => { if (seen.has(key)) return; seen.add(key); out.push(o); };
+    const vals = ris => ris.map(i => pool[i].mv).sort((a, b) => b - a).join('+');
+    // single rolls
+    free.forEach(ri => { const r = pool[ri];
+      P.toks.forEach((p, k) => { if (!tokOK(k) || !firstAt(k)) return;
+        if (p < 0) { const w = wallAt(START[pi]); if (r.v === 6 && must < 0 && (w < 0 || w === pi)) add({ type: 'spawn', k, to: 0, ris: [ri] }, `s|${r.v}`); return; }
+        if (p === 56) return;
+        fwdPaths(pi, p, r.mv).forEach(f => { if (blocked(pi, f.path)) return; const to = f.path[f.path.length - 1]; if (f.ko && !killInfo(pi, to)) return;
+          add({ type: 'move', k, to, path: f.path, ko: f.ko, ris: [ri] }, `m|${p}|${to}|${f.ko}|${r.mv}`); });
+        backPaths(pi, p, r.mv).forEach(f => { if (blocked(pi, f.path)) return; const to = f.path[f.path.length - 1]; if (!killInfo(pi, to)) return;
+          add({ type: 'back', k, to, path: f.path, ko: true, ris: [ri] }, `b|${p}|${to}|${r.mv}`); }); }); });
+    // rolls added together (2 or more) — counting back to a kill, or counting into a home column to a kill
+    if (free.length >= 2) {
+      const subs = []; for (let mask = 1; mask < 1 << free.length; mask++) { const ris = free.filter((_, b) => mask >> b & 1); if (ris.length >= 2) subs.push(ris); }
+      const done = new Set();
+      subs.forEach(ris => { const key = vals(ris); if (done.has(key)) return; done.add(key); const sum = ris.reduce((s, i) => s + pool[i].mv, 0);
+        P.toks.forEach((p, k) => { if (!tokOK(k) || !firstAt(k) || p < 0 || p === 56) return;
+          backPaths(pi, p, sum).forEach(f => { if (blocked(pi, f.path)) return; const to = f.path[f.path.length - 1]; if (!killInfo(pi, to)) return;
+            add({ type: 'back', k, to, path: f.path, ko: true, ris }, `b|${p}|${to}|${key}`); });
+          fwdPaths(pi, p, sum).forEach(f => { if (!f.ko || blocked(pi, f.path)) return; const to = f.path[f.path.length - 1]; if (!killInfo(pi, to)) return;
+            add({ type: 'move', k, to, path: f.path, ko: true, ris }, `m|${p}|${to}|true|${key}`); }); }); });
+    }
+    return out;
+  }
+  function legal(pi, roll, locked) { return genOpts(pi, [Object.assign({}, roll, { used: false })], locked, -1); }
+
+  // ---------------------------------------------------------------- the leftover-roll rule
+  // A token that kills rests for the rest of the turn, so a kill is only allowed if your OTHER tokens can still use every roll
+  // that's left (any legal move counts — a count-back kill too). Tested by trying the moves out and putting everything back.
+  let budget = 0;
+  function applyQuick(pi, o) {
+    const P = L.P[pi]; P.toks[o.k] = o.to; const ki = killInfo(pi, o.to); if (!ki) return false;
+    ki.vic.forEach(v => { L.P[v.j].toks[v.m] = -1; }); if (ki.slide) { ki.slide.vic.forEach(v => { L.P[v.j].toks[v.m] = -1; }); P.toks[o.k] = ki.slide.to; }
+    return true;
+  }
+  function canSpend(pi, left, locked) {
+    if (!left.length) return true; if (++budget > 2500) return true;
+    const pool = left.map(r => ({ v: r.v, mv: r.mv, used: false })), opts = genOpts(pi, pool, locked, -1);
+    for (const o of opts) { const snap = L.P.map(Q => Q.toks.slice()); const killed = applyQuick(pi, o);
+      const rest = pool.filter((_, i) => !o.ris.includes(i)), lk = new Set(locked); if (killed) lk.add(o.k);
+      const ok = canSpend(pi, rest, lk); L.P.forEach((Q, j) => { Q.toks = snap[j]; }); if (ok) return true; }
+    return false;
+  }
+  const leftAfter = o => L.pool.filter((r, i) => !r.used && !o.ris.includes(i));
+  const killsIf = (pi, o) => (o.type === 'spawn' ? victimsAt(pi, 0).length > 0 : !!killInfo(pi, o.to));
+  function killRule(pi, opts) {
+    const P = L.P[pi]; let bad = 0;
+    opts.forEach(o => { if (!killsIf(pi, o)) return; const left = leftAfter(o); if (!left.length) return;
+      budget = 0; const snap = L.P.map(Q => Q.toks.slice()); applyQuick(pi, o); const lk = new Set(L.locked); lk.add(o.k);
+      const ok = canSpend(pi, left, lk); L.P.forEach((Q, j) => { Q.toks = snap[j]; }); if (ok) return;
+      // not allowed to kill — but a plain forward move can still pass the rival and keep counting with another roll
+      if (o.type === 'move' && !o.ko) { const s2 = L.P.map(Q => Q.toks.slice()); P.toks[o.k] = o.to; const lp = left.map(r => ({ v: r.v, mv: r.mv, used: false }));
+        const cont = genOpts(pi, lp, L.locked, o.k).length > 0; L.P.forEach((Q, j) => { Q.toks = s2[j]; });
+        if (cont) { o.noKill = true; return; } }
+      o.off = true; o.desc = `Not allowed: the killer rests, and your other tokens couldn't use the ${left.map(r => r.mv).join(', ')} left.`; bad++; });
+    if (bad && bad === opts.length) opts.forEach(o => { o.off = false; o.desc = undefined; });
+  }
+  function label(pi, o) {
+    const P = L.P[pi], dice = `🎲${o.ris.map(i => L.pool[i].mv).join('+')}`, n = o.ris.reduce((s, i) => s + L.pool[i].mv, 0), t = `Token ${o.k + 1}`;
+    const ki = o.type === 'spawn' ? (victimsAt(pi, 0).length ? { vic: victimsAt(pi, 0) } : null) : killInfo(pi, o.to);
+    const who = ki ? names([...(ki.vic || []), ...(ki.slide ? ki.slide.vic : [])]) : '';
+    const intoCol = o.ko && o.path && o.path.some(q => q >= 100) ? ' (into their home column)' : '', sl = ki && ki.slide ? ' ↔️ slides across and' : '';
+    let s;
+    if (o.type === 'spawn') s = `🏠 Bring a token out${ki ? ` 💥 kills ${who}` : ''}`;
+    else if (o.type === 'back') s = `🔙 ${t} counts back ${n}${intoCol}${ki && ki.slide ? ' and SLIDES across' : ''}: kill ${who}`;
+    else if (o.to === 56) s = `🏁 ${t} goes HOME`;
+    else s = `➡️ ${t} forward ${n}${intoCol}${ki ? (o.noKill ? ` — passes ${who} (no kill: keep counting)` : `${sl} 💥 kills ${who}`) : ''}`;
+    return `${dice}  ${s}`;
+  }
+
+  // ---------------------------------------------------------------- doing a move
   function sendHome(j, m, how) { const D = L.disp[j][m]; L.P[j].toks[m] = -1; L.P[j].shield[m] = 0; L.ui.boom = { x: D.x, y: D.y, t: 0, col: QCOL[j] }; Sfx.boom && Sfx.boom(); L.stats[how] = (L.stats[how] || 0) + 1; }
   // after a token arrives: returns true when it killed
-  async function land(pi, k) {
-    const P = L.P[pi], p = P.toks[k]; let killed = false;
+  async function land(pi, k, o) {
+    const P = L.P[pi], p = P.toks[k];
     if (p === 56) { Sfx.star && Sfx.star(); await banner(`🏁 ${P.name} gets a token HOME!`, `${P.toks.filter(q => q === 56).length} of ${L.goal} needed.`, 1300); return false; }
-    if (p > 50) return false;
-    const cl = cellOf(pi, k), abs = cl.abs;
-    if (L.bombs[abs] !== undefined && L.bombs[abs] !== pi) { const o = L.bombs[abs]; delete L.bombs[abs]; sendHome(pi, k, 'bombed'); MGH.shake && MGH.shake(8); await banner('💣 BOOM!', `${P.name} steps on ${L.P[o].name}'s bomb and is blown back to rest!`, 1700); return false; }
-    const vic = rivalsAt(pi, abs);
-    if (vic.length) { vic.forEach(o => sendHome(o.j, o.m, 'kills')); await banner('💥 KILL!', `${P.name} sends ${names(vic)} back to rest!`, 1500); killed = true; }
-    const sl = slideFrom(pi, abs);
-    if (sl) { L.ui.side = { a: px(cl.c, cl.r), b: px(...PATH[sl.abs]), t: 0 }; sl.vic.forEach(o => sendHome(o.j, o.m, 'side')); P.toks[k] = sl.to; Sfx.whoosh && Sfx.whoosh();
-      await banner('↔️ SLIDE KILL!', `${P.name} slides across onto ${names(sl.vic)}'s square — back to rest they go!`, 1600); killed = true; }
-    if (!killed && wallAt(abs) === pi && onTrack(abs).filter(o => o.j === pi).length === 2) { Sfx.thud && Sfx.thud(); await banner('🧱 BLOCKADE!', `${P.name} stacks two tokens — nobody can pass this square now.`, 1300); }
-    if (POWER.includes(abs) && !(L.cool[abs] > L.round)) { const id = R.pick(CARD_IDS); if (addCard(pi, id)) { L.cool[abs] = L.round + RECHARGE; Sfx.pop && Sfx.pop(); await banner(`🎁 Power card: ${CARDS[id].icon} ${CARDS[id].name}`, `${P.name}: ${CARDS[id].desc}`, 1500); } }
-    return killed;
+    const a = absOfP(pi, p);
+    if (a >= 0 && L.bombs[a] !== undefined && L.bombs[a] !== pi) { const ow = L.bombs[a]; delete L.bombs[a]; sendHome(pi, k, 'bombed'); MGH.shake && MGH.shake(8); await banner('💣 BOOM!', `${P.name} steps on ${L.P[ow].name}'s bomb and is blown back to rest!`, 1700); return false; }
+    const ki = killInfo(pi, p);
+    if (ki) {
+      // passing a rival partway through: kill now, or keep counting with another roll (the last roll always kills)
+      const left = L.pool.filter(r => !r.used);
+      if (o && o.type === 'move' && !o.ko && left.length) {
+        const cont = genOpts(pi, L.pool, L.locked, k).length > 0;
+        if (cont) {
+          const keep = o.noKill ? 'keep' : await choose(pi, `${P.name}: token ${k + 1} lands on ${names([...ki.vic, ...(ki.slide ? ki.slide.vic : [])])}!`, [
+            { label: '💥 Kill now (this token then rests)', value: 'kill' }, { label: '➡️ Don\'t kill — keep counting with another roll', value: 'keep', desc: `Rolls left: ${left.map(r => r.mv).join(', ')}` }], () => 'kill');
+          if (keep === 'keep') { L.must = k; log(`➡️ ${P.name}'s token ${k + 1} passes by and keeps counting.`); return false; }
+        }
+      }
+      const here = cellP(pi, p);
+      if (ki.vic.length) { ki.vic.forEach(v => sendHome(v.j, v.m, o && o.type === 'back' ? 'back' : 'kills')); await banner(o && o.type === 'back' ? '🔙 HIT BACK!' : '💥 KILL!', `${P.name} takes ${names(ki.vic)}'s square and sends them back to rest!`, 1500); }
+      if (ki.slide) { L.ui.side = { a: px(...here), b: px(...PATH[ki.slide.abs]), t: 0 }; ki.slide.vic.forEach(v => sendHome(v.j, v.m, 'side')); P.toks[k] = ki.slide.to; Sfx.whoosh && Sfx.whoosh();
+        await banner('↔️ SLIDE KILL!', `${P.name} slides across onto ${names(ki.slide.vic)}'s square — back to rest they go!`, 1600); }
+      if (colOfP(pi, P.toks[k]) && colOfP(pi, P.toks[k]).q !== pi) log(`🏠 ${P.name}'s token ${k + 1} now sits in a rival's home column.`);
+      return true;
+    }
+    if (a >= 0 && wallAt(a) === pi && onTrack(a).filter(q => q.j === pi).length === 2) { Sfx.thud && Sfx.thud(); await banner('🧱 BLOCKADE!', `${P.name} stacks two tokens — nobody can pass this square now.`, 1300); }
+    return false;
   }
   async function perform(pi, o) {
     const P = L.P[pi];
-    if (o.type === 'spawn') { P.toks[o.k] = 0; Sfx.whoosh && Sfx.whoosh(); log(`${P.name} brings a token out.`); await wait(300); return await land(pi, o.k); }
-    if (o.type === 'back') { const vic = rivalsAt(pi, o.target), cl = cellOf(pi, o.k);
-      L.ui.side = { a: px(cl.c, cl.r), b: px(...PATH[o.target]), t: 0 }; vic.forEach(q => sendHome(q.j, q.m, 'back'));
-      while (P.toks[o.k] > o.to) { P.toks[o.k]--; Sfx.step && Sfx.step(); await wait(110); }
-      await banner('🔙 HIT BACK!', `${P.name} counts back onto ${names(vic)}'s square and knocks them to rest!`, 1600); return true; }
-    if (o.type === 'backslide') { const vic = rivalsAt(pi, o.target);
-      while (P.toks[o.k] > o.to && (START[pi] + P.toks[o.k]) % 52 !== o.from) { P.toks[o.k]--; Sfx.step && Sfx.step(); await wait(110); }
-      const a = cellOf(pi, o.k); L.ui.side = { a: px(a.c, a.r), b: px(...PATH[o.target]), t: 0 }; vic.forEach(q => sendHome(q.j, q.m, 'side'));
-      P.toks[o.k] = o.to; Sfx.whoosh && Sfx.whoosh();
-      await banner('↩️↔️ BACK-SLIDE KILL!', `${P.name} counts back, slides across onto ${names(vic)}'s square and sends them to rest!`, 1700); return true; }
-    while (P.toks[o.k] < o.to) { P.toks[o.k]++; Sfx.step && Sfx.step(); await wait(140); }
-    return await land(pi, o.k);
+    if (o.type === 'spawn') { P.toks[o.k] = 0; Sfx.whoosh && Sfx.whoosh(); log(`${P.name} brings a token out.`); await wait(300); return await land(pi, o.k, o); }
+    for (const q of o.path) { P.toks[o.k] = q; Sfx.step && Sfx.step(); await wait(o.type === 'back' ? 110 : 140); }
+    return await land(pi, o.k, o);
   }
 
   // ---------------------------------------------------------------- computer players
-  function threatAt(pi, abs) { if (SAFE.has(abs)) return 0; let n = 0; L.P.forEach((Q, j) => { if (j === pi) return; Q.toks.forEach(p => { if (p < 0 || p > 50) return; const a = (START[j] + p) % 52, d = (abs - a + 52) % 52; if (d >= 1 && d <= 6) n++; }); }); return n; }
+  function threatAt(pi, abs) { if (abs < 0 || SAFE.has(abs)) return 0; let n = 0; L.P.forEach((Q, j) => { if (j === pi) return; Q.toks.forEach(p => { const a = absOfP(j, p); if (a < 0) return; const d = (abs - a + 52) % 52; if (d >= 1 && d <= 6) n++; }); }); return n; }
   function score(pi, o) {
-    const P = L.P[pi]; if (o.type === 'back' || o.type === 'backslide') return (o.type === 'back' ? L.spot.back : L.spot.side) ? 110 + o.to / 4 : -10; // computer players don't always spot a hit-back
-    if (o.type === 'spawn') return 70 + rivalsAt(pi, START[pi]).length * 60;
-    const p0 = P.toks[o.k], p1 = o.to; let s = p1 / 6;
-    if (p1 === 56) return 100; if (p1 > 50) return 55 + p1 / 10;
-    const a1 = (START[pi] + p1) % 52, a0 = p0 <= 50 ? (START[pi] + p0) % 52 : -1;
-    if (L.bombs[a1] !== undefined && L.bombs[a1] !== pi) return -200;
-    if (rivalsAt(pi, a1).length) s += 110;
-    if (L.spot.side) { const sl = slideFrom(pi, a1); if (sl) s += 90 + (sl.to - p1) / 3; }
-    if (wallAt(a1) === pi || onTrack(a1).some(q => q.j === pi)) s += 20; if (a0 >= 0 && wallAt(a0) === pi) s -= 12;
-    if (SAFE.has(a1)) s += 18; if (POWER.includes(a1) && !(L.cool[a1] > L.round) && P.cards.length < L.maxCards) s += 15;
+    const P = L.P[pi], p0 = P.toks[o.k];
+    if (o.off) return -999;
+    if (o.type === 'spawn') return 70 + victimsAt(pi, 0).length * 60;
+    const ki = o.noKill ? null : killInfo(pi, o.to), end = ki ? ki.to : o.to;
+    if (ki && o.type === 'back' && !(ki.slide ? L.spot.side : L.spot.back)) return -10; // computer players don't always spot these
+    if (end === 56) return 100;
+    let s = (prg(pi, end) - prg(pi, p0)) / 6;
+    if (end >= 51 && end <= 55) s += 55;
+    if (ki) s += 110 + (ki.vic.length + (ki.slide ? ki.slide.vic.length : 0)) * 10;
+    const a1 = absOfP(pi, end), a0 = absOfP(pi, p0);
+    if (a1 >= 0 && L.bombs[a1] !== undefined && L.bombs[a1] !== pi) return -200;
+    if (a1 >= 0 && (wallAt(a1) === pi || onTrack(a1).some(q => q.j === pi && q.m !== o.k))) s += 20; if (a0 >= 0 && wallAt(a0) === pi) s -= 12;
+    if (a1 >= 0 && SAFE.has(a1)) s += 18;
     if (a0 >= 0 && threatAt(pi, a0) && !shielded(pi, o.k)) s += 25;
     if (!shielded(pi, o.k)) s -= threatAt(pi, a1) * 22;
+    if (o.ris.length > 1) s -= 6;
     return s + Math.random() * 4;
   }
-  const prog = Q => Q.toks.reduce((s, p) => s + (p < 0 ? 0 : p), 0);
+  const prog = Q => Q.toks.reduce((s, p) => s + Math.max(0, prg(Q.i, p)), 0);
   function botCard(pi) {
-    const P = L.P[pi], rest = P.toks.filter(p => p < 0).length, out = P.toks.filter(p => p >= 0 && p < 56).length;
+    const P = L.P[pi], rest = P.toks.filter(p => p < 0).length, out = P.toks.filter(p => p >= 0 && p !== 56).length;
     for (const id of P.cards) {
       if ((id === 'spawn' || id === 'six') && rest && !out) return id;
       if (id === 'spawn' && rest >= 2 && Math.random() < 0.4) return id;
@@ -165,9 +302,9 @@ const Ludo = (() => {
   function cardOff(pi, id) {
     const t = L.P[pi].toks;
     if (id === 'spawn') { const w = wallAt(START[pi]); return !t.some(p => p < 0) || (w >= 0 && w !== pi); }
-    if (id === 'shield') return !t.some(p => p >= 0 && p < 56);
+    if (id === 'shield') return !t.some(p => p >= 0 && p !== 56);
     if (id === 'bomb') return !t.some(p => p >= 1 && p <= 50 && !SAFE.has((START[pi] + p) % 52));
-    if (id === 'turbo') return !t.some(p => p >= 0 && p < 56);
+    if (id === 'turbo') return !t.some(p => p >= 0 && p !== 56);
     return false;
   }
 
@@ -191,38 +328,32 @@ const Ludo = (() => {
     return {};
   }
 
-  // does this option kill? (and where does the killer end up)
-  function killOf(pi, o) {
-    if (o.type === 'back' || o.type === 'backslide') return { to: o.to };
-    const to = o.type === 'spawn' ? 0 : o.to; if (to > 50) return null;
-    const abs = (START[pi] + to) % 52; if (L.bombs[abs] !== undefined && L.bombs[abs] !== pi) return null;
-    if (rivalsAt(pi, abs).length) { const sl = slideFrom(pi, abs); return { to: sl ? sl.to : to }; }
-    const sl = slideFrom(pi, abs); return sl ? { to: sl.to } : null;
-  }
-  // can every roll in `dice` still be spent by tokens not in `locked`? (forward moves and 6-spawns, any order)
-  function canSpend(toks, dice, locked) {
-    if (!dice.length) return true;
-    for (let d = 0; d < dice.length; d++) { if (dice.slice(0, d).some(q => q.mv === dice[d].mv && q.v === dice[d].v)) continue; const rest = dice.filter((_, q) => q !== d);
-      for (let k = 0; k < 4; k++) { if (locked.has(k)) continue; const p = toks[k]; let np = null;
-        if (p < 0) { if (dice[d].v === 6) np = 0; } else if (p < 56 && p + dice[d].mv <= 56) np = p + dice[d].mv;
-        if (np === null) continue; const t2 = toks.slice(); t2[k] = np; if (canSpend(t2, rest, locked)) return true; } }
-    return false;
-  }
-  // the house rule: a token that kills rests for the rest of the turn, so you may only kill if your OTHER tokens can still use
-  // every roll that's left. Kill options that would waste rolls are switched off (unless there is no other way to play).
-  function killRule(pi, opts) {
-    const P = L.P[pi]; let bad = 0;
-    opts.forEach(o => { const kd = killOf(pi, o); if (!kd) return; const left = L.pool.filter((r, ri) => !r.used && ri !== o.ri); if (!left.length) return;
-      const toks = P.toks.slice(); toks[o.k] = kd.to; const lk = new Set(L.locked); lk.add(o.k);
-      if (!canSpend(toks, left, lk)) { o.off = true; o.desc = `Not allowed: after this kill the token rests, and your other tokens couldn't use the ${left.map(r => r.mv).join(', ')} left.`; bad++; } });
-    if (bad && bad === opts.length) opts.forEach(o => { o.off = false; o.desc = undefined; });
-    for (let q = opts.length - 1; q >= 0; q--) if (opts[q].off && !P.human) opts.splice(q, 1);
-  }
-
   // ---------------------------------------------------------------- a turn: roll everything first, then spend the rolls
   const done = pi => L.P[pi].toks.filter(p => p === 56).length >= L.goal;
+  // would a computer player rather stop rolling and keep what it has? (yes when it already has a kill it is allowed to make)
+  function botStop(pi) {
+    const opts = genOpts(pi, L.pool, L.locked, -1); killRule(pi, opts);
+    return opts.some(o => !o.off && !o.noKill && killsIf(pi, o) && score(pi, o) > 60) && Math.random() < 0.8;
+  }
+  // someone just got their tokens home
+  async function finished(pi) {
+    const P = L.P[pi]; if (P.fin) return; P.fin = ++L.finCount; L.finOrder.push(pi);
+    if (P.fin === 1) {
+      L.winner = pi; Sfx.star && Sfx.star();
+      await banner(`🏆 ${P.name} WINS!`, `${L.goal === 4 ? 'All 4' : L.goal} tokens home!`, 2000);
+      const left = L.P.filter(Q => !Q.fin);
+      if (left.length >= 2) {
+        const c = await choose(pi, `🏆 ${P.name}, you won! What now?`, [
+          { label: '▶️ Keep playing — I relax, the others play on for 2nd, 3rd and 4th', value: 'play' },
+          { label: '🏁 End the game — show the results', value: 'end' }], () => (left.some(Q => Q.human) ? 'play' : 'end'));
+        if (c === 'end') { L.over = true; return; }
+        await banner(`😎 ${P.name} relaxes`, 'The rest play on for the places!', 1600);
+      }
+    } else await banner(`🏅 ${P.name} finishes #${P.fin}!`, 'All their tokens are home.', 1600);
+    if (L.P.filter(Q => !Q.fin).length <= 1) L.over = true;
+  }
   async function turn(pi) {
-    const P = L.P[pi]; L.cur = pi; L.stats.turns++; L.pool = []; L.locked = new Set(); L.spot = { back: Math.random() < SPOT, side: Math.random() < SPOT };
+    const P = L.P[pi]; L.cur = pi; L.stats.turns++; L.pool = []; L.locked = new Set(); L.must = -1; L.spot = { back: Math.random() < SPOT, side: Math.random() < SPOT };
     P.shield = P.shield.map(s => Math.max(0, s - 1));
     if (P.frozen) { P.frozen = false; await banner(`❄️ ${P.name} is frozen`, 'Turn skipped!', 1200); return; }
     let forced = 0, turbo = false;
@@ -231,45 +362,52 @@ const Ludo = (() => {
       const c = await choose(pi, `${P.name}: play a power card first?`, opts, () => { const b = botCard(pi); return opts.some(o => o.value === b && !o.off) ? b : 'roll'; });
       if (L.aborted) return;
       if (c !== 'roll') { const r = await useCard(pi, c); forced = r.forced || 0; turbo = !!r.turbo; }
-      if (done(pi)) { L.over = true; L.winner = pi; return; }
+      if (done(pi)) { await finished(pi); return; }
     }
-    // 1) roll the dice yourself: a 6 rolls again (and again). Count the rolls after.
+    // 1) roll the dice yourself: a 6 rolls again (and again) — or press Ⓑ after a 6 to stop and keep what you've got
     for (;;) {
       if (L.aborted) return;
-      const v = await TG.rollDie(L, pi, forced); forced = 0;
+      const v = await TG.rollDie(L, pi, forced, { stop: L.pool.length > 0 }); forced = 0;
+      if (!v) { log(`✋ ${P.name} stops rolling and keeps ${L.pool.map(r => r.mv).join(', ')}.`); break; }
       const roll = { v, mv: turbo ? v * 2 : v }; turbo = false; L.pool.push(roll);
-      if (v === 6 && L.pool.length < 6) { log(`🎲 ${P.name} rolls a 6 — roll again!`); continue; }
+      if (v === 6 && L.pool.length < 6) {
+        if ((!P.human || Settings.test) && botStop(pi)) { log(`✋ ${P.name} keeps the 6 and stops rolling.`); break; }
+        log(`🎲 ${P.name} rolls a 6 — roll again!`); continue; }
       break;
     }
     log(`🎲 ${P.name} rolled ${L.pool.map(r => r.mv !== r.v ? `${r.v}⚡${r.mv}` : r.v).join(', ')}`);
-    // 2) spend the rolls one by one, on any token (a token that killed is locked for the rest of the turn)
+    // 2) spend the rolls (one at a time, or several added together); a token that killed rests for the rest of the turn
     while (L.pool.some(r => !r.used) && !L.aborted) {
-      const opts = [];
-      L.pool.forEach((r, ri) => { if (r.used || L.pool.slice(0, ri).some(q => !q.used && q.v === r.v && q.mv === r.mv)) return; legal(pi, r, L.locked).forEach(o => opts.push(Object.assign({}, o, { ri, label: `🎲${r.mv}  ${o.label}` }))); });
-      killRule(pi, opts);
+      let opts = genOpts(pi, L.pool, L.locked, L.must);
+      if (!opts.length && L.must >= 0) { L.must = -1; opts = genOpts(pi, L.pool, L.locked, -1); }
       if (!opts.length) { const left = L.pool.filter(r => !r.used).map(r => r.mv); await banner(`🎲 ${left.join(', ')}`, left.length > 1 ? 'No token can use these rolls.' : (L.P[pi].toks.every(p => p < 0 || p === 56) ? 'You need a 6 to bring a token out.' : 'No token can use this roll.'), 1000); break; }
-      const o = opts.length === 1 && !P.human ? opts[0] : await choose(pi, L.pool.filter(r => !r.used).length > 1 ? 'Spend a roll — pick a die and a token' : 'Move a token', opts.map(q => ({ label: q.off ? `🚫 ${q.label}` : q.label, value: q, tok: q.k, off: !!q.off, desc: q.desc })), () => opts.filter(q => !q.off).sort((a, b) => score(pi, b) - score(pi, a))[0]);
+      killRule(pi, opts);
+      opts.forEach(o => { o.label = label(pi, o); });
+      opts.sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || a.ris.length - b.ris.length);
+      const live = opts.filter(q => !q.off);
+      const o = live.length === 1 && !P.human ? live[0] : await choose(pi, L.must >= 0 ? `Keep counting with token ${L.must + 1}` : L.pool.filter(r => !r.used).length > 1 ? 'Spend a roll — pick a die and a token' : 'Move a token',
+        opts.map(q => ({ label: q.off ? `🚫 ${q.label}` : q.label, value: q, tok: q.k, off: !!q.off, desc: q.desc })), () => live.slice().sort((a, b) => score(pi, b) - score(pi, a))[0]);
       if (L.aborted) return;
-      L.pool[o.ri].used = true;
+      o.ris.forEach(i => { L.pool[i].used = true; }); L.must = -1;
       const killed = await perform(pi, o);
       if (killed && P.toks[o.k] >= 0) { L.locked.add(o.k); if (L.pool.some(r => !r.used)) log(`🔒 Token ${o.k + 1} made a kill — it rests for the rest of this turn.`); }
-      if (done(pi)) { L.over = true; L.winner = pi; return; }
+      if (done(pi)) { await finished(pi); break; }
     }
-    L.pool = []; L.locked = new Set();
+    L.pool = []; L.locked = new Set(); L.must = -1;
   }
 
   // ---------------------------------------------------------------- the game
   async function run() {
     if (!Settings.test && L.P.some(Q => Q.human)) {
       await banner('🎲 LUDO!', `Bring ${L.goal === 4 ? 'all 4' : L.goal} of your tokens home first. A 6 brings a token out — and rolls again.`, 3000);
-      await banner('🎲 Roll first, count after', 'Roll 6, 6, 4? Spend each roll on any token. A token that kills is done for that turn.', 3200);
+      await banner('🎲 Roll first, count after', 'Roll 6, 6, 4? Spend each roll on any token, or add rolls together. After a 6, Ⓑ stops rolling. A token that kills rests for the turn.', 3400);
       await banner('🧱 Blockades', 'Two of your tokens on one square make a wall nobody can pass — not even you.', 3200);
-      await banner('💥 Three ways to kill', 'Land on a rival · count BACK onto a rival · SLIDE across a lane onto a rival (middle square empty). You take their square!', 3600);
+      await banner('💥 Three ways to kill', 'Land on a rival · count BACK onto one (from anywhere, rolls can be added) · SLIDE across a lane (middle empty). Even home columns aren\'t safe. You take their square!', 3600);
     }
     if (L.mgEvery && !L.aborted) { const place = await TG.minigame(L, 'the results decide the turn order.'); if (place) await TG.setOrder(L, place); }
     while (!L.over && !L.aborted) {
       L.round++;
-      for (const pi of L.turnOrder.slice()) { if (L.over || L.aborted) break; await turn(pi); }
+      for (const pi of L.turnOrder.slice()) { if (L.over || L.aborted) break; if (L.P[pi].fin) continue; await turn(pi); }
       if (!L.over && !L.aborted && L.mgEvery && L.round % L.mgEvery === 0) {
         const place = await TG.minigame(L, 'the winner gets a power card, and the results set the turn order.');
         if (place) for (const Q of L.P) if (place[Q.i] === 1) { const c = R.pick(CARD_IDS); if (addCard(Q.i, c)) await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); else await banner(`🏆 ${Q.name} wins the minigame!`, `Already holding ${CARDS[Q.cards[0]].icon} ${CARDS[Q.cards[0]].name} — the new ${CARDS[c].icon} ${CARDS[c].name} is thrown away. Use it or lose it!`, 2000); }
@@ -279,13 +417,13 @@ const Ludo = (() => {
       if (L.round > 400) break;
     }
     if (L.aborted) return;
-    if (L.winner < 0) L.winner = L.P.slice().sort((a, b) => b.toks.filter(p => p === 56).length - a.toks.filter(p => p === 56).length || prog(b) - prog(a))[0].i;
-    L.order = L.P.map(Q => Q.i).sort((a, b) => (b === L.winner) - (a === L.winner) || L.P[b].toks.filter(p => p === 56).length - L.P[a].toks.filter(p => p === 56).length || prog(L.P[b]) - prog(L.P[a]));
+    const hm = j => L.P[j].toks.filter(p => p === 56).length, rest = L.P.map(Q => Q.i).filter(j => !L.P[j].fin).sort((a, b) => hm(b) - hm(a) || prog(L.P[b]) - prog(L.P[a]));
+    L.order = L.finOrder.concat(rest); L.winner = L.order[0];
     L.phase = 'end'; Sfx.star && Sfx.star(); TG.recordWin(L);
   }
   function start(players, opts = {}) {
-    L = TG.make(players, opts, { goal: opts.ludoGoal || 4, limit: opts.ludoRounds || 0, bombs: {}, cool: {}, pool: [], locked: new Set(), spot: {}, stats: { turns: 0, kills: 0, back: 0, side: 0, bombed: 0, cards: 0, used: 0, bombs: 0 } });
-    L.maxCards = 1; L.P.forEach(Q => { Q.toks = [-1, -1, -1, -1]; Q.shield = [0, 0, 0, 0]; Q.frozen = false; });
+    L = TG.make(players, opts, { finCount: 0, finOrder: [], must: -1, goal: opts.ludoGoal || 4, limit: opts.ludoRounds || 0, bombs: {}, cool: {}, pool: [], locked: new Set(), spot: {}, stats: { turns: 0, kills: 0, back: 0, side: 0, bombed: 0, cards: 0, used: 0, bombs: 0 } });
+    L.maxCards = 1; L.P.forEach(Q => { Q.toks = [-1, -1, -1, -1]; Q.shield = [0, 0, 0, 0]; Q.frozen = false; Q.fin = 0; });
     L.disp = L.P.map((Q, j) => Q.toks.map((_, k) => spotOf(j, k)));
     Mod.S = L; TG.current = Mod;
     if (!Settings.test) { Shell.go('table'); Music.back = 'board'; Music.play('board'); }
@@ -329,9 +467,9 @@ const Ludo = (() => {
     const ch = L.ui.choice, hiTok = new Set(); let ghost = null, victim = null;
     if (ch) { const o = ch.opts[ch.sel]; ch.opts.forEach(q => { if (q.tok !== undefined) hiTok.add(ch.pi * 4 + q.tok); });
       if (o && o.value && typeof o.value === 'object') { const v = o.value;
-        if (v.type === 'move') { const p = v.to; ghost = p <= 50 ? px(...PATH[(START[ch.pi] + p) % 52]) : p <= 55 ? px(...HOME[ch.pi][p - 51]) : { x: BX + 7.5 * C, y: BY + 7.5 * C }; }
-        if (v.type === 'spawn') ghost = px(...PATH[START[ch.pi]]);
-        if (v.type === 'back') victim = px(...PATH[v.target]); } }
+        if (v.type === 'move' || v.type === 'back') { const p = v.to, ki = v.noKill ? null : killInfo(ch.pi, p); ghost = p === 56 ? { x: BX + 7.5 * C, y: BY + 7.5 * C } : px(...cellP(ch.pi, ki ? ki.to : p));
+          if (ki) victim = ki.slide ? px(...PATH[ki.slide.abs]) : px(...cellP(ch.pi, p)); }
+        if (v.type === 'spawn') ghost = px(...PATH[START[ch.pi]]); } }
     if (ghost) { g.save(); g.strokeStyle = QCOL[ch.pi]; g.lineWidth = 4; g.setLineDash([6, 5]); g.lineDashOffset = -L.t * 20; g.beginPath(); g.arc(ghost.x, ghost.y, 19, 0, 7); g.stroke(); g.restore(); }
     for (let abs = 0; abs < 52; abs++) { const w = wallAt(abs); if (w < 0) continue; const [c, r] = PATH[abs], x = BX + c * C, y = BY + r * C;
       g.save(); g.fillStyle = QLIGHT[w]; g.globalAlpha = 0.55; g.fillRect(x + 2, y + 2, C - 4, C - 4); g.globalAlpha = 1; g.strokeStyle = QDARK[w]; g.lineWidth = 5; g.strokeRect(x + 3, y + 3, C - 6, C - 6);
@@ -347,19 +485,19 @@ const Ludo = (() => {
     const t = L.t;
     drawBoard(g, t); drawTokens(g);
     const pos = [[16, 14], [984, 14], [984, 586], [16, 586]];
-    L.P.forEach((Q, j) => { const home = Q.toks.filter(p => p === 56).length, out = Q.toks.filter(p => p >= 0 && p < 56).length, rest = Q.toks.filter(p => p < 0).length;
-      TG.card(g, L, j, pos[j][0], pos[j][1], QCOL[j], `🏁 ${home}/${L.goal} home · ${QNAME[j]}`, `🏃 ${out} out · 💤 ${rest} in the yard`, CARDS); });
+    L.P.forEach((Q, j) => { if (Q.fin) Q.frozen = false; const home = Q.toks.filter(p => p === 56).length, out = Q.toks.filter(p => p >= 0 && p !== 56).length, rest = Q.toks.filter(p => p < 0).length;
+      TG.card(g, L, j, pos[j][0], pos[j][1], QCOL[j], Q.fin ? `🏆 #${Q.fin} — relaxing 😎` : `🏁 ${home}/${L.goal} home · ${QNAME[j]}`, `🏃 ${out} out · 💤 ${rest} in the yard`, CARDS); });
     L.roundLabel = L.limit ? `Round ${L.round}/${L.limit}` : null; TG.choicePanel(g, L, 16, 148, 280, 426, j => QCOL[j], (g2, x, y) => {
       if (L.pool.length) { L.pool.forEach((r, k) => TG.die(g2, x + 36 + k * 44, y + 20, { v: r.v, used: r.used, mult: r.mv !== r.v ? 2 : 0 }, 36)); return y + 44; }
       if (L.ui.die && L.ui.die.pi === L.cur) { TG.die(g2, x + 40, y + 24, L.ui.die, 44); return y + 52; }
       return y; });
-    TG.logPanel(g, L, 984, 148, 280, 426, 'Ways to kill', '💥 land on it · 🔙 count one roll back onto it · ↔️ level across a lane (middle empty). ☆ stars are safe. 🧱 2+ of your tokens together = a wall nobody passes.');
+    TG.logPanel(g, L, 984, 148, 280, 426, 'Ways to kill', '💥 land on it · 🔙 count back onto it (rolls can be added) · ↔️ slide across a lane (middle empty) · home columns aren\'t safe! You take their square. ☆ stars safe · 🧱 walls block.');
     if (L.ui.roll) { const [ox, oy] = YARD[L.ui.roll.pi]; TG.rollBlock(g, L, BX + (ox + 3) * C, BY + (oy + 3) * C - 10, false); }
     TG.overlays(g, L, j => QCOL[j], j => `🏁 ${L.P[j].toks.filter(p => p === 56).length}/${L.goal}`, `Kills: ${L.stats.kills + L.stats.back + L.stats.side} · Bombs: ${L.stats.bombed} · Cards played: ${L.stats.used}`, 'Ludo');
   }
 
   const Mod = { start, update, draw, S: null };
-  return Object.assign(Mod, { _rules: { legal, across, killRule, slideFrom, perform, land, PATH, HOME, START, SAFE }, get L() { return L; } });
+  return Object.assign(Mod, { _rules: { legal, genOpts, label, killInfo, fwdPaths, backPaths, PRE, colCode, across, killRule, slideFrom, perform, land, PATH, HOME, START, SAFE }, get L() { return L; } });
 })();
 
 (() => {

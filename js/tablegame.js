@@ -37,10 +37,10 @@ const TG = (() => {
     });
   }
   // the Party Print dice block: it flickers 1-6 over the player's token until they hit it with Ⓐ (bots hit it after a moment)
-  function rollDie(S, pi, forced) {
+  function rollDie(S, pi, forced, o = {}) {
     const v = forced || R.int(1, 6);
     if (Settings.test || S.aborted) return Promise.resolve(v);
-    return new Promise(res => { S.ui.roll = { pi, v, face: R.int(1, 6), t: 0, state: 'spin', human: S.P[pi].human, botT: R.range(0.55, 0.95), res, prev: (S.pool || []).map(r => r.v) }; });
+    return new Promise(res => { S.ui.roll = { pi, v, face: R.int(1, 6), t: 0, state: 'spin', human: S.P[pi].human, canStop: !!o.stop, botT: R.range(0.55, 0.95), res, prev: (S.pool || []).map(r => r.v) }; });
   }
   // a minigame for everyone; resolves to the places [1..4] per player, or null if skipped
   async function minigame(S, sub) {
@@ -96,6 +96,7 @@ const TG = (() => {
     const D = S.ui.roll;
     if (D) { D.t += dt;
       if (D.state === 'spin') { D.tick = (D.tick || 0) + dt; if (D.tick > 0.06) { D.tick = 0; let f; do { f = R.int(1, 6); } while (f === D.face); D.face = f; Sfx.dice && Sfx.dice(); }
+        if (D.canStop && D.human && dev(D.pi).b && D.t > 0.25) { S.ui.roll = null; Sfx.click && Sfx.click(); D.res(0); return true; }
         const go = D.human ? dev(D.pi).a && D.t > 0.25 : D.t > D.botT; if (go) { D.state = 'tumble'; D.t = 0; Sfx.pop && Sfx.pop(); } }
       else if (D.state === 'tumble') { D.tick = (D.tick || 0) + dt; if (D.tick > 0.05 + D.t * 0.2) { D.tick = 0; D.face = D.t > 0.45 ? D.v : R.int(1, 6); Sfx.dice && Sfx.dice(); } if (D.t > 0.55) { D.face = D.v; D.state = 'land'; D.t = 0; Sfx.thud && Sfx.thud(); } }
       else if (D.state === 'land' && D.t > (D.v === 6 ? 0.9 : 0.6)) { S.ui.roll = null; S.ui.die = { v: D.v, t: 1, rolling: false, pi: D.pi }; D.res(D.v); } }
@@ -143,7 +144,7 @@ const TG = (() => {
     T(g, String(D.face), 0, 18, 52, D.face === 6 && D.state === 'land' ? '#d8202a' : '#2a1a4a', 'center', '900');
     g.restore();
     if (D.prev && D.prev.length) T(g, D.prev.join(' + ') + ' +', x - 56, y + 14, 26, '#fff', 'right');
-    const msg = D.state === 'spin' ? (D.human ? 'Press Ⓐ to hit the dice block!' : `${Q.name} rolls…`) : D.state === 'land' && D.v === 6 ? '🎉 SIX! Roll again!' : '';
+    const msg = D.state === 'spin' ? (D.human ? (D.canStop ? 'Ⓐ roll again  ·  Ⓑ stop and keep your rolls' : 'Press Ⓐ to hit the dice block!') : `${Q.name} rolls…`) : D.state === 'land' && D.v === 6 ? '🎉 SIX! Roll again!' : '';
     if (msg) { g.font = 'bold 17px Arial'; const w = g.measureText(msg).width + 24; g.fillStyle = 'rgba(14,10,36,0.85)'; rr(g, x - w / 2, y + 54, w, 28, 14); g.fill(); T(g, msg, x, y + 74, 17, D.human && D.state === 'spin' ? '#ffe680' : '#fff', 'center'); }
   }
   // a player's card in a corner: face, name, a status line, held power cards
