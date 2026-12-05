@@ -126,7 +126,7 @@
         g.fillStyle = '#2a6a3a'; g.fillRect(SLEN, SFY - 110, 70, 110); g.fillStyle = '#4aff8a'; g.fillRect(SLEN + 8, SFY - 130, 54, 16); MGH.text(g, 'EXIT', SLEN + 35, SFY - 118, 13, '#0a2a10', 'center', 'bold');
         SDEF.cps.forEach(c => { if (c < 100) return; g.fillStyle = P.cp >= c ? '#4aff8a' : '#5a6a7a'; g.fillRect(c - 2, SFY - 18, 4, 18); g.beginPath(); g.arc(c, SFY - 20, 4, 0, 7); g.fill(); });
         // guards with flashlight cones
-        P.guards.forEach(G => { const x = G.x, z = zoneOf(x), lit = z < 0 || P.dark[z] <= 0, GR = 20, hx = x + G.dir * 26, hy = SFY - 36;
+        P.guards.forEach(G => { const x = G.x, z = zoneOf(x), lit = z < 0 || P.dark[z] <= 0, GR = 17.5, hx = x + G.dir * 22, hy = SFY - 31;
           if (!G.ko) { const cg = g.createLinearGradient(hx, 0, x + G.dir * 250, 0); cg.addColorStop(0, lit ? 'rgba(255,250,200,0.32)' : 'rgba(180,200,255,0.14)'); cg.addColorStop(1, 'rgba(255,250,200,0.02)');
             g.fillStyle = cg; g.beginPath(); g.moveTo(hx + G.dir * 10, hy); g.lineTo(x + G.dir * 250, SFY - 50 - 250 * 0.38 - 26); g.lineTo(x + G.dir * 250, SFY + 0); g.closePath(); g.fill(); }
           if (G.ko) { g.save(); g.translate(x, SFY - GR * 0.7); g.rotate(-Math.PI / 2 * G.dir); Char.npc(g, 0, 0, GR, 'security', { mood: 'dizzy', t, noShadow: true, look: { x: G.dir, y: 0 } }); g.restore(); }
@@ -321,11 +321,11 @@
         MGH.text(g, m.players[i].name, P.x, y - 92 - (P.setT > 0 ? 10 : 0), 12, col, 'center', 'bold'); });
       // the neighbour
       { let y = this.actorY(N); const x = N.x, ang = N.chase >= 0, sh = N.react > 0 ? Math.sin(t * 40) * 3 : 0, bob = Math.abs(Math.sin(t * (ang ? 14 : 8))) * 3;
-        const NR = 30, walking = N.climb || N.wait <= 0 && N.task <= 0, blue = N.react > 0 && N.said && N.said.includes('BLUE');
+        const NR = 19.5, walking = N.climb || N.wait <= 0 && N.task <= 0, blue = N.react > 0 && N.said && N.said.includes('BLUE');
         Char.npc(g, x + sh, y - NR * 1.15, NR, 'grump', { mood: N.react > 0 ? (blue ? 'sad' : 'shock') : ang ? 'angry' : 'grim', t: t * (ang ? 1.6 : 1), walk: walking ? 1 : 0, look: { x: N.face, y: 0 },
           hands: ang ? { n: { x: -1.35, y: -0.9 + Math.sin(t * 16) * 0.2, d: 175, o: false, m: false }, f: { x: 0.9, y: -0.6 - Math.sin(t * 16) * 0.2, d: 170, o: false, m: false } } : undefined });
         if (blue) { g.fillStyle = 'rgba(60,120,230,0.55)'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(x + Math.sin(k * 2.1) * 18, y - 62 + Math.cos(k * 1.7) * 14, 7 + (k % 3) * 2, 0, 7); g.fill(); } }
-        y += 58;
+        y += 82;
         if (N.saidT > 0 && N.said) { g.font = 'bold 16px Arial'; const w = g.measureText(N.said).width + 20; g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - 168, w, 28, 10) : g.rect(x - w / 2, y - 168, w, 28); g.fill(); g.strokeStyle = '#333'; g.lineWidth = 2; g.stroke(); MGH.text(g, N.said, x, y - 148, 16, ang ? '#c82020' : '#333', 'center', 'bold'); }
         else if (N.goal && N.task > 0 && N.react <= 0 && N.chase < 0) MGH.text(g, `…${N.goal.act}`, x, y - 140, 13, '#555', 'center', 'bold'); }
       S.fx.forEach(f => { const y = FLOORS[f.f] - 130 - f.t * 40; g.globalAlpha = Math.max(0, 1 - f.t / 1.4); MGH.text(g, f.txt, f.x, y, 26, f.c, 'center', 'bold'); if (f.k === 'boom') MGH.text(g, '💥', f.x + 30, y + 10, 30, '#fff', 'center'); g.globalAlpha = 1; });
