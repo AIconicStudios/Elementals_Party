@@ -264,6 +264,19 @@ const Ludo = (() => {
     if (a >= 0 && wallAt(a) === pi && onTrack(a).filter(q => q.j === pi).length === 2) { Sfx.thud && Sfx.thud(); await banner('🧱 BLOCKADE!', `${P.name} stacks two tokens — nobody can pass this square now.`, 1300); }
     return false;
   }
+  // ⭐ Star Chaser (setup option): all 4 of your tokens on the 4 different ☆ stars = TOTAL TELEPORT, every token goes home at once
+  const starsHeld = pi => new Set(L.P[pi].toks.map(p => absOfP(pi, p)).filter(a => SAFE.has(a))).size;
+  async function starCheck(pi) {
+    if (!L.star) return false; const P = L.P[pi];
+    if (P.toks.every(p => p >= 0 && p <= 50) && starsHeld(pi) === 4) {
+      Sfx.star && Sfx.star(); MGH.shake && MGH.shake(6);
+      await banner('🌟 TOTAL TELEPORT! 🌟', `${P.name} holds all four stars — every token teleports HOME!`, 2600);
+      P.toks = [56, 56, 56, 56]; P.shield = [0, 0, 0, 0]; L.stats.teleports = (L.stats.teleports || 0) + 1; log(`🌟 ${P.name}: TOTAL TELEPORT — all four tokens home!`); await wait(600); return true;
+    }
+    if (starsHeld(pi) === 3 && P.toks.every(p => p >= 0 && p <= 50) && !P.starWarn) { P.starWarn = true; log(`⭐ ${P.name} sits on 3 stars — one more for TOTAL TELEPORT!`); }
+    else if (starsHeld(pi) < 3) P.starWarn = false;
+    return false;
+  }
   async function perform(pi, o) {
     const P = L.P[pi];
     if (o.type === 'spawn') { P.toks[o.k] = 0; Sfx.whoosh && Sfx.whoosh(); log(`${P.name} brings a token out.`); await wait(300); return await land(pi, o.k, o); }
@@ -291,6 +304,7 @@ const Ludo = (() => {
     if (a0 >= 0 && threatAt(pi, a0) && !shielded(pi, o.k)) s += 25;
     if (!shielded(pi, o.k)) s -= threatAt(pi, a1) * 22;
     if (o.ris.length > 1) s -= 6;
+    if (L.star && a1 >= 0 && SAFE.has(a1) && P.toks.every(p => p >= 0 && p <= 50)) { const others = new Set(P.toks.filter((_, m) => m !== o.k).map(p => absOfP(pi, p)).filter(a => SAFE.has(a))); if (!others.has(a1)) s += others.size === 3 ? 1000 : others.size * 6; }
     return s + Math.random() * 4;
   }
   const prog = Q => Q.toks.reduce((s, p) => s + Math.max(0, prg(Q.i, p)), 0);
@@ -398,6 +412,7 @@ const Ludo = (() => {
       if (L.aborted) return;
       o.ris.forEach(i => { L.pool[i].used = true; }); L.must = -1;
       const killed = await perform(pi, o);
+      if (await starCheck(pi)) { await finished(pi); break; }
       if (killed && P.toks[o.k] >= 0) { L.locked.add(o.k); if (L.pool.some(r => !r.used)) log(`🔒 Token ${o.k + 1} made a kill — it rests for the rest of this turn.`); }
       if (done(pi)) { await finished(pi); break; }
     }
@@ -412,6 +427,7 @@ const Ludo = (() => {
       await banner('🧱 Blockades', 'Two of your tokens on one square make a wall nobody can pass — not even you.', 3200);
       await banner('💥 Three ways to kill', 'Land on a rival · count BACK onto one (from anywhere, rolls can be added) · SLIDE across a lane (middle empty). Even home columns aren\'t safe. You take their square!', 3600);
     }
+    if (L.star && !Settings.test && L.P.some(Q => Q.human)) await banner('🌟 Star Chaser is ON', 'Get all 4 of your tokens onto the 4 different ☆ stars at once — TOTAL TELEPORT takes them all home!', 3400);
     if (L.mgEvery && !L.aborted) { const place = await TG.minigame(L, 'the results decide the turn order.'); if (place) await TG.setOrder(L, place); }
     while (!L.over && !L.aborted) {
       L.round++;
@@ -430,7 +446,7 @@ const Ludo = (() => {
     L.phase = 'end'; Sfx.star && Sfx.star(); TG.recordWin(L);
   }
   function start(players, opts = {}) {
-    L = TG.make(players, opts, { finCount: 0, finOrder: [], must: -1, goal: opts.ludoGoal || 4, limit: opts.ludoRounds || 0, bombs: {}, cool: {}, pool: [], locked: new Set(), spot: {}, stats: { turns: 0, kills: 0, back: 0, side: 0, bombed: 0, cards: 0, used: 0, bombs: 0 } });
+    L = TG.make(players, opts, { finCount: 0, finOrder: [], must: -1, goal: opts.ludoGoal || 4, star: !!opts.starChaser, limit: opts.ludoRounds || 0, bombs: {}, cool: {}, pool: [], locked: new Set(), spot: {}, stats: { turns: 0, kills: 0, back: 0, side: 0, bombed: 0, cards: 0, used: 0, bombs: 0 } });
     L.maxCards = 1; L.P.forEach(Q => { Q.toks = [-1, -1, -1, -1]; Q.shield = [0, 0, 0, 0]; Q.frozen = false; Q.fin = 0; });
     L.disp = L.P.map((Q, j) => Q.toks.map((_, k) => spotOf(j, k)));
     Mod.S = L; TG.current = Mod;
@@ -505,7 +521,7 @@ const Ludo = (() => {
   }
 
   const Mod = { start, update, draw, S: null };
-  return Object.assign(Mod, { _rules: { legal, genOpts, label, killInfo, fwdPaths, backPaths, PRE, colCode, across, killRule, slideFrom, perform, land, PATH, HOME, START, SAFE }, get L() { return L; } });
+  return Object.assign(Mod, { _rules: { starCheck, score, legal, genOpts, label, killInfo, fwdPaths, backPaths, PRE, colCode, across, killRule, slideFrom, perform, land, PATH, HOME, START, SAFE }, get L() { return L; } });
 })();
 
 (() => {
