@@ -251,7 +251,8 @@ const Ludo = (() => {
       const here = cellP(pi, p);
       if (ki.vic.length) { ki.vic.forEach(v => sendHome(v.j, v.m, o && o.type === 'back' ? 'back' : 'kills')); await banner(o && o.type === 'back' ? '🔙 HIT BACK!' : '💥 KILL!', `${P.name} takes ${names(ki.vic)}'s square and sends them back to rest!`, 1500); }
       if (ki.slide) { L.ui.side = { a: px(...here), b: px(...PATH[ki.slide.abs]), t: 0 }; ki.slide.vic.forEach(v => sendHome(v.j, v.m, 'side')); P.toks[k] = ki.slide.to; Sfx.whoosh && Sfx.whoosh();
-        await banner('↔️ SLIDE KILL!', `${P.name} slides across onto ${names(ki.slide.vic)}'s square — back to rest they go!`, 1600); }
+        await banner('↔️ SLIDE KILL!', `${P.name} slides across onto ${names(ki.slide.vic)}'s square — back to rest they go!`, 1600);
+        const sa = ki.slide.abs; if (L.bombs[sa] !== undefined && L.bombs[sa] !== pi) { const ow = L.bombs[sa]; delete L.bombs[sa]; sendHome(pi, k, 'bombed'); MGH.shake && MGH.shake(8); await banner('💣 BOOM!', `…right onto ${L.P[ow].name}'s bomb! Back to rest.`, 1600); } }
       if (colOfP(pi, P.toks[k]) && colOfP(pi, P.toks[k]).q !== pi) log(`🏠 ${P.name}'s token ${k + 1} now sits in a rival's home column.`);
       return true;
     }
@@ -292,7 +293,7 @@ const Ludo = (() => {
     for (const id of P.cards) {
       if ((id === 'spawn' || id === 'six') && rest && !out) return id;
       if (id === 'spawn' && rest >= 2 && Math.random() < 0.4) return id;
-      if (id === 'freeze') { const lead = L.P.filter(Q => Q.i !== pi).sort((a, b) => prog(b) - prog(a))[0]; if (prog(lead) > prog(P) + 20 || Math.random() < 0.2) return id; }
+      if (id === 'freeze') { const lead = L.P.filter(Q => Q.i !== pi && !Q.fin).sort((a, b) => prog(b) - prog(a))[0]; if (lead && (prog(lead) > prog(P) + 20 || Math.random() < 0.2)) return id; }
       if (id === 'shield' && P.toks.some((p, k) => p >= 6 && p <= 50 && threatAt(pi, (START[pi] + p) % 52) && !shielded(pi, k))) return id;
       if (id === 'bomb' && P.toks.some(p => p >= 1 && p <= 50 && !SAFE.has((START[pi] + p) % 52) && threatAt(pi, (START[pi] + p) % 52))) return id;
       if (id === 'turbo' && out && Math.random() < 0.4) return id;
@@ -305,6 +306,7 @@ const Ludo = (() => {
     if (id === 'shield') return !t.some(p => p >= 0 && p !== 56);
     if (id === 'bomb') return !t.some(p => p >= 1 && p <= 50 && !SAFE.has((START[pi] + p) % 52));
     if (id === 'turbo') return !t.some(p => p >= 0 && p !== 56);
+    if (id === 'freeze') return !L.P.some(Q => Q.i !== pi && !Q.fin);
     return false;
   }
 
@@ -315,9 +317,9 @@ const Ludo = (() => {
     const mine = f => P.toks.map((p, k) => ({ p, k })).filter(f);
     if (id === 'six') return { forced: 6 };
     if (id === 'turbo') return { turbo: true };
-    if (id === 'spawn') { const t = mine(o => o.p < 0)[0]; if (t) { P.toks[t.k] = 0; await wait(300); await land(pi, t.k); } return {}; }
-    if (id === 'freeze') { const opts = L.P.filter(Q => Q.i !== pi).map(Q => ({ label: `❄️ Freeze ${Q.name}`, value: Q.i }));
-      const v = await choose(pi, '❄️ Who skips their next turn?', opts, () => L.P.filter(Q => Q.i !== pi).sort((a, b) => prog(b) - prog(a))[0].i);
+    if (id === 'spawn') { const t = mine(o => o.p < 0)[0]; if (t) { P.toks[t.k] = 0; await wait(300); if (await land(pi, t.k)) L.locked.add(t.k); } return {}; }
+    if (id === 'freeze') { const opts = L.P.filter(Q => Q.i !== pi && !Q.fin).map(Q => ({ label: `❄️ Freeze ${Q.name}`, value: Q.i }));
+      const v = await choose(pi, '❄️ Who skips their next turn?', opts, () => L.P.filter(Q => Q.i !== pi && !Q.fin).sort((a, b) => prog(b) - prog(a))[0].i);
       L.P[v].frozen = true; await banner(`❄️ ${L.P[v].name} is frozen!`, 'They skip their next turn.', 1200); return {}; }
     if (id === 'shield') { const c = mine(o => o.p >= 0 && o.p < 56);
       const v = await choose(pi, '🛡️ Shield which token?', c.map(o => ({ label: `🛡️ Token ${o.k + 1} (${o.p > 50 ? 'home column' : `${o.p} steps out`})`, value: o.k, tok: o.k })), () => c.slice().sort((a, b) => b.p - a.p)[0].k);
@@ -410,7 +412,7 @@ const Ludo = (() => {
       for (const pi of L.turnOrder.slice()) { if (L.over || L.aborted) break; if (L.P[pi].fin) continue; await turn(pi); }
       if (!L.over && !L.aborted && L.mgEvery && L.round % L.mgEvery === 0) {
         const place = await TG.minigame(L, 'the winner gets a power card, and the results set the turn order.');
-        if (place) for (const Q of L.P) if (place[Q.i] === 1) { const c = R.pick(CARD_IDS); if (addCard(Q.i, c)) await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); else await banner(`🏆 ${Q.name} wins the minigame!`, `Already holding ${CARDS[Q.cards[0]].icon} ${CARDS[Q.cards[0]].name} — the new ${CARDS[c].icon} ${CARDS[c].name} is thrown away. Use it or lose it!`, 2000); }
+        if (place) for (const Q of [L.P.filter(R0 => !R0.fin).sort((a, b) => place[a.i] - place[b.i])[0]].filter(Boolean)) { const c = R.pick(CARD_IDS); if (addCard(Q.i, c)) await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); else await banner(`🏆 ${Q.name} wins the minigame!`, `Already holding ${CARDS[Q.cards[0]].icon} ${CARDS[Q.cards[0]].name} — the new ${CARDS[c].icon} ${CARDS[c].name} is thrown away. Use it or lose it!`, 2000); }
         if (place) await TG.setOrder(L, place);
       }
       if (L.limit && L.round >= L.limit && !L.over) { await banner('⏰ Last round played!', 'Most tokens home wins — ties go to whoever has come furthest.', 2200); break; }
