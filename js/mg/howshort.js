@@ -191,7 +191,6 @@
     elevatoragent: 'Stand in the lift and hold up/down to ride. A ducks into a glowing red door to grab its file. B zaps a guard in front of you. Most files.',
     blockdrop: 'Move and rotate falling blocks to fill lines. Clearing 2+ lines sends junk rows to rivals. Last well standing wins.',
     ringbounce: 'Roll and bounce (A) through every hoop to open the exit. ⬆ pump = big ball (floats in water), 📌 pin = small (fits tunnels). Spikes pop you. First out.',
-    circusring: 'Tap A for a little hop (low hoops, fire pots), hold A for a big jump (high hoops). Small hoops +3, sky hoops +5. Clean jumps build a combo up to ×5.',
     mudmoto: 'Hold A to throttle, B to brake, left/right to lean. Keep the bike level — flip or land on your head and you restart at the flag. Mud is slippery. Holding A too long overheats the engine (🌡️) — ease off to cool it. First to finish.',
     lanternmaze: 'Grab keys in the dark maze, but they only count once you carry them back to your 🏠 corner. A ghost or a rival\'s lantern zap (A, up close) makes you drop a carried key. B flare stuns ghosts. Most keys banked wins.',
     skycourier: 'Hold A for throttle, B to slow, up/down to climb. Land on the glowing pad: slow and level = PERFECT +3, faster = +2/+1, too fast = crash. Dodge the birds! Most points.',

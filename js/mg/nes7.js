@@ -109,72 +109,6 @@
     },
   });
 
-  // ====================================================================== CIRCUS RING — ride the rolling ball and jump through fire hoops
-  const CSPD = 260, CPX = 250;
-  MG.def({
-    id: 'circusring', name: 'Circus Ring', type: 'Timing', controls: 'Tap A hop · hold A big jump', dur: 60,
-    rows: [['a', 'Tap for a little hop, hold for a big jump']],
-    how: 'Balance on a rolling ball under the big top. Jump through the flaming hoops: big hoops +1, small hoops +3, sky hoops (after a trampoline) +5. Low hoops need a little hop (tap A); high hoops need a big jump (hold A). Hop over the fire pots. Every clean jump in a row raises your combo (up to ×5) — clip a hoop or touch a fire pot and you tumble off and lose the combo. Best score wins!',
-    wins: 'Best score.',
-    init(m, S) {
-      S.o = []; let x = 700; while (x < CSPD * 64 + 800) { const r = Math.random();
-        if (r < 0.14) { S.o.push({ k: 'pot', x }); x += R.range(260, 340); }
-        else if (r < 0.24) { S.o.push({ k: 'tramp', x }); S.o.push({ k: 'hoop', x: x + 165, h: 'sky', small: Math.random() < 0.4 }); x += R.range(420, 520); }
-        else { S.o.push({ k: 'hoop', x, h: Math.random() < 0.45 ? 'high' : 'low', small: Math.random() < 0.3 }); x += R.range(280, 380); } }
-      S.p = [0, 1, 2, 3].map(() => ({ y: 0, vy: 0, hold: 0, air: false, pts: 0, combo: 0, stun: 0, idx: 0, best: 0, pend: null })); S.fx = [];
-    },
-    hoopY(o) { return o.h === 'low' ? 106 : o.h === 'high' ? 196 : 318; },
-    update(m, S, dt) {
-      S.fx.forEach(f => f.t += dt); S.fx = S.fx.filter(f => f.t < 0.8);
-      const wx = m.t * CSPD + CPX;
-      S.p.forEach((P, i) => { P.stun = Math.max(0, P.stun - dt);
-        if (P.stun <= 0) { if (!P.air && m.pressed(i, 'a')) { P.air = true; P.vy = 540; P.hold = 0; if (!m.bot(i)) Sfx.tone(500, 0.05, 'sine', 0.04, 800); }
-          if (P.air && m.held(i, 'a') && P.hold < 0.2 && P.vy > 0) { P.hold += dt; P.vy += 1300 * dt; } }
-        if (P.air) { P.vy -= 1500 * dt; P.y += P.vy * dt; if (P.y <= 0) { P.y = 0; P.air = false; P.vy = 0; } }
-        while (P.idx < S.o.length && S.o[P.idx].x < wx - 1) { const o = S.o[P.idx++]; if (P.stun > 0) continue; const cy = P.y + 30, lane = i;
-          if (o.k === 'pot') { if (P.y < 34) { this.bump(m, S, P, i, 'burnt!'); } }
-          else if (o.k === 'tramp') { if (P.y < 10) { P.air = true; P.vy = 950; P.hold = 1; if (!m.bot(i)) Sfx.tone(300, 0.15, 'sine', 0.05, 900); } }
-          else { const hy = this.hoopY(o), rad = o.small ? 22 : 36;
-            if (Math.abs(cy - hy) < rad - 6) { P.combo = Math.min(5, P.combo + 1); const v = (o.h === 'sky' ? 5 : o.small ? 3 : 1) * P.combo; P.pts += v; P.best = Math.max(P.best, P.combo); S.fx.push({ lane, x: CPX, y: hy, t: 0, txt: `+${v}${P.combo > 1 ? ` ×${P.combo}` : ''}` }); if (!m.bot(i)) Sfx.coin(); }
-            else this.bump(m, S, P, i, cy < hy ? 'too low!' : 'too high!'); } } });
-    },
-    bump(m, S, P, i, txt) { P.stun = 1; P.combo = 0; P.air = false; P.y = 0; S.fx.push({ lane: i, x: CPX, y: 60, t: 0, txt, bad: true }); if (!m.bot(i)) Sfx.bad(); },
-    bot(m, S, i, dt) {
-      const v = m.vin[i], P = S.p[i]; v.a = false; if (P.stun > 0) return; const wx = m.t * CSPD + CPX;
-      if (!P.plan || P.plan.idx !== P.idx) { const o = S.o[P.idx]; P.plan = { idx: P.idx, o, err: R.range(-30, 30) * (1 + i * 0.25), holdT: 0 }; }
-      const o = P.plan.o; if (!o) return; const dx = o.x - wx;
-      if (P.air) { if (P.plan.big && P.hold < 0.2) v.a = true; return; }
-      if (o.k === 'tramp' || (o.k === 'hoop' && o.h === 'sky')) return;
-      const lead = o.k === 'pot' ? 80 : o.h === 'high' ? 138 : 94;
-      if (P.plan.miss === undefined) P.plan.miss = Math.random() < 0.08 + i * 0.03;
-      if (!P.plan.miss && dx < lead + P.plan.err && dx > 0) { v.a = true; P.plan.big = o.k === 'hoop' && o.h === 'high'; }
-    },
-    score(m, S) { return S.p.map(P => P.pts); },
-    hud(m, S, i) { const P = S.p[i]; return `${P.pts} pts${P.combo > 1 ? ` ×${P.combo}` : ''}`; },
-    draw(m, S, g) {
-      const t = m.t, wx = m.t * CSPD + CPX;
-      S.p.forEach((P, i) => { const ox = (i % 2) * 640, oy = 40 + Math.floor(i / 2) * 340, y0 = 0, gy = 398, col = m.players[i].color;
-        g.save(); g.beginPath(); g.rect(ox, oy, 640, 340); g.clip(); g.translate(ox, oy); g.scale(0.8, 0.8); g.fillStyle = '#f0e8d8'; g.fillRect(0, 0, 800, 425);
-        for (let k = 0; k < 20; k++) { const x = ((k * 80 - wx * 0.4) % 1600 + 1600) % 1600 - 160; if (x > 800) continue; g.fillStyle = k % 2 ? '#c8283a' : '#f0e8d8'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + 80, y0); g.lineTo(x + 40, gy); g.closePath(); g.fill(); }
-        g.fillStyle = 'rgba(30,10,40,0.3)'; g.fillRect(0, 0, 800, 425);
-        g.fillStyle = '#c8943a'; g.fillRect(0, gy, 800, 30); g.fillStyle = '#8a5a1a'; for (let x = -((wx) % 60); x < 800; x += 60) g.fillRect(x, gy, 4, 30);
-        S.o.forEach(o => { const x = CPX + (o.x - wx); if (x < -60 || x > 860) return;
-          if (o.k === 'pot') { g.fillStyle = '#7a3a2a'; g.fillRect(x - 16, gy - 22, 32, 22); for (let q = 0; q < 3; q++) { g.fillStyle = ['#ff3a1a', '#ff9a1a', '#ffe04a'][q]; g.beginPath(); g.ellipse(x, gy - 30 - q * 4 + Math.sin(t * 20 + q) * 3, 12 - q * 3, 14 - q * 3, 0, 0, 7); g.fill(); } }
-          else if (o.k === 'tramp') { g.fillStyle = '#3a3a5a'; g.fillRect(x - 30, gy - 10, 6, 10); g.fillRect(x + 24, gy - 10, 6, 10); g.fillStyle = '#4ab0ff'; g.fillRect(x - 32, gy - 14, 64, 6); }
-          else { const hy = gy - this.hoopY(o) - 2, rad = o.small ? 22 : 36; if (o.h !== 'sky' && hy + rad < gy) { g.fillStyle = '#5a4a3a'; g.fillRect(x - 3, hy + rad, 6, gy - hy - rad); }
-            g.strokeStyle = '#ff8a1a'; g.lineWidth = 7; g.beginPath(); g.ellipse(x, hy, rad * 0.45, rad, 0, 0, 7); g.stroke(); for (let q = 0; q < 6; q++) { const an = q / 6 * 6.283 + t * 2; g.fillStyle = q % 2 ? '#ffe04a' : '#ff4a1a'; g.beginPath(); g.arc(x + Math.cos(an) * rad * 0.45, hy + Math.sin(an) * rad, 5 + Math.sin(t * 15 + q) * 2, 0, 7); g.fill(); }
-            if (o.small) MGH.text(g, '+3', x, hy - rad - 6, 12, '#ffe680', 'center', 'bold'); } });
-        // rider on the ball
-        const by = gy - P.y, roll = wx / 22;
-        if (P.stun > 0) { g.fillStyle = '#3a6ae8'; g.beginPath(); g.arc(CPX + (1 - P.stun) * 120, gy - 20, 20, 0, 7); g.fill(); hero(g, m, i, CPX - 30, gy, 18, 'dizzy', {}); }
-        else { g.save(); g.translate(CPX, by - 20); g.rotate(roll); g.fillStyle = '#3a6ae8'; g.beginPath(); g.arc(0, 0, 20, 0, 7); g.fill(); g.fillStyle = '#ffe04a'; g.beginPath(); g.moveTo(0, -20); g.lineTo(6, 0); g.lineTo(0, 20); g.lineTo(-6, 0); g.closePath(); g.fill(); g.restore(); hero(g, m, i, CPX, by - 40, 18, P.combo >= 3 ? 'cheer' : 'excited', {}); }
-        S.fx.filter(f => f.lane === i).forEach(f => MGH.text(g, f.txt, f.x + 30, gy - f.y - f.t * 40, 18, f.bad ? '#ff8a8a' : '#ffe680', 'left', 'bold'));
-        g.restore();
-        g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(ox, oy, 640, 26); MGH.text(g, `${m.players[i].name}  ${P.pts}${P.combo > 1 ? `  ×${P.combo}` : ''}`, ox + 12, oy + 19, 16, col, 'left', 'bold');
-        g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(ox, oy, 640, 340); });
-    },
-  });
-
   // ====================================================================== MUD MOTO — hill-climb trial on muddy slopes: throttle, balance, don't flip
   const MLEN = 7400, MCP = 700;
   const mudZones = [[700, 900], [1500, 1650], [2300, 2520], [3100, 3250], [4300, 4520], [5200, 5450], [6300, 6520]];
@@ -238,9 +172,32 @@
         { const x = MLEN - cam; if (x < 1300) for (let q = 0; q < 8; q++) for (let r = 0; r < 2; r++) { g.fillStyle = (q + r) % 2 ? '#111' : '#fff'; g.fillRect(x + r * 10, Y(mGround(MLEN)) - 90 + q * 10, 10, 10); } }
         if (B.crash > 0) { MGH.text(g, 'CRASH!', B.R.x - cam + 20, Y(mGround(B.R.x)) - 50, 22, '#ff5a5a', 'center', 'bold'); }
         else { const rx = B.R.x - cam, ry = Y(B.R.y), fx = B.F.x - cam, fy = Y(B.F.y), dx = fx - rx, dy = fy - ry, d = Math.hypot(dx, dy) || 1, ux = dy / d, uy = -dx / d;
-          [[rx, ry], [fx, fy]].forEach(([x, y]) => { g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.fillStyle = '#8a8a8a'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); });
-          g.strokeStyle = col; g.lineWidth = 7; g.beginPath(); g.moveTo(rx + ux * 8, ry + uy * 8); g.lineTo(fx + ux * 12 - dx * 0.1, fy + uy * 12 - dy * 0.1); g.stroke(); g.strokeStyle = '#3a3a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + ux * 22 - dx * 0.15, fy + uy * 22 - dy * 0.15); g.stroke();
-          const mx = (rx + fx) / 2 + ux * 20, my = (ry + fy) / 2 + uy * 20; hero(g, m, i, mx, my + 14, 11, inMud(B.R.x) ? 'nervous' : 'determined', {}); if (m.held(i, 'a') && B.R.c) { g.fillStyle = 'rgba(90,60,30,0.6)'; for (let q = 0; q < 3; q++) { g.beginPath(); g.arc(rx - 14 - q * 8 - Math.random() * 6, ry + 4 - q * 4, 3 + q, 0, 7); g.fill(); } } }
+          const ang = Math.atan2(dy, dx), spin = B.R.x / 11, dk = Char.shade ? Char.shade(col, -0.35) : '#333';
+          g.save(); g.translate(rx, ry); g.rotate(ang);
+          // wheels: knobby tyres, silver rims, turning spokes
+          [0, d].forEach(wx => { g.fillStyle = '#151515'; g.beginPath(); g.arc(wx, 0, 12, 0, 7); g.fill();
+            g.fillStyle = '#2a2a2a'; for (let q = 0; q < 12; q++) { const an = spin + q * Math.PI / 6; g.beginPath(); g.arc(wx + Math.cos(an) * 12, Math.sin(an) * 12, 2, 0, 7); g.fill(); }
+            g.strokeStyle = '#c8c8c8'; g.lineWidth = 2; g.beginPath(); g.arc(wx, 0, 7, 0, 7); g.stroke();
+            g.lineWidth = 1.2; for (let q = 0; q < 4; q++) { const an = spin + q * Math.PI / 4; g.beginPath(); g.moveTo(wx - Math.cos(an) * 7, -Math.sin(an) * 7); g.lineTo(wx + Math.cos(an) * 7, Math.sin(an) * 7); g.stroke(); }
+            g.fillStyle = '#e8e8e8'; g.beginPath(); g.arc(wx, 0, 2.5, 0, 7); g.fill(); });
+          // swingarm, engine, exhaust
+          g.strokeStyle = '#444'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(d * 0.42, -12); g.stroke();
+          g.fillStyle = '#3a3a3a'; g.beginPath(); g.roundRect ? g.roundRect(d * 0.36, -20, d * 0.28, 15, 4) : g.rect(d * 0.36, -20, d * 0.28, 15); g.fill();
+          g.strokeStyle = '#b8b8b8'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(d * 0.42, -10); g.quadraticCurveTo(d * 0.2, -6, -4, -18); g.stroke(); g.fillStyle = '#8a8a8a'; g.fillRect(-10, -22, 9, 7);
+          // fork + handlebars
+          g.strokeStyle = '#d8d8d8'; g.lineWidth = 4; g.beginPath(); g.moveTo(d, 0); g.lineTo(d - 9, -36); g.stroke();
+          g.strokeStyle = '#222'; g.lineWidth = 3; g.beginPath(); g.moveTo(d - 9, -36); g.lineTo(d - 18, -42); g.stroke();
+          // body: rear fender, seat, tank, front fender + number plate, all in the player's colour
+          g.fillStyle = col; g.beginPath(); g.moveTo(-14, -20); g.lineTo(d * 0.3, -24); g.lineTo(d * 0.72, -34); g.lineTo(d - 10, -32); g.lineTo(d * 0.68, -20); g.lineTo(d * 0.3, -16); g.closePath(); g.fill(); g.strokeStyle = dk; g.lineWidth = 2; g.stroke();
+          g.fillStyle = '#1e1e1e'; g.beginPath(); g.moveTo(d * 0.05, -24); g.lineTo(d * 0.5, -28); g.lineTo(d * 0.52, -24); g.lineTo(d * 0.08, -20); g.closePath(); g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.moveTo(d * 0.56, -30); g.lineTo(d * 0.74, -33); g.lineTo(d * 0.72, -30); g.closePath(); g.fill();
+          g.fillStyle = col; g.beginPath(); g.moveTo(d - 18, -16); g.quadraticCurveTo(d, -22, d + 16, -12); g.lineTo(d + 12, -10); g.quadraticCurveTo(d, -17, d - 16, -12); g.closePath(); g.fill();
+          g.fillStyle = '#fff'; g.beginPath(); g.ellipse(d - 8, -30, 6, 7, 0.3, 0, 7); g.fill(); MGH.text(g, String(i + 1), d - 8, -26, 10, '#111', 'center', 'bold');
+          // the rider, sitting on the seat, facing forward, hands on the bars, feet on the pegs
+          const lean = (Math.abs(m.axis(i).x) > 0.25 ? Math.sign(m.axis(i).x) : 0) * 0.12; g.save(); g.translate(d * 0.34, -30); g.rotate(lean);
+          hero(g, m, i, 0, 4, 14, inMud(B.R.x) ? 'nervous' : 'determined', { look: { x: 1, y: 0 }, noShadow: true, hands: { n: { x: 1.25, y: -0.55, d: 0, o: false, m: true }, f: { x: 1.1, y: -0.45, d: 0, o: false, m: false } }, feet: [{ x: 0.55, lift: 0.05, tip: 0.6 }, { x: 0.75, lift: 0.0, tip: 0.6 }] });
+          g.restore(); g.restore();
+          if (m.held(i, 'a') && B.R.c) { g.fillStyle = 'rgba(90,60,30,0.6)'; for (let q = 0; q < 3; q++) { g.beginPath(); g.arc(rx - 14 - q * 8 - Math.random() * 6, ry + 4 - q * 4, 3 + q, 0, 7); g.fill(); } } }
         g.restore();
         MGH.text(g, `${m.players[i].name}${B.fin ? `  🏁 ${ORD[B.fin - 1]}` : ''}`, 14, y0 + 22, 17, col, 'left', 'bold');
         g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(1080, y0 + 10, 180, 8); g.fillStyle = col; g.fillRect(1080, y0 + 10, 180 * Math.min(1, B.best / MLEN), 8);

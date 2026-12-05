@@ -10,12 +10,12 @@
 //  • SIDEWAYS: land level with a rival in the other lane of an arm while the middle (home column) square between you is empty — killed.
 //  • BLOCKADE: two or more of your tokens on one square make a wall. Nobody can pass it — not even you — and it can't be killed.
 //    Your own token may land exactly on it (and join it), then carry on as normal.
-//  • Gift squares and the minigames hand out power cards (hold 2): Lucky Six, Turbo, Shield, Free Spawn, Bomb, Freeze.
+//  • Only minigame wins hand out power cards — and you can hold just ONE (win another and it's thrown away) (hold 2): Lucky Six, Turbo, Shield, Free Spawn, Bomb, Freeze.
 const Ludo = (() => {
   const C = 44, BX = 310, BY = 30;
   const QCOL = ['#e8323a', '#2aa84a', '#f4c20d', '#2a6ae8'], QDARK = ['#8a1218', '#13602a', '#9a7400', '#123a8a'], QLIGHT = ['#ffb0b4', '#a8e8b8', '#fff0a0', '#b0ccff'];
   const QNAME = ['Red', 'Green', 'Yellow', 'Blue'];
-  const START = [0, 13, 26, 39], STARS = [8, 21, 34, 47], SAFE = new Set(STARS), POWER = [4, 17, 30, 43], RECHARGE = 3, SPOT = 0.6;
+  const START = [0, 13, 26, 39], STARS = [8, 21, 34, 47], SAFE = new Set(STARS), POWER = [], RECHARGE = 3, SPOT = 0.6;
   const PATH = [];
   { const seg = (c0, r0, c1, r1) => { const dc = Math.sign(c1 - c0), dr = Math.sign(r1 - r0); let c = c0, r = r0; for (;;) { PATH.push([c, r]); if (c === c1 && r === r1) break; c += dc; r += dr; } };
     seg(1, 6, 5, 6); seg(6, 5, 6, 0); PATH.push([7, 0]); seg(8, 0, 8, 5); seg(9, 6, 14, 6); PATH.push([14, 7]); seg(14, 8, 9, 8); seg(8, 9, 8, 14); PATH.push([7, 14]); seg(6, 14, 6, 9); seg(5, 8, 0, 8); PATH.push([0, 7]); PATH.push([0, 6]); }
@@ -223,7 +223,7 @@ const Ludo = (() => {
       for (const pi of L.turnOrder.slice()) { if (L.over || L.aborted) break; await turn(pi); }
       if (!L.over && !L.aborted && L.mgEvery && L.round % L.mgEvery === 0) {
         const place = await TG.minigame(L, 'the winner gets a power card, and the results set the turn order.');
-        if (place) for (const Q of L.P) if (place[Q.i] === 1) { const c = R.pick(CARD_IDS); if (addCard(Q.i, c)) await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); else await banner(`🏆 ${Q.name} wins the minigame!`, 'Hands full (2 cards) — no new card.', 1200); }
+        if (place) for (const Q of L.P) if (place[Q.i] === 1) { const c = R.pick(CARD_IDS); if (addCard(Q.i, c)) await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); else await banner(`🏆 ${Q.name} wins the minigame!`, `Already holding ${CARDS[Q.cards[0]].icon} ${CARDS[Q.cards[0]].name} — the new ${CARDS[c].icon} ${CARDS[c].name} is thrown away. Use it or lose it!`, 2000); }
         if (place) await TG.setOrder(L, place);
       }
       if (L.limit && L.round >= L.limit && !L.over) { await banner('⏰ Last round played!', 'Most tokens home wins — ties go to whoever has come furthest.', 2200); break; }
@@ -236,7 +236,7 @@ const Ludo = (() => {
   }
   function start(players, opts = {}) {
     L = TG.make(players, opts, { goal: opts.ludoGoal || 4, limit: opts.ludoRounds || 0, bombs: {}, cool: {}, pool: [], locked: new Set(), spot: {}, stats: { turns: 0, kills: 0, back: 0, side: 0, bombed: 0, cards: 0, used: 0, bombs: 0 } });
-    L.P.forEach(Q => { Q.toks = [-1, -1, -1, -1]; Q.shield = [0, 0, 0, 0]; Q.frozen = false; });
+    L.maxCards = 1; L.P.forEach(Q => { Q.toks = [-1, -1, -1, -1]; Q.shield = [0, 0, 0, 0]; Q.frozen = false; });
     L.disp = L.P.map((Q, j) => Q.toks.map((_, k) => spotOf(j, k)));
     Mod.S = L; TG.current = Mod;
     if (!Settings.test) { Shell.go('table'); Music.back = 'board'; Music.play('board'); }
