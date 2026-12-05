@@ -422,14 +422,19 @@
     },
     // the dart's flight, the muzzle flash and, for people playing, the sight on whatever X would hit
     drawShot(g, m, P, i, t) {
-      const S2 = P.shot; if (S2) { const q = Math.min(1, S2.t / 0.07), a = 1 - S2.t / 0.5;
-        if (S2.t < 0.14) { g.strokeStyle = `rgba(200,255,230,${a})`; g.lineWidth = 2; g.beginPath(); g.moveTo(S2.x0, S2.y0); g.lineTo(S2.x0 + (S2.x1 - S2.x0) * q, S2.y0 + (S2.y1 - S2.y0) * q); g.stroke(); }
-        if (S2.t < 0.08) { g.fillStyle = 'rgba(255,240,180,0.9)'; g.beginPath(); g.arc(S2.x0, S2.y0, 6, 0, 7); g.fill(); } }
+      const S2 = P.shot; if (S2) { // a little feathered dart flies from the gun to the target
+        const q = Math.min(1, S2.t / 0.14), an = Math.atan2(S2.y1 - S2.y0, S2.x1 - S2.x0);
+        if (q < 1) { const dx = S2.x0 + (S2.x1 - S2.x0) * q, dy = S2.y0 + (S2.y1 - S2.y0) * q; g.save(); g.translate(dx, dy); g.rotate(an);
+          g.fillStyle = '#d8dde4'; g.fillRect(-12, -1.5, 14, 3); g.fillStyle = '#4aff8a'; g.beginPath(); g.moveTo(2, -2.5); g.lineTo(8, 0); g.lineTo(2, 2.5); g.fill();
+          g.fillStyle = m.players[i].color; g.beginPath(); g.moveTo(-12, 0); g.lineTo(-18, -5); g.lineTo(-15, 0); g.lineTo(-18, 5); g.fill(); g.restore(); }
+        if (S2.t < 0.1) { g.fillStyle = `rgba(240,240,240,${0.7 - S2.t * 6})`; g.beginPath(); g.arc(S2.x0, S2.y0, 4 + S2.t * 60, 0, 7); g.fill(); MGH.text(g, 'thwip', S2.x0, S2.y0 - 14, 11, '#dfe', 'center', 'bold'); } }
       if (m.bot(i) || P.ammo <= 0 || P.hide || P.hang || P.anim || P.caught > 0) return;
       const T = this.aim(P); if (!T) return; const pul = 1 + Math.sin(t * 8) * 0.12, R2 = 14 * pul;
       g.strokeStyle = 'rgba(140,255,190,0.9)'; g.lineWidth = 2; g.beginPath(); g.arc(T.x, T.y, R2, 0, 7); g.stroke();
       g.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(T.x + dx * (R2 - 5), T.y + dy * (R2 - 5)); g.lineTo(T.x + dx * (R2 + 5), T.y + dy * (R2 + 5)); } g.stroke();
-      MGH.text(g, 'Ⓧ', T.x + 20, T.y - 14, 12, '#8affc0', 'center', 'bold'); },
+      const E = T.k === 'en' ? T.o : null;
+      const what = E ? (E.k === 'drone' ? 'shoot down' : E.k === 'heavy' ? ((E.hp === undefined ? 2 : E.hp) > 1 ? 'dart (needs 2)' : 'put to sleep') : 'put to sleep') : { lamp: 'shoot out light', cam: 'break camera', cargo: 'drop the crate', valve: 'burst steam' }[T.k];
+      g.font = 'bold 12px Arial'; const w = g.measureText('Ⓧ ' + what).width + 10, ly = T.y < 90 ? T.y + 30 : T.y - 26; g.fillStyle = 'rgba(0,0,0,0.6)'; MGH.rr(g, T.x - w / 2, ly - 12, w, 17, 6); g.fill(); MGH.text(g, 'Ⓧ ' + what, T.x, ly + 1, 12, '#8affc0', 'center', 'bold'); },
     fxDraw(g, f) { const a = Math.max(0, 1 - f.t / 1.2);
       if (f.k === 'glass') { g.fillStyle = `rgba(220,240,255,${a})`; for (let q = 0; q < 10; q++) { const an = q * 0.63, d = f.t * (90 + q * 9); g.fillRect(f.x + Math.cos(an) * d * 0.7, f.y + Math.abs(Math.sin(an)) * d + f.t * f.t * 300, 3, 3); } }
       if (f.k === 'spark') { g.strokeStyle = `rgba(255,220,120,${a})`; g.lineWidth = 2; for (let q = 0; q < 8; q++) { const an = q * 0.8 + 0.3, d = 6 + f.t * 70; g.beginPath(); g.moveTo(f.x + Math.cos(an) * d, f.y + Math.sin(an) * d + f.t * f.t * 120); g.lineTo(f.x + Math.cos(an) * (d + 8), f.y + Math.sin(an) * (d + 8) + f.t * f.t * 120); g.stroke(); }
@@ -523,6 +528,7 @@
         hero(g, m, i, px, P.y, 17, P.alert > 0.4 ? 'scared' : 'determined', { look: { x: P.face, y: air ? -0.4 : 0 }, noShadow: true, walk: moving && P.on && !shooting ? 1 : 0, t: P.run / 40, hands, hold: shooting ? gun : undefined });
         head = { x: px + P.face * 3, y: P.y - 17 * 2.05 }; }
       g.restore();
+      if (!P.hang || true) { const my = (P.hang ? SPIPE + 70 : P.y) - 66 + P.st * 36 - (P.alert > 0.02 ? 14 : 0), c2 = m.players[i].color; g.fillStyle = c2; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px - 6, my - 7); g.lineTo(px + 6, my - 7); g.lineTo(px, my); g.closePath(); g.fill(); g.stroke(); }
       if (shade && head) { g.save(); g.shadowColor = '#4aff8a'; g.shadowBlur = 8; g.fillStyle = '#7aff9a'; g.beginPath(); g.arc(head.x + P.face * 5, head.y, 2.6, 0, 7); g.arc(head.x + P.face * 11, head.y, 2.6, 0, 7); g.fill(); g.restore(); }
     },
   });
