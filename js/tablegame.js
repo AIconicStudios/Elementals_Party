@@ -69,6 +69,7 @@ const TG = (() => {
     Shell.go('menu');
   }
   function recordWin(S) {
+    if (typeof BSave !== 'undefined') BSave.clear();
     if (Settings.test) return; const c = Shell.seats[S.winner] && Shell.seats[S.winner].char;
     if (c !== undefined) { Shell.rec.wins[c] = (Shell.rec.wins[c] || 0) + 1; Shell.save && Shell.save('rec'); }
   }
@@ -201,7 +202,7 @@ const TG = (() => {
     if (S.phase !== 'end' && !S.paused) { g.fillStyle = 'rgba(14,10,36,0.9)'; rr(g, 1166, 154, 90, 30, 12); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 1.5; g.stroke(); T(g, '⏸ Pause', 1211, 175, 14, '#fff', 'center'); Shell.hit(1166, 154, 90, 30, () => { S.pauseClick = true; }); }
     if (S.paused) { g.fillStyle = 'rgba(10,6,30,0.72)'; g.fillRect(0, 0, 1280, 720);
       Shell.text(g, 'Paused', 640, 250, 44, '#ffe680');
-      ['▶ Resume', '🏠 Quit to menu'].forEach((o, k) => { Shell.button(g, 490, 300 + k * 90, 300, 66, o, S.pauseSel === k, k ? '#ff9a9a' : '#7cf06a'); Shell.hit(490, 300 + k * 90, 300, 66, () => { S.pauseDo = k; }, () => { S.pauseSel = k; }); });
+      ['▶ Resume', '💾 Save & quit'].forEach((o, k) => { Shell.button(g, 490, 300 + k * 90, 300, 66, o, S.pauseSel === k, k ? '#ff9a9a' : '#7cf06a'); Shell.hit(490, 300 + k * 90, 300, 66, () => { S.pauseDo = k; }, () => { S.pauseSel = k; }); });
       T(g, 'Ⓐ choose  ·  Ⓑ / Start / Esc resume', 640, 500, 16, '#c8c0ff', 'center'); }
     if (S.phase === 'end') {
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, 0, 1280, 720); g.fillStyle = 'rgba(20,12,44,0.95)'; rr(g, 360, 120, 560, 480, 24); g.fill(); g.strokeStyle = '#ffe680'; g.lineWidth = 4; rr(g, 360, 120, 560, 480, 24); g.stroke();

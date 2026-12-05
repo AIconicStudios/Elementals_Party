@@ -70,7 +70,7 @@
   Board.drawPause = function (g) {
     g.fillStyle = 'rgba(10,6,30,0.7)'; g.fillRect(0, 0, 1280, 720);
     Shell.text(g, 'Paused', 640, 200, 44, '#ffe680');
-    const opts = ['▶ Resume', '📖 Help', '🗺️ Look at the map', '🏠 Quit to menu'], n = opts.length; this.pauseSel = (this.pauseSel || 0) % n;
+    const opts = ['▶ Resume', '📖 Help', '🗺️ Look at the map', '💾 Save & quit'], n = opts.length; this.pauseSel = (this.pauseSel || 0) % n;
     opts.forEach((o, k) => { Shell.button(g, 470, 240 + k * 84, 340, 64, o, this.pauseSel === k, k === 3 ? '#ff9a9a' : k ? '#9fd8ff' : '#7cf06a'); Shell.hit(470, 240 + k * 84, 340, 64, () => this.pauseDo(k), () => { this.pauseSel = k; }); });
     if (Shell.any('up')) this.pauseSel = (this.pauseSel + n - 1) % n; if (Shell.any('down')) this.pauseSel = (this.pauseSel + 1) % n;
     if (Shell.any('a') && performance.now() - this.pauseWall > 250) this.pauseDo(this.pauseSel);

@@ -123,22 +123,29 @@ Object.assign(BoardGame.prototype, {
   // ------------------------------------------------------------------ the whole game
   async run() {
     Board.cam.z = BD.ZFAR || 0.4; Board.cam.x = BD.W / 2; Board.cam.y = BD.H / 2; Board.focus = null;
-    await this.flyover();
-    await this.guide();
-    await Board.banner('Welcome to the Crossing!', `I'm Alin, your host! ${this.rounds} rounds. Buy ⭐ stars at the bank that has one, stash treasure in your Hold — and raid your rivals'!`, 4000);
-    await Board.banner(`${this.rule.icon} Today's rule: ${this.rule.name}`, this.rule.desc, 3000);
-    await Board.banner('Turn order', this.order.map(i => this.P(i).name).join(' → '), 2000);
-    for (this.round = 1; this.round <= this.rounds; this.round++) {
+    const res = typeof BSave !== 'undefined' && BSave.resuming('crossing');
+    if (res) { await null; await Board.banner('💾 Welcome back!', `Round ${res.round} of ${this.rounds} — picking up where you left off.`, 2200); }
+    else {
+      await this.flyover();
+      await this.guide();
+      await Board.banner('Welcome to the Crossing!', `I'm Alin, your host! ${this.rounds} rounds. Buy ⭐ stars at the bank that has one, stash treasure in your Hold — and raid your rivals'!`, 4000);
+      await Board.banner(`${this.rule.icon} Today's rule: ${this.rule.name}`, this.rule.desc, 3000);
+      await Board.banner('Turn order', this.order.map(i => this.P(i).name).join(' → '), 2000);
+    }
+    const cp = k => { if (typeof BSave !== 'undefined') BSave.cpCrossing(this, k); };
+    for (this.round = res ? res.round : 1; this.round <= this.rounds; this.round++) {
       this.chk();
-      await this.roundStart();
-      for (const i of this.order) { this.chk(); await this.turn(i); }
-      this.chk();
+      const first = res && this.round === res.round;
+      if (!first) await this.roundStart();
+      for (let k = first ? res.k : 0; k < this.order.length; k++) { this.chk(); cp(k); await this.turn(this.order[k]); }
+      this.chk(); cp(this.order.length);
       await this.ankarMove();
       if (this.mapRoundEnd) await this.mapRoundEnd();
       if (this.round % 4 === 0) await this.raffleDraw();
       await this.minigame();
     }
     await this.finish();
+    if (typeof BSave !== 'undefined' && !this.aborted) BSave.clear();
   },
   // a short how-to-play for newcomers (asked once at the start)
   async guide() {

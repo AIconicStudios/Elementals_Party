@@ -285,15 +285,20 @@ const LifeLane = (() => {
     await TG.setOrder(L, place);
   }
   async function run() {
-    if (!Settings.test && L.P.some(Q => Q.human)) {
+    const res = TG.resuming && TG.resuming();
+    if (res) { await null; L.disp = L.P.map(Q => Object.assign({}, cellXY(Q.pos))); L.ui.pops = []; await banner('💾 Welcome back!', `Year ${L.round} of ${L.years} — picking up where you left off.`, 2000); }
+    else if (!Settings.test && L.P.some(Q => Q.human)) {
       await banner('🏡 LIFE LANE!', `Live your best life for ${L.years} years. The richest life wins — cash + everything you own.`, 2800);
       await banner('🏷️ Buy shops · ⚔️ duel rivals · 🛡️ get insured', 'Accidents happen! Prison too. Pick a job at 💼 — each one changes the rules a little.', 3200);
     }
-    if (L.mgEvery && !L.aborted) await yearMinigame(true);
-    while (!L.aborted && L.round < L.years) {
-      L.round++; L.roundLabel = `Year ${L.round} of ${L.years}${boom() ? ' · 💥 BOOM' : ''}`;
-      if (L.round === L.years - 2 && !Settings.test) await banner('💥 BOOM TIME!', 'The last 3 years: rents and salaries are DOUBLED!', 2400);
-      for (const pi of L.turnOrder.slice()) { if (L.aborted) break; await turn(pi); }
+    if (!res && L.mgEvery && !L.aborted) await yearMinigame(true);
+    let rk = res ? L.resK : -1;
+    while (!L.aborted && (rk >= 0 || L.round < L.years)) {
+      if (rk < 0) { L.round++; L.roundLabel = `Year ${L.round} of ${L.years}${boom() ? ' · 💥 BOOM' : ''}`;
+        if (L.round === L.years - 2 && !Settings.test) await banner('💥 BOOM TIME!', 'The last 3 years: rents and salaries are DOUBLED!', 2400); }
+      const ord = L.turnOrder.slice();
+      for (let k = Math.max(0, rk); k < ord.length; k++) { const pi = ord[k]; if (L.aborted) break; TG.cp(L, k); await turn(pi); }
+      if (!L.aborted) TG.cp(L, ord.length); rk = -1;
       L.P.forEach(Q => { if (Q.ins > 0) Q.ins--; });
       if (!L.aborted && L.round < L.years && L.mgEvery && L.round % L.mgEvery === 0) await yearMinigame(false);
     }

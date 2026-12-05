@@ -118,14 +118,19 @@ const Snakes = (() => {
 
   // ---------------------------------------------------------------- the game
   async function run() {
-    if (!Settings.test && L.P.some(Q => Q.human)) {
+    const res = TG.resuming && TG.resuming();
+    if (res) { await null; L.disp = L.P.map(Q => Object.assign({}, cellXY(Q.pos))); await banner('💾 Welcome back!', `Round ${L.round} — picking up where you left off.`, 2000); }
+    else if (!Settings.test && L.P.some(Q => Q.human)) {
       await banner('🐍 SNAKES & LADDERS!', 'First to square 100 wins. A 6 rolls again.', 2600);
       await banner('🎁 Power cards', 'Gift squares and minigame wins give power cards. Minigames also set the turn order.', 3000);
     }
-    if (L.mgEvery && !L.aborted) { const place = await TG.minigame(L, 'the results decide the turn order.'); if (place) await TG.setOrder(L, place); }
+    if (!res && L.mgEvery && !L.aborted) { const place = await TG.minigame(L, 'the results decide the turn order.'); if (place) await TG.setOrder(L, place); }
+    let rk = res ? L.resK : -1;
     while (!L.over && !L.aborted) {
-      L.round++;
-      for (const pi of L.turnOrder.slice()) { if (L.over || L.aborted) break; await turn(pi); }
+      if (rk < 0) L.round++;
+      const ord = L.turnOrder.slice();
+      for (let k = Math.max(0, rk); k < ord.length; k++) { const pi = ord[k]; if (L.over || L.aborted) break; TG.cp(L, k); await turn(pi); }
+      if (!L.over && !L.aborted) TG.cp(L, ord.length); rk = -1;
       if (!L.over && !L.aborted && L.mgEvery && L.round % L.mgEvery === 0) {
         const place = await TG.minigame(L, 'the winner gets a power card, and the results set the turn order.');
         if (place) for (const Q of L.P) if (place[Q.i] === 1) { const c = R.pick(CARD_IDS); if (Q.cards.length < L.maxCards) { Q.cards.push(c); L.stats.cards++; await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); } else await banner(`🏆 ${Q.name} wins the minigame!`, 'Hands full (2 cards) — no new card.', 1200); }

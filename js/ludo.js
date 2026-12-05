@@ -421,17 +421,22 @@ const Ludo = (() => {
 
   // ---------------------------------------------------------------- the game
   async function run() {
-    if (!Settings.test && L.P.some(Q => Q.human)) {
+    const res = TG.resuming && TG.resuming();
+    if (res) { await null; L.disp = L.P.map((Q, j) => Q.toks.map((_, k) => spotOf(j, k))); await banner('💾 Welcome back!', `Round ${L.round} — picking up where you left off.`, 2000); }
+    else if (!Settings.test && L.P.some(Q => Q.human)) {
       await banner('🎲 LUDO!', `Bring ${L.goal === 4 ? 'all 4' : L.goal} of your tokens home first. A 6 brings a token out — and rolls again.`, 3000);
       await banner('🎲 Roll first, count after', 'Roll 6, 6, 4? Spend each roll on any token, or add rolls together. After a 6, Ⓑ stops rolling. A token that kills rests for the turn.', 3400);
       await banner('🧱 Blockades', 'Two of your tokens on one square make a wall nobody can pass — not even you.', 3200);
       await banner('💥 Three ways to kill', 'Land on a rival · count BACK onto one (from anywhere, rolls can be added) · SLIDE across a lane (middle empty). Even home columns aren\'t safe. You take their square!', 3600);
     }
-    if (L.star && !Settings.test && L.P.some(Q => Q.human)) await banner('🌟 Star Chaser is ON', 'Get all 4 of your tokens onto the 4 different ☆ stars at once — TOTAL TELEPORT takes them all home!', 3400);
-    if (L.mgEvery && !L.aborted) { const place = await TG.minigame(L, 'the results decide the turn order.'); if (place) await TG.setOrder(L, place); }
+    if (!res && L.star && !Settings.test && L.P.some(Q => Q.human)) await banner('🌟 Star Chaser is ON', 'Get all 4 of your tokens onto the 4 different ☆ stars at once — TOTAL TELEPORT takes them all home!', 3400);
+    if (!res && L.mgEvery && !L.aborted) { const place = await TG.minigame(L, 'the results decide the turn order.'); if (place) await TG.setOrder(L, place); }
+    let rk = res ? L.resK : -1;
     while (!L.over && !L.aborted) {
-      L.round++;
-      for (const pi of L.turnOrder.slice()) { if (L.over || L.aborted) break; if (L.P[pi].fin) continue; await turn(pi); }
+      if (rk < 0) L.round++;
+      const ord = L.turnOrder.slice();
+      for (let k = Math.max(0, rk); k < ord.length; k++) { const pi = ord[k]; if (L.over || L.aborted) break; if (L.P[pi].fin) continue; TG.cp(L, k); await turn(pi); }
+      if (!L.over && !L.aborted) TG.cp(L, ord.length); rk = -1;
       if (!L.over && !L.aborted && L.mgEvery && L.round % L.mgEvery === 0) {
         const place = await TG.minigame(L, 'the winner gets a power card, and the results set the turn order.');
         if (place) for (const Q of [L.P.filter(R0 => !R0.fin).sort((a, b) => place[a.i] - place[b.i])[0]].filter(Boolean)) { const c = R.pick(CARD_IDS); if (addCard(Q.i, c)) await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); else await banner(`🏆 ${Q.name} wins the minigame!`, `Already holding ${CARDS[Q.cards[0]].icon} ${CARDS[Q.cards[0]].name} — the new ${CARDS[c].icon} ${CARDS[c].name} is thrown away. Use it or lose it!`, 2000); }
