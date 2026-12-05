@@ -257,7 +257,15 @@
     Char.OUTFIT[id] = { style: 0, top: MTOP[L.top], trim: tr, bottoms: MBOT[L.bottoms], custom: true }; PERSONA[id] = id % 4;
     if (MACC[L.acc]) FACEACC[id] = MACC[L.acc]; else delete FACEACC[id]; return id; };
   // a townsperson: feet at (x, y), s = scale
-  const person = (g, x, y, s, L, t, walk, face, mood) => { const r = 17 * s; Char.draw(g, x, y - r * 1.15, r, slotFor(L), MWRAP[L.wrap], { mood: mood || 'happy', look: { x: face || 1, y: 0 }, walk: walk ? 1 : 0, t, seed: x * 0.01, noIdle: true }); };
+  // townsfolk are drawn once into small cached pictures (8 walk frames per look), so a busy street stays fast
+  const SPR = new Map(), WCYC = Math.PI * 2 / 14;
+  const person = (g, x, y, s, L, t, walk, face, mood) => {
+    const r = 17 * s, id = slotFor(L), fr = walk ? ((Math.floor(t / WCYC * 8) % 8) + 8) % 8 : -1, f = face > 0 ? 1 : -1, md = mood || 'happy';
+    const key = `${id}|${s}|${fr}|${f}|${md}`; let c = SPR.get(key);
+    const W = Math.ceil(r * 4), H = Math.ceil(r * 4.6), oy = H - r * 0.7;
+    if (!c) { if (SPR.size > 1400) SPR.clear(); c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const q = c.getContext('2d'); q.scale(2, 2);
+      Char.draw(q, W / 2, oy - r * 1.15, r, id, MWRAP[L.wrap], { mood: md, look: { x: f, y: 0 }, walk: walk ? 1 : 0, t: walk ? (fr + 0.5) * WCYC / 8 : 0, seed: 0, noIdle: true }); SPR.set(key, c); }
+    g.drawImage(c, x - W / 2, y - oy, W, H); };
   MG.def({
     id: 'gotmail', name: 'You Got Mail', type: 'Race', controls: 'Walk + A deliver + B dash', dur: 0,
     rows: [['pad', 'Walk left / right along the street'], ['a', 'Hand the letter to the person you are next to'], ['b', 'Dash (short burst, then cools down)']],
@@ -325,8 +333,7 @@
         S.folk.forEach(F => { const x = F.x - cx; if (x < -40 || x > 1320) return; person(g, x, gy + 12, 1.15, F.L, t + F.home, F.vx !== 0 && !F.happy, F.face, F.nope > 0 ? 'angry' : F.happy > 0 ? 'cheer' : 'happy');
           if (F.nope > 0) MGH.text(g, '✋ Not me!', x, gy - 74, 14, '#ff6a6a', 'center', 'bold');
           if (F.happy > 0) MGH.text(g, '💌 ♥', x, gy - 78, 18, '#ff6aa8', 'center', 'bold'); });
-        // rivals drawn like you (no letter shown), you on top
-        S.p.forEach((Q, j) => { if (j === i) return; const x = Q.x - cx; if (x < -30 || x > 1310) return; hero(g, m, j, x, gy + 16, 20, Q.stuck > 0 ? 'sad' : Q.done ? 'cheer' : 'determined', { look: { x: Q.face, y: 0 }, walk: Math.abs(Q.vx) > 30 ? 1 : 0 }); });
+        // only you walk your street (rivals never show up on your screen)
         hero(g, m, i, P.x - cx, gy + 16, 20, P.stuck > 0 ? 'sad' : P.done ? 'cheer' : 'determined', { look: { x: P.face, y: 0 }, walk: Math.abs(P.vx) > 30 ? 1 : 0 });
         if (!P.done) { g.save(); g.translate(P.x - cx + P.face * 22, gy - 24); g.fillStyle = '#fff'; g.fillRect(-9, -6, 18, 12); g.strokeStyle = '#c83a3a'; g.lineWidth = 1.5; g.strokeRect(-9, -6, 18, 12); g.beginPath(); g.moveTo(-9, -6); g.lineTo(0, 1); g.lineTo(9, -6); g.stroke(); g.restore(); }
         g.restore();
