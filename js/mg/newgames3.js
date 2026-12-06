@@ -296,10 +296,11 @@
         // finish flag
         const fx = GF.len - cam; if (fx < 1320) { for (let r = 0; r < 6; r++) for (let c = 0; c < 2; c++) { g.fillStyle = (r + c) % 2 ? '#111' : '#fff'; g.fillRect(fx + c * 10, fl + r * (GF.inner / 6), 10, GF.inner / 6); } }
         // the runner (upside down on the ceiling)
-        const flipA = P.flipT > 0 ? (P.side ? 1 - P.flipT / 0.3 : P.flipT / 0.3) : P.side, feet = ce - 2 - P.y - 2 * GF.r * flipA, py = feet - GF.r * (1 - 2 * flipA);
-        g.save(); g.translate(GF.px, feet); g.scale(1, 1 - 2 * flipA);
-        if (P.boost > 0) { g.fillStyle = 'rgba(120,255,200,0.35)'; for (let k = 1; k < 5; k++) { g.beginPath(); g.arc(-k * 12, -24, 12 - k * 2, 0, TAU); g.fill(); } }
-        H.av(g, m, i, 0, -23, 15, P.stun > 0 ? 'hurt' : P.fin ? 'cheer' : 'determined', { walk: P.ground ? 1 : 0, look: { x: 1, y: 0 } });
+        const flipA = P.flipT > 0 ? (P.side ? 1 - P.flipT / 0.3 : P.flipT / 0.3) : P.side, py = ce - 25 - P.y * (68 / (GF.inner - GF.r * 2));
+        // the flip is a somersault around the body centre: the runner turns over, never squashes
+        g.save(); g.translate(GF.px, py); g.rotate(Math.PI * flipA); if (flipA > 0.5) g.scale(-1, 1);
+        if (P.boost > 0) { g.fillStyle = 'rgba(120,255,200,0.35)'; for (let k = 1; k < 5; k++) { g.beginPath(); g.arc((flipA > 0.5 ? 1 : -1) * -k * 12, 0, 12 - k * 2, 0, TAU); g.fill(); } }
+        H.av(g, m, i, 0, 0, 15, P.stun > 0 ? 'hurt' : P.fin ? 'cheer' : 'determined', { walk: P.ground ? 1 : 0, look: { x: 1, y: 0 } });
         g.restore();
         if (P.stun > 0) { for (let k = 0; k < 3; k++) { const a = t * 8 + k * 2.1; H.star(g, GF.px + Math.cos(a) * 18, py - 26 * (P.side ? -1 : 1) + Math.sin(a) * 5, 5, '#ffe680'); } }
         g.restore();

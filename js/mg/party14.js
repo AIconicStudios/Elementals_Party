@@ -56,8 +56,8 @@ MG.def({
     S.p.forEach((P, i) => {
       const p = m.players[i], d = P.tm ? -1 : 1;
       MGH.shadow(g, P.x, this.GY + 4, 26, 0.25);
-      g.save(); if (P.duck) { g.translate(P.x, this.GY); g.scale(1, 0.62); g.translate(-P.x, -this.GY); }
-      Char.draw(g, P.x, this.GY - 44, 30, p.el.id, p.color, { mood: MGH.persona(P.stun > 0 ? 'dizzy' : P.hold > 0 ? 'determined' : P.duck ? 'scared' : 'happy', p.el.id), seed: i * 1.7, look: { x: d, y: 0 }, hands: P.hold > 0 ? { n: { x: -0.6 * d, y: -1.6, d: d > 0 ? -150 : -30, o: true, m: true }, f: { x: 0.8 * d, y: 0.2, d: 90, o: true, m: false } } : undefined });
+      g.save(); if (P.duck) g.translate(0, 30 * 0.42); // duck: a real crouch (body low, knees bent), not a squash
+      Char.draw(g, P.x, this.GY - 44, 30, p.el.id, p.color, { mood: MGH.persona(P.stun > 0 ? 'dizzy' : P.hold > 0 ? 'determined' : P.duck ? 'scared' : 'happy', p.el.id), seed: i * 1.7, look: { x: d, y: 0 }, feet: P.duck ? [{ x: -0.7, lift: 0.6, tip: 0.2 }, { x: 0.7, lift: 0.6, tip: -0.2 }] : undefined, hands: P.hold > 0 ? { n: { x: -0.6 * d, y: -1.6, d: d > 0 ? -150 : -30, o: true, m: true }, f: { x: 0.8 * d, y: 0.2, d: 90, o: true, m: false } } : undefined });
       g.restore();
       if (P.hold > 0) { g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x - d * 12, this.GY - 112, 9, 0, 7); g.fill(); g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, P.x - 30, this.GY - 150, 60, 10, 5); g.fill(); g.fillStyle = '#5ab8ff'; MGH.rr(g, P.x - 30, this.GY - 150, 60 * swingP(P.hold), 10, 5); g.fill(); }
       g.fillStyle = MG.TEAMC[P.tm]; g.fillRect(P.x - 14, this.GY + 14, 28, 5);

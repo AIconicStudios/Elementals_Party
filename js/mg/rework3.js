@@ -49,12 +49,13 @@
       S.d.forEach(d => { if (d.hit && d.hit < 0.5) MGH.text(g, d.v > 0 ? `+${d.v}` : `${d.v}`, d.x, d.y - 50 - d.hit * 40, 22, d.v > 0 ? '#ffe680' : '#ff6b6b', 'center', 'bold'); });
       // heroes behind the counter, each aiming a cork gun at their own crosshair
       m.players.forEach((p, i) => {
-        const c = S.c[i], x = 160 + i * 320, y = 628, ang = Math.atan2(c.y - (y - 20), c.x - x), lx = Math.cos(ang) > 0 ? 1 : -1;
-        Char.draw(g, x, y, 32, p.el.id, p.color, { mood: MGH.persona(c.fx > 0 ? 'determined' : 'happy', p.el.id), seed: i * 1.7, look: { x: Math.cos(ang), y: Math.sin(ang) }, noShadow: true, hands: { n: { x: 0.9, y: 0.2, d: 0, o: false, m: true }, f: { x: 0.6, y: 0.5, d: 0, o: false, m: false } } });
-        g.save(); g.translate(x + lx * 18, y - 4); g.rotate(ang); const kick = c.fx > 0 ? -6 : 0;
-        GX.vfill(g, 6 + kick, -6, 46, 12, ['#a06a3a', '#5a3418']); g.fillStyle = '#3a3a44'; g.fillRect(44 + kick, -5, 14, 10); g.fillStyle = '#d8b080'; g.fillRect(56 + kick, -4, 6, 8);
-        g.restore();
-        if (c.fx > 0) MGH.glow(g, x + Math.cos(ang) * 80, y - 4 + Math.sin(ang) * 80, 18, 'rgba(255,240,200,0.8)');
+        const c = S.c[i], x = 160 + i * 320, y = 628, face = c.x >= x ? 1 : -1, hand = Char.handAt(x, y, 32, face, 'aim');
+        const elev = clamp(Math.atan2(hand.y - c.y, Math.abs(c.x - hand.x)), -0.2, 1.35), kick = c.fx > 0 ? 0.12 : 0;
+        // the cork gun sits in the near glove (aim pose: both gloves on it) and tilts up toward the crosshair
+        Char.draw(g, x, y, 32, p.el.id, p.color, { mood: MGH.persona(c.fx > 0 ? 'determined' : 'happy', p.el.id), seed: i * 1.7, look: { x: face, y: -Math.sin(elev) * 0.8 }, noShadow: true, holdPose: 'aim',
+          hold: (q, h) => { q.rotate(elev + kick); const L = h * 1.5, H2 = h * 0.26; GX.vfill(q, -L, -H2, L + h * 0.55, H2 * 1.8, ['#b07a44', '#5a3418']); q.fillStyle = '#4a3020'; q.beginPath(); q.roundRect(h * 0.05, -H2 * 0.2, H2 * 1.1, H2 * 2.4, H2 * 0.3); q.fill();
+            q.fillStyle = '#3a3a44'; q.fillRect(-L - h * 0.35, -H2 * 0.8, h * 0.4, H2 * 1.5); q.fillStyle = '#e0c090'; q.beginPath(); q.arc(-L - h * 0.4, -H2 * 0.05, H2 * 0.55, 0, 7); q.fill(); } });
+        if (c.fx > 0) { const L = 32 * 0.7 * 1.9; MGH.glow(g, hand.x + face * Math.cos(elev) * L, hand.y - Math.sin(elev) * L, 18, 'rgba(255,240,200,0.8)'); }
       });
       // counter
       GX.vfill(g, 0, 662, 1280, 58, ['#c0884a', '#7a4a22']); g.fillStyle = '#e0aa6a'; g.fillRect(0, 662, 1280, 6); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 668, 1280, 3);

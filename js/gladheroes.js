@@ -147,17 +147,17 @@
   // draw a gladiator: pose name, facing (-1 left / 1 right)
   function draw(g, x, y, r, id, pose = 'idle', o = {}) {
     const s = BY[id], P = POSE[pose] || POSE.idle, face = o.face || -1, t = o.t !== undefined ? o.t : Char.T();
-    g.save(); g.translate(x, y); if (P.lean) g.rotate(P.lean * -face); g.scale(-face, 1); if (P.sq) { g.translate(0, r * 0.25); g.scale(1.08, 0.86); } // world-space mirror so the paddle follows
+    g.save(); g.translate(x, y); if (P.lean) g.rotate(P.lean * -face); g.scale(-face, 1); if (P.sq) g.translate(0, r * 0.25); // a crouch: the body dips, the knees bend (feet stay planted) — never squashed // world-space mirror so the paddle follows
     if (!P.bare && !o.noPaddle) paddle(g, 0, 0, r, s, P, t);
-    Char.draw(g, 0, 0, r, id, '#fff', { t, mood: o.mood || P.mood, hands: P.n ? { n: P.n, f: P.f } : undefined, walk: o.walk !== undefined ? o.walk : (P.walk || 0), noShadow: o.noShadow, seed: id });
+    Char.draw(g, 0, 0, r, id, '#fff', { t, mood: o.mood || P.mood, hands: P.n ? { n: P.n, f: P.f } : undefined, walk: o.walk !== undefined ? o.walk : (P.walk || 0), noShadow: o.noShadow, seed: id, feet: P.sq ? [{ x: -0.62, lift: 0.36, tip: 0 }, { x: 0.62, lift: 0.36, tip: 0 }] : undefined });
     g.restore();
   }
   // a hero holding a pugil paddle (same poses as the gladiators)
   function hero(g, x, y, r, el, color, pose = 'idle', o = {}) {
     const P = POSE[pose] || POSE.idle, face = o.face || 1, t = o.t !== undefined ? o.t : Char.T();
-    g.save(); g.translate(x, y); if (P.lean) g.rotate(P.lean * -face); g.scale(-face, 1); if (P.sq) { g.translate(0, r * 0.25); g.scale(1.08, 0.86); }
+    g.save(); g.translate(x, y); if (P.lean) g.rotate(P.lean * -face); g.scale(-face, 1); if (P.sq) g.translate(0, r * 0.25); // a crouch: the body dips, the knees bend (feet stay planted) — never squashed
     if (!P.bare) paddle(g, 0, 0, r, { pad: o.pad || color }, P, t);
-    Char.draw(g, 0, 0, r, el, color, { t, mood: o.mood || P.mood, hands: P.n ? { n: P.n, f: P.f } : undefined, noShadow: o.noShadow, seed: o.seed || 0 });
+    Char.draw(g, 0, 0, r, el, color, { t, mood: o.mood || P.mood, hands: P.n ? { n: P.n, f: P.f } : undefined, noShadow: o.noShadow, seed: o.seed || 0, feet: P.sq ? [{ x: -0.62, lift: 0.36, tip: 0 }, { x: 0.62, lift: 0.36, tip: 0 }] : undefined });
     g.restore();
   }
   window.GladHero = { ROSTER: G, IDS: G.map(s => s.id), POSE, draw, hero, paddle };

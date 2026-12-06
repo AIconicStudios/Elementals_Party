@@ -7,7 +7,7 @@
 //  • ⚠️ Accidents happen! An insurance policy (3 years) covers them all.  🚔 Prison: pay bail or roll 5-6 to escape.
 //  • Jobs change the game: the Doctor is paid everyone's hospital bills, the Police get the bail and fines, the
 //    Insurance Agent gets the premiums, the Builder upgrades at half price, the Lawyer walks out of prison and skips tax…
-//  • Every year a minigame sets the turn order and pays prize money. The last 3 years are BOOM TIME: rents and salaries ×2.
+//  • Every year a minigame pays prize money (the turn order never changes). The last 3 years are BOOM TIME: rents and salaries ×2.
 //  • After the last year, the richest life wins: cash + the value of everything you own.
 const LifeLane = (() => {
   const C = 80, BX = 320, BY = 40, N = 28;
@@ -276,13 +276,12 @@ const LifeLane = (() => {
 
   // ---------------------------------------------------------------- the game
   async function yearMinigame(first) {
-    const place = await TG.minigame(L, first ? 'prize money: 🥇 20 · 🥈 10 · 🥉 5 — and the results set the turn order.' : 'prize money 20 / 10 / 5 — and a new turn order.');
+    const place = await TG.minigame(L, 'prize money: 🥇 20 · 🥈 10 · 🥉 5.');
     if (!place) return;
     const prize = { 1: 20, 2: 10, 3: 5 };
     L.P.forEach(Q => { const p = prize[place[Q.i]]; if (p) give(Q.i, p, 'minigame prize'); });
     const w = L.P.filter(Q => place[Q.i] === 1).map(Q => Q.name).join(' & ');
     await banner(`🏆 ${w} wins the minigame!`, 'Prize money paid: 🥇 20 · 🥈 10 · 🥉 5', 1700);
-    await TG.setOrder(L, place);
   }
   async function run() {
     const res = TG.resuming && TG.resuming();
@@ -417,7 +416,7 @@ const LifeLane = (() => {
     TG.choicePanel(g, L, 16, 148, 280, 426, j => L.P[j].color, (g2, x, y) => {
       if (L.ui.dice2) { TG.die(g2, x + 40, y + 24, { v: L.ui.dice2[0] }, 40); TG.die(g2, x + 90, y + 24, { v: L.ui.dice2[1] }, 40); T(g2, `= ${L.ui.dice2[0] + L.ui.dice2[1]}`, x + 120, y + 32, 22, '#fff'); return y + 52; }
       return y; });
-    TG.logPanel(g, L, 984, 148, 280, 426, 'How it works', '🏷️ buy shops, upgrade your own · ⚔️ haggle rent or brawl rivals in VS duels · ⚠️ accidents: 🛡️ insurance covers them · 💼 jobs have perks · 🎮 minigames pay prizes and set turn order · richest life wins!');
+    TG.logPanel(g, L, 984, 148, 280, 426, 'How it works', '🏷️ buy shops, upgrade your own · ⚔️ haggle rent or brawl rivals in VS duels · ⚠️ accidents: 🛡️ insurance covers them · 💼 jobs have perks · 🎮 minigames pay prizes · richest life wins!');
     if (L.ui.roll) { const q = L.P[L.ui.roll.pi], c = cellXY(q.pos); TG.rollBlock(g, L, c.x, c.y); }
     TG.overlays(g, L, j => L.P[j].color, j => `💎 ${worth(j)}`, `Shops bought: ${L.stats.bought} · Accidents: ${L.stats.acc} (🛡️ ${L.stats.covered} covered) · Duels: ${L.stats.brawls + L.stats.haggles} · Jailed: ${L.stats.jailed}`, 'Life Lane');
   }

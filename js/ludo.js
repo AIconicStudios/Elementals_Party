@@ -462,7 +462,6 @@ const Ludo = (() => {
       await banner('💥 Three ways to kill', 'Land on a rival · count BACK onto one (from anywhere, rolls can be added) · SLIDE across a lane (middle empty). Even home columns aren\'t safe. You take their square!', 3600);
     }
     if (!res && L.star && !Settings.test && L.P.some(Q => Q.human)) await banner('🌟 Star Chaser is ON', 'Get all 4 of your tokens onto the 4 different ☆ stars at once — TOTAL TELEPORT takes them all home!', 3400);
-    if (!res && L.mgEvery && !L.aborted) { const place = await TG.minigame(L, 'the results decide the turn order.'); if (place) await TG.setOrder(L, place); }
     let rk = res ? L.resK : -1;
     while (!L.over && !L.aborted) {
       if (rk < 0) L.round++;
@@ -470,10 +469,9 @@ const Ludo = (() => {
       for (let k = Math.max(0, rk); k < ord.length; k++) { const pi = ord[k]; if (L.over || L.aborted) break; if (L.P[pi].fin) continue; TG.cp(L, k); await turn(pi); }
       if (!L.over && !L.aborted) TG.cp(L, ord.length); rk = -1;
       if (!L.over && !L.aborted && L.mgEvery && L.round % L.mgEvery === 0) {
-        const place = await TG.minigame(L, 'the winner gets a power card, and the results set the turn order.');
+        const place = await TG.minigame(L, 'the winner gets a power card.');
         if (place) { const best = Math.min(...L.P.filter(R0 => !R0.fin).map(R0 => place[R0.i]));
           for (const Q of L.P.filter(R0 => !R0.fin && place[R0.i] === best)) await giveCard(Q.i, R.pick(CARD_IDS)); }
-        if (place) await TG.setOrder(L, place);
       }
       if (L.limit && L.round >= L.limit && !L.over) { await banner('⏰ Last round played!', 'Most tokens home wins — ties go to whoever has come furthest.', 2200); break; }
       if (L.round > 400) break;
@@ -485,7 +483,9 @@ const Ludo = (() => {
   }
   function start(players, opts = {}) {
     L = TG.make(players, opts, { finCount: 0, finOrder: [], must: -1, goal: opts.ludoGoal || 4, star: !!opts.starChaser, limit: opts.ludoRounds || 0, bombs: {}, cool: {}, pool: [], locked: new Set(), spot: {}, stats: { turns: 0, kills: 0, back: 0, side: 0, bombed: 0, cards: 0, used: 0, bombs: 0 } });
-    L.qm = R.shuffle([0, 1, 2, 3]); seatQ(L.qm);
+    L.qm = opts.rotateColors ? R.shuffle([0, 1, 2, 3]) : [0, 1, 2, 3]; seatQ(L.qm);
+    // turns always go clockwise round the board (red → green → yellow → blue corners); minigames never change it
+    L.turnOrder = [0, 1, 2, 3].sort((a, b) => L.qm[a] - L.qm[b]);
     L.maxCards = 1; L.P.forEach(Q => { Q.toks = [-1, -1, -1, -1]; Q.shield = [0, 0, 0, 0]; Q.frozen = false; Q.fin = 0; });
     L.disp = L.P.map((Q, j) => Q.toks.map((_, k) => spotOf(j, k)));
     Mod.S = L; TG.current = Mod;

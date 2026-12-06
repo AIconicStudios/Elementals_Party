@@ -4,7 +4,12 @@
 const GX = {
   // draw a static scene once (at high resolution) and reuse it every frame — same look, a fraction of the cost
   bake(key, fn) { GX._bk = GX._bk || {}; let c = GX._bk[key]; if (!c) { c = document.createElement('canvas'); c.width = 2560; c.height = 1440; const b = c.getContext('2d'); b.scale(2, 2); fn(b); GX._bk[key] = c; } return c; },
-  blit(g, c) { g.drawImage(c, 0, 0, 1280, 720); },
+  // blit(g, c) fills the screen; blit(g, c, dx, dy, dw, dh) fits it into a box; add sx, sy, sw, sh (in 1280x720 units) to copy just part of the baked scene
+  blit(g, c, dx, dy, dw, dh, sx, sy, sw, sh) {
+    if (dx === undefined) return g.drawImage(c, 0, 0, 1280, 720);
+    if (sx === undefined) return g.drawImage(c, dx, dy, dw, dh);
+    const k = c.width / 1280; g.drawImage(c, sx * k, sy * k, sw * k, sh * k, dx, dy, dw, dh);
+  },
   // a hero swimming: body tilts toward the stroke, limbs flutter, bubbles trail behind
   swimmer(g, m, i, b, mood, o = {}) {
     const p = m.players[i], sp = Math.hypot(b.vx || 0, b.vy || 0), s = Math.min(1, sp / 110);

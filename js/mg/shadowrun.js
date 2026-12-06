@@ -665,7 +665,7 @@
       else { const air = !P.on, sq = air ? 1 + clamp(-P.vy / 1400, -0.15, 0.25) : 1;
         // sneaking: a low crouch-walk with the pistol held low and ready in both hands
         const sneak = moving && P.on && !shooting ? 1 : 0, bobY = sneak ? Math.abs(Math.sin(P.run / 40 * 7)) * 1.2 : 0;
-        g.translate(px, P.y); g.scale(1 / sq, sq * (1 - 0.07 * sneak)); g.rotate(P.face * 0.1 * sneak); g.translate(-px, -P.y + bobY);
+        g.translate(px, P.y); g.rotate(P.face * 0.1 * sneak); g.translate(-px, -P.y + bobY + sneak * 3);
         const hands = shooting ? { n: { x: -2.0, y: -0.75, d: 180, o: false, m: false }, f: { x: -1.5, y: -0.55, d: 180, o: false, m: false } } : air ? { n: { x: -1.1, y: -1.4, d: 200, o: true, m: false }, f: { x: 0.9, y: -1.2, d: 150, o: true, m: false } }
           : { n: { x: -1.45, y: -0.15, d: 205, o: false, m: false }, f: { x: -1.1, y: -0.05, d: 200, o: false, m: false } };
         hero(g, m, i, px, P.y, 17, P.alert > 0.4 ? 'scared' : 'determined', { look: { x: P.face, y: air ? -0.4 : 0.1 * sneak }, noShadow: true, walk: sneak, t: P.run / 40, hands, hold: air ? undefined : gun });

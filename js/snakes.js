@@ -122,9 +122,8 @@ const Snakes = (() => {
     if (res) { await null; L.disp = L.P.map(Q => Object.assign({}, cellXY(Q.pos))); await banner('💾 Welcome back!', `Round ${L.round} — picking up where you left off.`, 2000); }
     else if (!Settings.test && L.P.some(Q => Q.human)) {
       await banner('🐍 SNAKES & LADDERS!', 'First to square 100 wins. A 6 rolls again.', 2600);
-      await banner('🎁 Power cards', 'Gift squares and minigame wins give power cards. Minigames also set the turn order.', 3000);
+      await banner('🎁 Power cards', 'Gift squares and minigame wins give power cards. Turns always go in the same order.', 3000);
     }
-    if (!res && L.mgEvery && !L.aborted) { const place = await TG.minigame(L, 'the results decide the turn order.'); if (place) await TG.setOrder(L, place); }
     let rk = res ? L.resK : -1;
     while (!L.over && !L.aborted) {
       if (rk < 0) L.round++;
@@ -132,10 +131,9 @@ const Snakes = (() => {
       for (let k = Math.max(0, rk); k < ord.length; k++) { const pi = ord[k]; if (L.over || L.aborted) break; TG.cp(L, k); await turn(pi); }
       if (!L.over && !L.aborted) TG.cp(L, ord.length); rk = -1;
       if (!L.over && !L.aborted && L.mgEvery && L.round % L.mgEvery === 0) {
-        const place = await TG.minigame(L, 'the winner gets a power card, and the results set the turn order.');
+        const place = await TG.minigame(L, 'the winner gets a power card.');
         if (place) for (const Q of L.P) if (place[Q.i] === 1) { const c = R.pick(CARD_IDS); if (Q.cards.length < L.maxCards) { Q.cards.push(c); L.stats.cards++; await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); } else { const v = await TG.choose(L, Q.i, `🏆 ${Q.name} wins ${CARDS[c].icon} ${CARDS[c].name} — hands full! Swap one out?`, [{ label: `✋ Keep my cards (throw the new ${CARDS[c].name} away)`, value: -1 }].concat(Q.cards.map((id, k) => ({ label: `🔁 Swap out ${CARDS[id].icon} ${CARDS[id].name} for ${CARDS[c].icon} ${CARDS[c].name}`, value: k, desc: CARDS[c].desc }))), () => (Math.random() < 0.5 ? -1 : 0));
             if (v >= 0) { Q.cards[v] = c; L.stats.cards++; } } }
-        if (place) await TG.setOrder(L, place);
       }
       if (L.round > 300) break;
     }
@@ -226,7 +224,7 @@ const Snakes = (() => {
       if (L.ui.dice2) { TG.die(g2, x + 40, y + 24, { v: L.ui.dice2[0] }, 40); TG.die(g2, x + 90, y + 24, { v: L.ui.dice2[1] }, 40); return y + 52; }
       if (L.ui.die && L.ui.die.pi === L.cur) { TG.die(g2, x + 40, y + 24, L.ui.die, 44); return y + 52; }
       return y; });
-    TG.logPanel(g, L, 984, 148, 280, 426, 'How it works', '🪜 ladders take you up · 🐍 snake heads slide you down · 🎁 gifts give cards · 🎮 minigames set the turn order · exact roll to 100.');
+    TG.logPanel(g, L, 984, 148, 280, 426, 'How it works', '🪜 ladders take you up · 🐍 snake heads slide you down · 🎁 gifts give cards · 🎮 minigame winners get cards · exact roll to 100.');
     if (ch) { /* nothing extra: the panel lists the choice */ }
     if (L.ui.roll) { const q = L.P[L.ui.roll.pi], c = cellXY(Math.max(1, q.pos)); TG.rollBlock(g, L, c.x, c.y); }
     TG.overlays(g, L, j => L.P[j].color, j => `📍 ${L.P[j].pos}`, `Snake bites: ${L.stats.bites} · Ladders climbed: ${L.stats.climbs} · Cards played: ${L.stats.used}`, 'Snakes & Ladders');
