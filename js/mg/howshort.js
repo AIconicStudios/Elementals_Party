@@ -99,7 +99,7 @@
     planes: 'Hold A to climb (slower), let go to dive (faster). Fly through rings. Furthest flight wins.',
     sheep: 'Sheep run away from you — herd them into YOUR pen. A = whistle to scatter them.',
     dance: 'Press LEFT, A, B or RIGHT as each note hits the target. Keep a combo going.',
-    contract: 'Rival agents at a mansion party. Takedown from BEHIND or shoot = 1 point; a staged ACCIDENT (chandelier, gas stove, live puddle, bookcase, balcony) = 3. Guards who see you taser you. Disguises open staff rooms. First to 8.',
+    fairslice: 'Teams of two share one knife: first player slides the TOP end, second the BOTTOM end. Line up a cut that splits the treat 50 : 50 — no numbers, judge by eye. A = ready. Closest split wins the round.',
     ghosthunt: '1 vs 3. Hunters keep the ghost in their beam and press A to zap (4 wins). Ghost: sneak up, A to BOO (6 wins), B to vanish.',
     tagsumo: '2v2. Hold A to charge, let go to slam. Push the other team out of the ring.',
     firefly: 'Hold A to fly up, let go to drop. Dodge rocks and bats. LB fires a spark to smash one (3 sparks).',
