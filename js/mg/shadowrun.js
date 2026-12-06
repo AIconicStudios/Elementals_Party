@@ -42,7 +42,24 @@
   function build(lv) {
     const L = { lv, doors: [], crates: [], vents: [], pipes: [], lasers: [], cams: [], en: [], zones: [], lamps: [], boxes: [], trains: [], pillars: [], search: [], cps: [], cargo: [], valves: [], ammo: [] };
     let x = 80; for (const r of LEVELS[lv].rooms) { L.cps.push(x); x = ROOMS[r](L, x); }
-    L.len = x + 80; return L;
+    L.len = x + 80; hidden(L); return L;
+  }
+  // things only the night-vision goggles show: tripwires, invisible IR beams, secret floor hatches, hidden dart caches
+  let HID = {};
+  function hidden(L) {
+    if (HID[L.lv]) { const H = HID[L.lv]; L.trips = H.trips.map(q => q.slice()); L.ir = H.ir.slice(); L.hatch = H.hatch.map(q => q.slice()); H.cache.forEach(x => L.ammo.push([x, false, true])); return; }
+    L.trips = []; L.ir = []; L.hatch = [];
+    const ends = L.cps.slice(1).concat([L.len - 80]);
+    const free = x => !L.doors.some(d => Math.abs(d - x) < 60) && !L.crates.some(([cx, w]) => Math.abs(cx - x) < w / 2 + 40) && !L.vents.some(([a, b]) => x > a - 60 && x < b + 60)
+      && !L.lasers.some(z => Math.abs(z[0] - x) < 60) && !L.pillars.some(q => Math.abs(q - x) < 40) && !L.boxes.some(q => Math.abs(q[0] - x) < 40) && !L.ammo.some(q => Math.abs(q[0] - x) < 50)
+      && !L.pipes.some(([a, b]) => x > a - 30 && x < b + 30) && !L.trips.some(q => Math.abs(q[0] - x) < 80) && !L.ir.some(q => Math.abs(q - x) < 80) && !L.hatch.some(h => Math.abs(h[0] - x) < 60 || Math.abs(h[1] - x) < 60);
+    const spot = (a, b) => { for (let n = 0; n < 40; n++) { const x = R.range(a, b); if (free(x)) return x; } return null; };
+    L.cps.forEach((a, r) => { const b = ends[r]; if (b - a < 300) return;
+      if (!(L.lv === 0 && r === 0) && Math.random() < 0.6) { const x = spot(a + 120, b - 80); if (x !== null) L.trips.push([x, false]); }
+      if (L.lv >= 2 && Math.random() < 0.5) { const x = spot(a + 100, b - 60); if (x !== null) L.ir.push(x); }
+      if (Math.random() < 0.4) { const x = spot(a + 50, a + (b - a) * 0.35); if (x !== null && free(b - 30)) L.hatch.push([x, b - 30]); }
+      if (Math.random() < 0.55) { const x = spot(a + 60, b - 60); if (x !== null) L.ammo.push([x, false, true]); } });
+    HID[L.lv] = { trips: L.trips.map(q => q.slice()), ir: L.ir.slice(), hatch: L.hatch.map(q => q.slice()), cache: L.ammo.filter(q => q[2]).map(q => q[0]) };
   }
   const mkEnemies = L => L.en.map(([k, a, b, ph]) => ({ k, a, b, x: a + (b - a) * (ph ? 0.75 : 0.25), dir: ph ? -1 : 1, wait: 0, alive: true, body: false, inv: null, alarm: 0, see: 0, look: 0 }));
   // ---------------------------------------------------------------- world queries
@@ -66,15 +83,15 @@
 
   MG.def({
     id: 'shadowrun', name: 'Shadow Run', type: 'Duel', mode: 'duel', dur: 0,
-    controls: 'Move · DOWN prone / UP stand · UP at a dark doorway to hide · A jump · B takedown / drag in / fuse box · X sleep dart',
-    rows: [['stick', 'Walk · DOWN = crawl, UP = stand up · UP at a dark doorway = hide inside'], ['a', 'Jump (and grab ceiling pipes) — landings are noisy!'], ['b', 'Hidden in a doorway: drag a passing enemy in · behind a guard: takedown · at a fuse box: lights out'], ['x', 'Fire a sleep dart at what the green sight is on: guards, dogs, drones, lamps, cameras, cargo chains, steam valves — darts are limited!']],
-    how: 'A stealth marathon in four long levels: Warehouse, Train Yard, Laser Lab and Rooftop Vault — first one out of the vault wins. Press DOWN to crawl (quiet, slow, fits through vents and under red beams, and you can hide behind crates) and UP to stand again. Press UP at a dark doorway to slip inside: nobody can see you there, and when a guard walks past you can grab him with B and drag him in for good. Sneak up behind a guard and B knocks him out — but other guards who find the body go on alert. Dogs smell you, heavies are too big to knock out (drag them!), drones shine a spotlight down. In the Train Yard listen for the horn: the passing train lights up the whole room, so get behind a pillar. Fuse boxes kill the lights and the cameras of a room for a while. X fires a sleep dart at whatever the green sight is on — but you only carry a few (pick up more on the way): put a guard or dog to sleep, knock a drone down, shoot out a lamp to make the room dark, blind a camera, snap the chain of a hanging crate onto whoever is under it, or burst a steam valve to hide in the cloud. Heavies take two darts. Get spotted and you go back to the last checkpoint.',
+    controls: 'Move · DOWN prone / UP stand · UP at a dark doorway to hide · A jump · B takedown / drag in / fuse box / hatch · X sleep dart · Y night vision',
+    rows: [['stick', 'Walk · DOWN = crawl, UP = stand up · UP at a dark doorway = hide inside'], ['a', 'Jump (and grab ceiling pipes) — landings are noisy!'], ['b', 'Hidden in a doorway: drag a passing enemy in · behind a guard: takedown · at a fuse box: lights out'], ['y', 'Night vision on / off — shows tripwires (jump them), hidden IR beams (crawl under), secret floor hatches (Ⓑ) and dart caches. Runs on a battery.'], ['x', 'Fire a sleep dart at what the green sight is on: guards, dogs, drones, lamps, cameras, cargo chains, steam valves — darts are limited!']],
+    how: 'A stealth marathon in four long levels: Warehouse, Train Yard, Laser Lab and Rooftop Vault — first one out of the vault wins. Press DOWN to crawl (quiet, slow, fits through vents and under red beams, and you can hide behind crates) and UP to stand again. Press UP at a dark doorway to slip inside: nobody can see you there, and when a guard walks past you can grab him with B and drag him in for good. Sneak up behind a guard and B knocks him out — but other guards who find the body go on alert. Dogs smell you, heavies are too big to knock out (drag them!), drones shine a spotlight down. In the Train Yard listen for the horn: the passing train lights up the whole room, so get behind a pillar. Fuse boxes kill the lights and the cameras of a room for a while. X fires a sleep dart at whatever the green sight is on — but you only carry a few (pick up more on the way): put a guard or dog to sleep, knock a drone down, shoot out a lamp to make the room dark, blind a camera, snap the chain of a hanging crate onto whoever is under it, or burst a steam valve to hide in the cloud. Heavies take two darts. Get spotted and you go back to the last checkpoint. NIGHT VISION (Y): flip the goggles down to see what the naked eye can\'t — tripwires (jump over them or the alarm rings), hidden IR beams (crawl under), secret floor hatches (B drops you through to the end of the room) and hidden dart caches. The battery drains while it\'s on and recharges while it\'s off.',
     wins: 'First to escape the Rooftop Vault (level 4).',
-    init(m, S) { S0 = S; S.on = DU.pair(m); S.t = 0; S.over = false; S.done = 0; S.p = S.on.map(() => this.fresh(0)); },
+    init(m, S) { S0 = S; HID = {}; S.on = DU.pair(m); S.t = 0; S.over = false; S.done = 0; S.p = S.on.map(() => this.fresh(0)); },
     fresh(lv) { const L = build(lv); return { lv, L, en: mkEnemies(L), x: 60, y: SFY, vy: 0, on: true, crawl: false, hang: false, hide: false, face: 1, alert: 0, cp: 60, best: 60, fin: 0, run: 0,
-      dark: L.zones.map(() => 0), anim: null, grace: 1, card: 2.6, ay0: 0, fx: [], seenBy: null, caught: 0, kos: 0, drags: 0, spotted: 0, ammo: 3, shootT: 0, shot: null, st: 0 }; },
+      dark: L.zones.map(() => 0), anim: null, grace: 1, card: 2.6, ay0: 0, fx: [], seenBy: null, caught: 0, kos: 0, drags: 0, spotted: 0, ammo: 3, shootT: 0, shot: null, st: 0, nv: false, bat: 1, hatchT: 0 }; },
     nextLevel(m, S, k) { const P = S.p[k], old = P; if (P.lv >= 3) { S.done++; P.fin = S.done; Sfx.star(); if (!S.over) { S.over = true; m.finish(this.score(m, S)); } return; }
-      const N = this.fresh(P.lv + 1); N.kos = old.kos; N.drags = old.drags; N.spotted = old.spotted; N.ammo = Math.min(6, old.ammo + 1); S.p[k] = N; Sfx.star(); },
+      const N = this.fresh(P.lv + 1); N.kos = old.kos; N.drags = old.drags; N.spotted = old.spotted; N.ammo = Math.min(6, old.ammo + 1); N.bat = old.bat; N.nv = old.nv; S.p[k] = N; Sfx.star(); },
     // ---------------------------------------------------------------- who can see this spot (fill rate of the alert meter)
     vis(P, x, y, st, t, ahead = 0) {
       const L = P.L; if (st.hide || (st.crawl && inVent(L, x))) return { v: 0 };
@@ -124,6 +141,10 @@
           L2.crates.push([c.x, 56, 44]); if (Math.abs(P.x - c.x) < 34 && !P.hang) { P.y = SFY - 44; P.vy = 0; }
           this.noise(P, c.x, 220); P.fx.push({ k: 'dust', x: c.x, y: SFY, t: 0 }); if (!m.bot(S.on[k])) { Sfx.thud ? Sfx.thud() : Sfx.punch && Sfx.punch(); MGH.shake && MGH.shake(4); } });
         if (P.fin) return;
+        P.hatchT = Math.max(0, P.hatchT - dt);
+        // ---- Y: night vision on / off (runs on a battery that recharges while it's off)
+        if (m.pressed(i, 'y')) { if (P.nv) { P.nv = false; if (!bot) Sfx.tone(420, 0.06, 'sine', 0.04, 200); } else if (P.bat > 0.08) { P.nv = true; if (!bot) Sfx.tone(900, 0.12, 'sine', 0.04, 1500); } else if (!bot) P.fx.push({ k: 'txt', x: P.x, y: P.y - 96, s: 'GOGGLES RECHARGING', c: '#8a9a8a', t: 0 }); }
+        if (P.nv) { P.bat -= dt / 18; if (P.bat <= 0) { P.bat = 0; P.nv = false; if (!bot) Sfx.tone(300, 0.15, 'sine', 0.04, 120); } } else P.bat = Math.min(1, P.bat + dt / 24);
         if (P.card > 0) { P.card -= dt; return; }
         this.tickEnemies(P, dt, t);
         const a = m.axis(i), dn = a.y > 0.5 && P.ay0 <= 0.5, upE = a.y < -0.5 && P.ay0 >= -0.5; P.ay0 = a.y;
@@ -155,7 +176,7 @@
           let nx = clamp(P.x + sx * sp * dt, 20, L.len + 40);
           if (!P.crawl && inVent(L, nx) && !inVent(L, P.x)) nx = P.x;
           const top = crateTop(L, nx); if (top < P.y - 4) nx = P.x;
-          P.run += Math.abs(nx - P.x); P.x = nx;
+          P.run += Math.abs(nx - P.x); if (P.on) this.tripCheck(m, S, k, P.x, nx); P.x = nx;
           // running near a dog makes noise
           if (!P.crawl && sx && P.on) P.en.forEach(E => { if (E.alive && !E.body && E.k === 'dog' && !E.inv && Math.abs(E.x - P.x) < 120 && (P.x - E.x) * E.dir < 0) { this.noise(P, P.x, 130); } });
           if (P.on && m.pressed(i, 'a')) { const pp = L.pipes.find(([x0, x1]) => P.x > x0 && P.x < x1);
@@ -168,6 +189,8 @@
         // ---- dart pickups
         L.ammo.forEach(A2 => { if (!A2[1] && Math.abs(A2[0] - P.x) < 22 && Math.abs(P.y - crateTop(L, A2[0])) < 6) { A2[1] = true; P.ammo = Math.min(6, P.ammo + 2); P.fx.push({ k: 'txt', x: A2[0], y: P.y - 80, s: '+2 DARTS', c: '#8affc0', t: 0 }); if (!bot) Sfx.coin ? Sfx.coin() : Sfx.tone(880, 0.08, 'sine', 0.05); } });
         // ---- B: takedown from behind, or a fuse box
+        if (m.pressed(i, 'b') && !P.hang && P.nv && P.on) { const H = L.hatch.find(h => Math.abs(h[0] - P.x) < 28);
+          if (H) { P.x = H[1]; P.y = SFY; P.vy = 0; P.crawl = true; P.st = 1; P.hatchT = 0.7; P.alert = 0; P.fx.push({ k: 'dust', x: H[1], y: SFY, t: 0 }, { k: 'txt', x: H[1], y: SFY - 90, s: 'THROUGH THE HATCH', c: '#8aff9a', t: 0 }); if (!bot) Sfx.tone(240, 0.2, 'triangle', 0.05, 120); return; } }
         if (m.pressed(i, 'b') && !P.hang) {
           const E = P.en.find(E => E.alive && !E.body && !E.anim && E.k !== 'drone' && Math.abs(E.x - P.x) < 50 && Math.sign(E.x - P.x) === P.face && E.dir === P.face && Math.abs(P.y - SFY) < 6);
           if (E && E.k === 'guard') { E.anim = 'ko'; P.anim = { k: 'ko', t: 0, E, x0: P.x }; P.crawl = false; P.st = 0; return; }
@@ -178,6 +201,7 @@
         for (const Lz of L.lasers) { if (Math.abs(P.x - Lz[0]) > 9 || !laserOn(Lz, t)) continue;
           if (Lz[2] === 'blink' && !P.hang) { this.caught(m, S, k, '⚡ LASER ALARM!'); return; }
           if (Lz[2] === 'high' && !P.crawl && !P.hang && P.y > SFY - 52) { this.caught(m, S, k, '⚡ BEAM TRIPPED — crawl under!'); return; } }
+        for (const x of L.ir) if (Math.abs(P.x - x) < 9 && !P.crawl && !P.hang && P.y > SFY - 52) { this.caught(m, S, k, '⚡ HIDDEN IR BEAM — night vision shows them!'); return; }
         // ---- spotted?
         const V = this.vis(P, P.x, P.y, { crawl: P.crawl, hang: P.hang, hide: P.hide }, t);
         if (V.by && typeof V.by === 'object') V.by.see = 0.4;
@@ -212,11 +236,15 @@
         if (E.k === 'drone') { E.anim = 'crash'; E.ft = 0; P.kos++; }
         else if (E.k === 'heavy' && (E.hp = (E.hp === undefined ? 2 : E.hp) - 1) > 0) { E.alarm = 4; E.see = 1; E.wait = 0; E.inv = { x: clamp(P.x, E.a - 120, E.b + 120), t: 1.6 }; say('RESISTED — ONE MORE DART', '#ffb030'); }
         else { E.anim = 'dart'; E.ft = 0; P.kos++; } } },
+    tripCheck(m, S, k, x0, x1) { const P = S.p[k], L = P.L, bot = m.bot(S.on[k]);
+      L.trips.forEach(tr => { if (tr[1] || !(Math.min(x0, x1) <= tr[0] && Math.max(x0, x1) >= tr[0])) return; tr[1] = true;
+        P.en.forEach(E => { if (!E.alive || E.body || E.anim || Math.abs(E.x - tr[0]) > 700) return; E.alarm = 6; E.see = 1; E.wait = 0; if (E.k !== 'drone') E.inv = { x: clamp(tr[0], E.a - 120, E.b + 120), t: 2.6 }; });
+        P.alert = Math.min(0.92, P.alert + 0.5); P.fx.push({ k: 'txt', x: tr[0], y: SFY - 100, s: '🔔 TRIPWIRE — ALARM!', c: '#ff6a4a', t: 0 }); if (!bot) { Sfx.tone(1200, 0.25, 'square', 0.04, 900); MGH.shake && MGH.shake(3); } }); },
     caught(m, S, k, why, by) { const P = S.p[k], i = S.on[k]; P.caught = 1.1; P.spotted++; P.why = why; P.alert = 1; P.hide = false; P.anim = null; if (by && typeof by === 'object') by.see = 1.2;
       if (!m.bot(i)) { Sfx.bad(); MGH.shake && MGH.shake(5); } },
     // ---------------------------------------------------------------- computer players
     bot(m, S, i, dt) {
-      const v = m.vin[i]; v.a = false; v.b = false; v.x = false; v.ax = 0; v.ay = 0; const k = S.on.indexOf(i); if (k < 0) return; const P = S.p[k]; if (!P || P.fin || P.card > 0 || P.caught > 0 || P.anim) return;
+      const v = m.vin[i]; v.a = false; v.b = false; v.x = false; v.y = false; v.ax = 0; v.ay = 0; const k = S.on.indexOf(i); if (k < 0) return; const P = S.p[k]; if (!P || P.fin || P.card > 0 || P.caught > 0 || P.anim) return;
       const L = P.L, t = S.t, B = (key) => { v[key] = !m.prev[i][key]; };
       // a tap on UP / DOWN needs a release frame in between
       if (P.bTap) { P.bTap = false; return; } const tap = d => { v.ay = d; P.bTap = true; };
@@ -236,8 +264,13 @@
       const bx = L.boxes.find(([x, z]) => Math.abs(x - P.x) < 28 && !zDark(P, z)); if (bx) { B('b'); return; }
       // ---- pipes over a patrol
       const pipe = L.pipes.find(([x0, x1]) => P.x > x0 + 4 && P.x < x0 + 40); if (pipe && P.on && P.en.some(E => E.alive && !E.body && E.x > pipe[0] - 60 && E.x < pipe[1])) { if (P.crawl) { tap(-1); return; } B('a'); return; }
+      // ---- goggles: on when something hidden is near, off to recharge
+      { const near = L.trips.some(tr => !tr[1] && tr[0] - P.x > -20 && tr[0] - P.x < 420) || L.ir.some(x => x - P.x > -20 && x - P.x < 420) || L.hatch.some(h => h[0] - P.x > -20 && h[0] - P.x < 420);
+        if (near !== P.nv && (P.nv || P.bat > 0.3) && Math.random() < 0.08) { B('y'); return; } }
+      if (P.nv && P.on) { const H = L.hatch.find(h => Math.abs(h[0] - P.x) < 20); if (H && P.useHatch !== H[0]) { P.useHatch = H[0]; if (Math.random() < 0.8) { B('b'); return; } } }
+      if (P.nv && P.on) { const tw = L.trips.find(tr => !tr[1] && tr[0] - P.x > 10 && tr[0] - P.x < 36); if (tw) { if (P.crawl) { tap(-1); return; } B('a'); v.ax = 1; return; } }
       // ---- stance: crawl for vents and beams, and wherever being low keeps us hidden
-      const needLow = L.vents.some(([a, b]) => P.x + 50 > a - 12 && P.x < b + 12) || L.lasers.some(Lz => Lz[2] === 'high' && Lz[0] - P.x > -16 && Lz[0] - P.x < 46);
+      const needLow = L.vents.some(([a, b]) => P.x + 50 > a - 12 && P.x < b + 12) || L.lasers.some(Lz => Lz[2] === 'high' && Lz[0] - P.x > -16 && Lz[0] - P.x < 46) || L.ir.some(x => x - P.x > -16 && x - P.x < 46);
       const crate = L.crates.find(([cx, w]) => cx - w / 2 - P.x > 0 && cx - w / 2 - P.x < 28 && P.y >= SFY - 2);
       const lowHelps = !needLow && [[24, 0.4], [0, 0.8], [60, 1.0]].some(([dx, ah]) => risk(P.x + dx, { crawl: false }, ah) > 0) && [[24, 0.4], [0, 0.8], [60, 1.0]].every(([dx, ah]) => risk(P.x + dx, { crawl: true }, ah) === 0);
       const wantCrawl = needLow || (lowHelps && !crate);
@@ -296,6 +329,8 @@
         this.drawPlayer(g, m, P, i, t);
         this.drawDark(g, P, L, cam, t);
         this.drawLights(g, P, L, cam, t);
+        if (P.nv) this.drawNV(g, P, L, cam, t);
+        this.drawHidden(g, P, L, cam, t);
         (this._mk || []).forEach(f => f()); this._mk = [];
         this.drawShot(g, m, P, i, t);
         P.fx.forEach(f => { const a = 1 - f.t / 1.2; g.globalAlpha = Math.max(0, a);
@@ -311,6 +346,8 @@
         for (let q = 0; q < 4; q++) { const x = 1040 + q * 56; g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(x, y0 + 12, 50, 8); g.fillStyle = q < P.lv || P.fin ? '#4aff8a' : q === P.lv ? col : 'rgba(255,255,255,0.15)'; g.fillRect(x, y0 + 12, q < P.lv || P.fin ? 50 : q === P.lv ? 50 * Math.min(1, P.best / L.len) : 0, 8); }
         MGH.text(g, `🥷 ${P.kos + P.drags}  ❗${P.spotted}`, 1266, y0 + 40, 13, '#c8d0ff', 'right', 'bold');
         for (let q = 0; q < 6; q++) { const x = 1040 + q * 14; g.fillStyle = q < P.ammo ? '#8affc0' : 'rgba(255,255,255,0.12)'; MGH.rr(g, x, y0 + 28, 8, 16, 3); g.fill(); } MGH.text(g, 'darts', 1040, y0 + 58, 11, '#8affc0', 'left', 'bold');
+        { const bx = 1040, by = y0 + 66; g.fillStyle = 'rgba(0,0,0,0.55)'; MGH.rr(g, bx, by, 84, 10, 4); g.fill(); g.fillStyle = P.nv ? '#6aff8a' : P.bat > 0.08 ? '#4a8a5a' : '#6a3a3a'; MGH.rr(g, bx + 2, by + 2, 80 * P.bat, 6, 3); g.fill(); MGH.text(g, P.nv ? 'Ⓨ NV ON' : 'Ⓨ NV', bx + 92, by + 9, 11, P.nv ? '#8aff9a' : '#8aa898', 'left', 'bold'); }
+        if (P.hatchT > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, P.hatchT / 0.35)})`; g.fillRect(0, y0, 1280, STRIP); }
         if (P.caught > 0) { g.fillStyle = `rgba(200,20,20,${0.25 * Math.min(1, P.caught * 2)})`; g.fillRect(0, y0, 1280, STRIP); MGH.text(g, P.why || '❗ SPOTTED!', 640, y0 + 120, 34, '#fff', 'center', 'bold'); if (P.caught < 0.4) { g.fillStyle = `rgba(0,0,0,${1 - P.caught / 0.4})`; g.fillRect(0, y0, 1280, STRIP); } }
         if (P.grace > 1.4 && !P.caught) { g.fillStyle = `rgba(0,0,0,${(P.grace - 1.4) / 0.4})`; g.fillRect(0, y0, 1280, STRIP); }
         if (P.card > 0) this.drawCard(g, P, y0, col);
@@ -325,6 +362,9 @@
       g.globalAlpha = 1; },
     drawHint(g, P, L, y0, cam, t) { let s = null; if (P.anim || P.caught > 0) return;
       if (P.hide) { const E = P.en.find(E => E.alive && !E.body && !E.anim && E.k !== 'drone' && Math.abs(E.x - P.hide) < 70); s = E ? 'Ⓑ DRAG HIM IN!' : 'hidden · ▼ or move to come out'; }
+      else if (P.nv && P.on && L.hatch.some(h => Math.abs(h[0] - P.x) < 28)) s = 'Ⓑ drop through the secret hatch';
+      else if (P.nv && L.trips.some(tr => !tr[1] && tr[0] - P.x > 0 && tr[0] - P.x < 110 && P.face > 0)) s = 'Ⓐ jump the tripwire';
+      else if (P.nv && !P.crawl && L.ir.some(x => x - P.x > 0 && x - P.x < 90)) s = '▼ crawl under the IR beam';
       else if (!P.crawl && doorAt(L, P.x) !== undefined) s = '▲ hide in the doorway';
       else if (!P.crawl && (L.vents.some(([a]) => a - P.x > 0 && a - P.x < 90) || L.lasers.some(Lz => Lz[2] === 'high' && Lz[0] - P.x > 0 && Lz[0] - P.x < 90))) s = '▼ crawl under';
       else if (P.en.some(E => E.alive && !E.body && E.k === 'guard' && Math.abs(E.x - P.x) < 50 && Math.sign(E.x - P.x) === P.face && E.dir === P.face)) s = 'Ⓑ TAKEDOWN';
@@ -333,6 +373,35 @@
       g.fillStyle = 'rgba(0,0,0,0.55)'; g.font = 'bold 14px Arial'; const w = g.measureText(s).width + 16; MGH.rr(g, x - w / 2, y0 + py - 16, w, 22, 8); g.fill(); MGH.text(g, s, x, y0 + py, 14, '#ffe680', 'center', 'bold'); },
     mark(f) { (this._mk || (this._mk = [])).push(f); },
     tag(g, x, y, s, c) { g.fillStyle = 'rgba(4,6,14,0.7)'; g.beginPath(); g.arc(x, y - 5, 10, 0, 7); g.fill(); g.strokeStyle = c; g.lineWidth = 1.5; g.stroke(); MGH.text(g, s, x, y + 1, 15, c, 'center', 'bold'); },
+    // the goggles' picture: everything washed into phosphor green, scanlines and grain
+    drawNV(g, P, L, cam, t) {
+      g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#4cff78'; g.fillRect(cam, 0, 1280, STRIP);
+      g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(14,52,22,0.55)'; g.fillRect(cam, 0, 1280, STRIP);
+      g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(0,20,0,0.22)'; for (let y = 0; y < STRIP; y += 3) g.fillRect(cam, y, 1280, 1);
+      g.fillStyle = 'rgba(200,255,210,0.07)'; for (let q = 0; q < 70; q++) g.fillRect(cam + Math.random() * 1280, Math.random() * STRIP, 2, 2);
+      const vg = g.createRadialGradient(cam + 640, STRIP / 2, 260, cam + 640, STRIP / 2, 720); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,14,0,0.7)'); g.fillStyle = vg; g.fillRect(cam, 0, 1280, STRIP);
+      g.restore(); },
+    // tripwires, IR beams, hatches and caches: bright in the goggles, invisible (or a rare glint) without them
+    drawHidden(g, P, L, cam, t) {
+      const vis = x => x > cam - 60 && x < cam + 1340, nv = P.nv;
+      L.trips.forEach(([x, hit]) => { if (!vis(x)) return;
+        if (!nv) { if (!hit && Math.sin(t * 1.7 + x) > 0.995) { g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(x - 1, SFY - 10, 2, 2); } return; }
+        g.fillStyle = '#c8ffd0'; g.fillRect(x - 22, SFY - 16, 3, 16); g.fillRect(x + 19, SFY - 16, 3, 16);
+        g.strokeStyle = hit ? 'rgba(200,255,210,0.35)' : '#eaffee'; g.lineWidth = 1.6; g.setLineDash(hit ? [3, 4] : []); g.beginPath(); g.moveTo(x - 20, SFY - 12); g.lineTo(x + 20, SFY - 12 + (hit ? 6 : 0)); g.stroke(); g.setLineDash([]);
+        if (!hit) { g.fillStyle = '#ffe680'; g.beginPath(); g.arc(x + 20, SFY - 12, 3, 0, 7); g.fill(); MGH.text(g, 'TRIPWIRE', x, SFY - 24, 10, '#eaffee', 'center', 'bold'); } });
+      L.ir.forEach(x => { if (!vis(x) || !nv) return; const y = SFY - 44;
+        g.fillStyle = '#aaffbb'; g.fillRect(x - 3, y - 6, 6, 12);
+        g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(220,255,230,${0.7 + 0.3 * Math.sin(t * 9)})`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 30, y); g.lineTo(x + 30, y); g.stroke();
+        g.strokeStyle = 'rgba(160,255,190,0.3)'; g.lineWidth = 8; g.beginPath(); g.moveTo(x - 30, y); g.lineTo(x + 30, y); g.stroke(); g.restore();
+        MGH.text(g, 'IR BEAM', x, y - 14, 10, '#eaffee', 'center', 'bold'); });
+      L.hatch.forEach(([x, to]) => { if (!nv) return;
+        if (vis(x)) { g.strokeStyle = '#eaffee'; g.lineWidth = 2; g.strokeRect(x - 22, SFY + 2, 44, 10); g.beginPath(); g.moveTo(x - 22, SFY + 7); g.lineTo(x + 22, SFY + 7); g.stroke(); g.fillStyle = '#eaffee'; g.fillRect(x - 4, SFY + 4, 8, 3);
+          MGH.text(g, '⬇ HATCH', x, SFY - 10 + Math.sin(t * 4) * 2, 11, '#eaffee', 'center', 'bold'); }
+        if (vis(to)) { g.strokeStyle = 'rgba(234,255,238,0.6)'; g.lineWidth = 2; g.strokeRect(to - 22, SFY + 2, 44, 10); } });
+      L.ammo.forEach(([x, got, hid]) => { if (!hid || got || !nv || !vis(x)) return; const y = crateTop(L, x) - 14 + Math.sin(t * 3 + x) * 2;
+        g.strokeStyle = '#eaffee'; g.lineWidth = 2; MGH.rr(g, x - 13, y - 8, 26, 16, 4); g.stroke(); g.fillStyle = '#eaffee'; for (let q = 0; q < 3; q++) g.fillRect(x - 8 + q * 6, y - 4, 3, 8);
+        MGH.text(g, 'CACHE', x, y - 14, 10, '#eaffee', 'center', 'bold'); });
+    },
     // ---------------------------------------------------------------- light and shadow: the whole strip is dimmed, and every
     // real light source (lamps, flashlights, drones, the train, searchlights, exit) cuts its own shape out of the darkness.
     // Rooms whose lights are out stay darkest — exactly where guards can't see you.
@@ -361,9 +430,8 @@
       if (lv === 1) for (let wx = Math.floor(cam / 220) * 220; wx < cam + 1500; wx += 220) { d.fillStyle = 'rgba(0,0,0,0.25)'; d.beginPath(); d.moveTo(wx + 30, 230); d.lineTo(wx + 30, 110); d.arc(wx + 110, 110, 80, Math.PI, 0); d.lineTo(wx + 190, 230); d.closePath(); d.fill(); }
       if (lv === 3) { d.fillStyle = 'rgba(0,0,0,0.35)'; d.fillRect(cam, 0, 1280, SFY - 26); }
       if (vis(L.len, 400)) { pool(L.len + 40, SFY - 60, 130, 100, 0.95); }
-      L.ammo.forEach(([ax, got]) => { if (!got && vis(ax)) pool(ax, crateTop(L, ax) - 18, 30, 30, 0.8); });
       L.lasers.forEach(Lz => { if (!vis(Lz[0]) || !(Lz[2] === 'high' || laserOn(Lz, t))) return; if (Lz[2] === 'high') pool(Lz[0], SFY - 50, 80, 16, 0.6); else { d.fillStyle = 'rgba(0,0,0,0.6)'; d.fillRect(Lz[0] - 10, CEIL, 20, SFY - CEIL); } });
-      g.drawImage(D, cam, 0);
+      if (P.nv) g.globalAlpha = 0.18; g.drawImage(D, cam, 0); g.globalAlpha = 1;
     },
     // ---------------------------------------------------------------- backgrounds per level
     drawBack(g, P, L, cam, t) {
@@ -420,7 +488,7 @@
         g.fillStyle = '#ffcc33'; g.font = 'bold 11px Arial'; g.textAlign = 'center'; g.fillText('HEAVY', c.x, cy + 4);
         if (c.st === 0) { g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(c.x, SFY, 30, 5, 0, 0, 7); g.fill(); } });
       L.valves.forEach(v => { if (!vis(v.x)) return; g.fillStyle = '#5a6470'; g.fillRect(v.x - 90, SFY - 82, 180, 12); g.fillRect(v.x - 6, SFY - 82, 12, 82); g.fillStyle = v.used ? '#6a3a3a' : '#c8302a'; g.save(); g.translate(v.x, SFY - 76); g.rotate(v.t > 0 ? t * 3 : 0); for (let a = 0; a < 4; a++) { g.rotate(Math.PI / 2); g.fillRect(-2, 0, 4, 12); } g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill(); g.restore(); });
-      L.ammo.forEach(([x, got]) => { if (got || !vis(x)) return; const y = crateTop(L, x) - 18 + Math.sin(t * 3 + x) * 3; g.save(); g.shadowColor = '#8affc0'; g.shadowBlur = 12; g.fillStyle = '#2a4a3a'; MGH.rr(g, x - 14, y - 9, 28, 18, 4); g.fill(); g.restore(); g.fillStyle = '#8affc0'; for (let q = 0; q < 3; q++) g.fillRect(x - 9 + q * 7, y - 6, 3, 12); MGH.text(g, '+2', x, y - 14, 11, '#8affc0', 'center', 'bold'); });
+      L.ammo.forEach(([x, got, hid]) => { if (got || !vis(x) || hid) return; const y = crateTop(L, x) - 18 + Math.sin(t * 3 + x) * 3; g.save(); g.shadowColor = '#8affc0'; g.shadowBlur = 12; g.fillStyle = '#2a4a3a'; MGH.rr(g, x - 14, y - 9, 28, 18, 4); g.fill(); g.restore(); g.fillStyle = '#8affc0'; for (let q = 0; q < 3; q++) g.fillRect(x - 9 + q * 7, y - 6, 3, 12); MGH.text(g, '+2', x, y - 14, 11, '#8affc0', 'center', 'bold'); });
       // checkpoints + exit
       L.cps.forEach(c => { if (c < 100 || !vis(c)) return; g.fillStyle = P.cp >= c ? '#4aff8a' : '#5a6a7a'; g.fillRect(c - 2, SFY - 18, 4, 18); g.beginPath(); g.arc(c, SFY - 20, 4, 0, 7); g.fill(); });
       const ex = L.len; if (vis(ex, 200)) { g.fillStyle = P.lv === 3 ? '#8a7a3a' : '#2a6a3a'; g.fillRect(ex, SFY - 120, 80, 120); g.fillStyle = 'rgba(160,255,190,0.25)'; g.fillRect(ex + 6, SFY - 114, 68, 114); g.fillStyle = '#4aff8a'; g.fillRect(ex + 10, SFY - 142, 60, 18); MGH.text(g, P.lv === 3 ? 'VAULT' : 'EXIT', ex + 40, SFY - 128, 13, '#0a2a10', 'center', 'bold'); }
@@ -602,9 +670,8 @@
         head = { x: px + P.face * 3, y: P.y - 17 * 2.05 }; }
       g.restore();
       { const my = (P.hang ? SPIPE + 70 : P.y) - 66 + P.st * 36 - (P.alert > 0.02 ? 14 : 0), c2 = m.players[i].color; this.mark(() => { g.fillStyle = c2; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px - 5, my - 6); g.lineTo(px + 5, my - 6); g.lineTo(px, my); g.closePath(); g.fill(); g.stroke(); }); }
-      // night-vision goggles: three green lenses that glow in the dark (drawn over the darkness)
-      if (head && (shade || P.crawl || P.hang)) { const hx = head.x, hy = head.y, f = P.face, on = shade ? 1 : 0.45; this.mark(() => { g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(hx + f * 8, hy, 0, hx + f * 8, hy, 5); gr.addColorStop(0, `rgba(80,255,120,${0.3 * on})`); gr.addColorStop(1, 'rgba(80,255,120,0)'); g.fillStyle = gr; g.beginPath(); g.arc(hx + f * 8, hy, 5, 0, 7); g.fill();
-        g.fillStyle = `rgba(150,255,170,${0.55 + 0.45 * on})`; for (const [dx, dy] of [[4, -2], [10, -2], [7, 3]]) { g.beginPath(); g.arc(hx + f * dx, hy + dy, 2.1, 0, 7); g.fill(); } g.restore(); }); }
+      // night-vision goggles flipped down: three small green lenses while night vision is on
+      if (head && P.nv) { const hx = head.x, hy = head.y, f = P.face; this.mark(() => { g.fillStyle = 'rgba(160,255,180,0.95)'; for (const [dx, dy] of [[4, -2], [10, -2], [7, 3]]) { g.beginPath(); g.arc(hx + f * dx, hy + dy, 2.1, 0, 7); g.fill(); } }); }
     },
   });
 })();

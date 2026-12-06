@@ -60,7 +60,7 @@ MG.def({
 // 36 ---------------------------------------------------------------- Balance Beam
 MG.def({
   id: 'beam', name: 'Balance Beam', type: 'Skill', controls: 'Left/Right', dur: 45,
-  how: 'Keep your balance with LEFT / RIGHT — lean against whatever pushes you. Some rounds you walk a swaying beam high above a canyon while gusts of wind shove you; other rounds you ride a bucking MECHANICAL BULL: watch it shudder and the arrow just before each buck, spin or jolt, and lean the other way. Fall off and you\'re out. Last one up wins.',
+  how: 'Keep your balance with LEFT / RIGHT — lean against whatever pushes you. Some rounds you walk a swaying beam high above a canyon while gusts of wind shove you; other rounds you ride a bucking MECHANICAL BULL: study it — it shudders, hisses and drops its head just before it bucks, rears, lurches or spins — and lean against every move. Fall off and you\'re out. Last one up wins.',
   wins: 'Last one on the beam.',
   init(m, S) {
     S.bull = Math.random() < 0.5; S.gusts = [];
@@ -69,7 +69,15 @@ MG.def({
     else for (let t = 1; t < 46; t += R.range(1.2, 3)) S.gusts.push({ t, f: R.range(-1, 1) * (0.9 + t * 0.03), d: R.range(0.5, 1.2) });
     S.p = [0, 1, 2, 3].map(() => ({ a: R.range(-0.03, 0.03), w: 0, alive: true, outT: 0, lag: [] }));
   },
-  gust(S, t) { let f = 0; for (const g of S.gusts) if (t >= g.t && t < g.t + g.d) { const q = (t - g.t) / g.d; f += g.k === 'spin' ? g.f * Math.sin(q * Math.PI * 4) : g.k ? g.f * Math.sin(q * Math.PI) * 1.5 : g.f; } return f; },
+  // the bull's whole body motion: pitch (buck / rear), hop, side lurch, spin — and the shove the rider feels from it
+  motion(S, t) { const o = { pitch: Math.sin(t * 2.3) * 0.05, y: Math.sin(t * 4.6) * 2, x: 0, yaw: 0, f: 0 };
+    for (const g of S.gusts) { if (t < g.t || t >= g.t + g.d) continue; const q = (t - g.t) / g.d, e = Math.pow(Math.sin(q * Math.PI), 0.75);
+      if (g.k === 'buck') { o.pitch += 0.52 * e; o.y -= 38 * e; o.f += g.f * 1.5 * e; }
+      else if (g.k === 'rear') { o.pitch -= 0.6 * e; o.y -= 20 * e; o.f += g.f * 1.5 * e; }
+      else if (g.k === 'left' || g.k === 'right') { o.x += Math.sign(g.f) * 52 * e; o.pitch += Math.sign(g.f) * 0.12 * e; o.y -= 10 * e; o.f += g.f * 1.5 * e; }
+      else if (g.k === 'spin') { const sm = q * q * (3 - 2 * q); o.yaw += sm * Math.PI * 2 * (g.f > 0 ? 1 : -1); o.y -= 14 * Math.sin(q * Math.PI * 4) ** 2; o.f += g.f * Math.sin(q * Math.PI * 4); } }
+    o.f += o.pitch * 0.2; return o; },
+  gust(S, t) { if (S.bull) return this.motion(S, t).f; let f = 0; for (const g of S.gusts) if (t >= g.t && t < g.t + g.d) { const q = (t - g.t) / g.d; f += g.k === 'spin' ? g.f * Math.sin(q * Math.PI * 4) : g.k ? g.f * Math.sin(q * Math.PI) * 1.5 : g.f; } return f; },
   next(S, t) { return S.gusts.find(g => g.t > t && g.t - t < 0.45); },
   update(m, S, dt) {
     const gf = this.gust(S, m.t);
@@ -135,25 +143,33 @@ MG.def({
       for (let i = 0; i < 4; i++) { const cx = i * 320 + 160; g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(cx, 640, 150, 34, 0, 0, 7); g.fill(); g.fillStyle = '#2a5ac8'; g.beginPath(); g.ellipse(cx, 634, 146, 30, 0, 0, 7); g.fill(); g.strokeStyle = '#ffd34d'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, 634, 140, 26, 0, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,0.15)'; g.beginPath(); g.ellipse(cx - 30, 626, 80, 10, 0, 0, 7); g.fill(); }
       g.fillStyle = 'rgba(0,0,0,0.55)'; MGH.rr(g, 470, 54, 340, 44, 14); g.fill(); MGH.text(g, '🤠 RODEO ROUND 🤠', 640, 85, 26, '#ffd34d', 'center', 'bold');
     }));
-    const f = this.gust(S, m.t), nx = this.next(S, m.t);
+    const M = this.motion(S, m.t), f = M.f, nx = this.next(S, m.t), M2 = this.motion(S, m.t - 1 / 60);
+    // landing thumps kick up dirt
+    if (M2.y < -8 && M.y >= M2.y && (this._dy || 0) < 0) for (let i = 0; i < 4; i++) MGH.burst(i * 320 + 160 + M.x, 626, ['#c8a070', '#8a6a4a', '#e8d0a0'], 6, { speed: 140, grav: 500 });
+    this._dy = M.y - M2.y;
     S.p.forEach((p, i) => {
-      const cx = i * 320 + 160, base = 620, pv = { x: cx, y: base - 96 };
-      const shud = nx ? Math.sin(m.t * 70) * 2.2 : 0, pitch = clamp(-f * 0.16, -0.42, 0.42) + (nx ? Math.sin(m.t * 60) * 0.02 : 0), sway = Math.sin(m.t * 3 + i) * 0.03;
-      // pedestal + hydraulic post
-      g.fillStyle = '#2a2a30'; MGH.rr(g, cx - 46, base - 10, 92, 18, 6); g.fill(); g.fillStyle = '#4a4a54'; MGH.rr(g, cx - 34, base - 18, 68, 10, 4); g.fill();
-      g.fillStyle = MGH.grad(g, base - 92, base - 16, ['#c8ccd4', '#6a6e78']); g.fillRect(cx - 9, base - 92, 18, 76); g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(cx - 6, base - 90, 3, 70);
-      g.save(); g.translate(pv.x + shud, pv.y); g.rotate(pitch + sway); g.scale(1.25, 1.25);
+      const cx = i * 320 + 160, base = 620, bx = cx + M.x, pv = { x: bx, y: base - 96 + M.y };
+      const shud = nx ? Math.sin(m.t * 70) * 2.6 : 0, pitch = M.pitch + (nx ? Math.sin(m.t * 60) * 0.025 : 0), yawc = Math.cos(M.yaw);
+      // pedestal + hydraulic ram (extends with the hop, tilts with the lurch)
+      g.fillStyle = '#2a2a30'; MGH.rr(g, cx - 50, base - 10, 100, 18, 6); g.fill(); g.fillStyle = '#4a4a54'; MGH.rr(g, cx - 36, base - 18, 72, 10, 4); g.fill();
+      g.save(); g.translate(cx, base - 16); g.rotate(Math.atan2(M.x, 80));
+      const rl = 76 - M.y; g.fillStyle = MGH.grad(g, -rl, 0, ['#c8ccd4', '#6a6e78']); g.fillRect(-11, -rl * 0.55, 22, rl * 0.55); g.fillStyle = MGH.grad(g, -rl, 0, ['#e8ecf4', '#9aa0aa']); g.fillRect(-7, -rl, 14, rl * 0.5 + 2); g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(-5, -rl, 3, rl * 0.9);
+      g.restore();
+      // hydraulic hiss before a move
+      if (nx) { g.fillStyle = 'rgba(235,240,250,0.35)'; for (let k = 0; k < 6; k++) { const q = (m.t * 3 + k / 6) % 1; g.beginPath(); g.arc(cx + (k % 2 ? 1 : -1) * (14 + q * 50), base - 22 - q * 30, 5 + q * 12, 0, 7); g.fill(); } }
+      // shadow stretches with height
+      g.fillStyle = `rgba(0,0,0,${0.3 + M.y / 200})`; g.beginPath(); g.ellipse(bx, base + 2, 90 - M.y * 0.6, 12, 0, 0, 7); g.fill();
+      g.save(); g.translate(pv.x + shud, pv.y); g.rotate(pitch); g.scale(1.25 * (Math.abs(yawc) < 0.12 ? 0.12 * Math.sign(yawc || 1) : yawc), 1.25);
       this.bullBody(g, m.t + i, f, !!nx);
-      // rider on the saddle, leaning with p.a
-      if (p.alive) { g.save(); g.translate(-4, -42); g.rotate(p.a - pitch * 0.4); const pl = m.players[i], up = Math.sin(m.t * 8 + i) * 0.3;
-        Char.draw(g, 0, -36, 28, pl.el.id, pl.color, { mood: MGH.persona(Math.abs(p.a) > 0.5 ? 'scared' : Math.abs(p.a) > 0.25 ? 'nervous' : 'excited', pl.el.id), seed: i * 1.7, t: m.t, look: { x: 1, y: 0.2 }, noShadow: true,
-          feet: [{ x: -0.5, lift: 0.55, tip: 0.5 }, { x: 0.45, lift: 0.55, tip: -0.4 }], hands: { n: { x: -0.3 + up * 0.3, y: -2.5 - Math.abs(up) * 0.2, d: 260, o: true, m: false }, f: { x: -1.0, y: 0.75, d: 160, o: false, m: true } } });
+      // rider on the saddle: leans with p.a, jolted by the bull, free arm up for balance
+      if (p.alive) { g.save(); g.translate(-4, -42); g.rotate((p.a - pitch * 0.45) * Math.sign(yawc || 1)); const pl = m.players[i], up = clamp(-f * 0.4, -0.8, 0.8) + Math.sin(m.t * 8 + i) * 0.2, jolt = Math.abs(this._dy || 0) * 0.8;
+        Char.draw(g, 0, -36 - jolt, 28, pl.el.id, pl.color, { mood: MGH.persona(Math.abs(p.a) > 0.5 ? 'scared' : Math.abs(p.a) > 0.25 ? 'nervous' : 'excited', pl.el.id), seed: i * 1.7, t: m.t, look: { x: 1, y: 0.2 }, noShadow: true, noIdle: true,
+          feet: [{ x: -0.5, lift: 0.55, tip: 0.5 }, { x: 0.45, lift: 0.55, tip: -0.4 }], hands: { n: { x: -0.3 + up * 0.6, y: -2.5 + Math.abs(up) * 0.5, d: 260, o: true, m: false }, f: { x: -1.0, y: 0.75, d: 160, o: false, m: true } } });
         g.restore(); }
       g.restore();
       if (!p.alive) { const q = Math.min(1, (m.t - p.outT) / 0.6), x = cx + p.fd * (40 + q * 90), y = 600 - Math.sin(q * Math.PI) * 120 + (1 - q) * -40; const pl = m.players[i];
         g.save(); g.translate(x, y); g.rotate(q < 1 ? q * 6 * p.fd : p.fd * 1.4); Char.draw(g, 0, -20, 24, pl.el.id, pl.color, { mood: 'dizzy', seed: i * 1.7, t: m.t, noShadow: true }); g.restore();
         if (q >= 1) MGH.label(g, '💫 thrown!', cx, 690, 20, '#fff'); }
-      if (nx && p.alive) { const dir = nx.k === 'spin' ? 0 : Math.sign(nx.f); g.fillStyle = 'rgba(0,0,0,0.55)'; MGH.rr(g, cx - 54, 296, 108, 30, 10); g.fill(); MGH.text(g, dir > 0 ? 'BUCK ➜' : dir < 0 ? '⬅ REAR' : '↺ SPIN', cx, 318, 17, '#ffd34d', 'center', 'bold'); }
       // balance meter
       g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, cx - 80, 334, 160, 12, 6); g.fill(); g.fillStyle = Math.abs(p.a) > 0.6 ? '#ff5a4a' : Math.abs(p.a) > 0.3 ? '#ffd34d' : '#6aff8a'; g.beginPath(); g.arc(cx + clamp(p.a / 0.95, -1, 1) * 74, 340, 7, 0, 7); g.fill();
     });

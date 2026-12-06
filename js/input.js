@@ -101,7 +101,6 @@ const Input = {
     if (p) {
       const ps = this.padState(p, this.padMaps[i]);
       for (const a of this.ACTIONS) s[a] = s[a] || ps[a];
-      if (ps.x || ps.y) { s.padSkip = true; s.skip = true; } // X / Y can also end a practice round
       if (ps.start || ps.select) s.skip = true;
       s.ax = ps.ax; s.ay = ps.ay; s.rx = ps.rx; s.ry = ps.ry;
     }
