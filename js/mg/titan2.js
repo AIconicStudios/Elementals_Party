@@ -10,15 +10,58 @@
   const msgAt = (g, T, i, x, y) => { const q = (T.msg || [])[i]; if (!q || q.t > 1.1) return; g.globalAlpha = 1 - q.t / 1.1; MGH.text(g, q.text, x, y - q.t * 16, 22, q.col, 'center', 'bold'); g.globalAlpha = 1; };
   const HP = 4, GHP = 6, CHARGE = 0.55, LIMIT = 50;
 
+  // a grand night colosseum: stone tiers, arches, banners, torches, foam pit with padded rims
+  const bakeArena = () => GX.bake('pugil2', (g) => {
+    const sky = g.createLinearGradient(0, 40, 0, 360); sky.addColorStop(0, '#120a2a'); sky.addColorStop(0.6, '#3a1a4a'); sky.addColorStop(1, '#7a3048'); g.fillStyle = sky; g.fillRect(0, 40, 1280, 680);
+    for (let k = 0; k < 60; k++) { g.fillStyle = `rgba(255,255,255,${0.2 + (k % 5) * 0.12})`; g.fillRect((k * 211) % 1280, 44 + (k * 37) % 70, 2, 2); }
+    // colosseum wall: two tiers of arches
+    for (let tier = 0; tier < 2; tier++) {
+      const y0 = 120 + tier * 110, h = 110, col = tier ? '#8a6a58' : '#7a5a4c';
+      g.fillStyle = MGH.grad(g, y0, y0 + h, [Char.shade(col, 0.1), Char.shade(col, -0.25)]); g.fillRect(0, y0, 1280, h);
+      for (let x = 20; x < 1280; x += 80) {
+        g.fillStyle = 'rgba(20,8,20,0.85)'; g.beginPath(); g.moveTo(x + 12, y0 + h - 6); g.lineTo(x + 12, y0 + 40); g.arc(x + 40, y0 + 40, 28, Math.PI, 0); g.lineTo(x + 68, y0 + h - 6); g.fill();
+        g.strokeStyle = 'rgba(255,220,180,0.25)'; g.lineWidth = 3; g.beginPath(); g.arc(x + 40, y0 + 40, 30, Math.PI, 0); g.stroke();
+        g.fillStyle = 'rgba(255,230,200,0.12)'; g.fillRect(x - 4, y0, 10, h);
+      }
+      g.fillStyle = 'rgba(255,230,200,0.35)'; g.fillRect(0, y0, 1280, 6); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, y0 + h - 6, 1280, 6);
+    }
+    // hanging banners
+    const ban = ['#c8323a', '#e8b030', '#2a6ad8', '#3aa84a'];
+    for (let k = 0; k < 8; k++) { const x = 80 + k * 160; g.fillStyle = ban[k % 4]; g.beginPath(); g.moveTo(x - 22, 230); g.lineTo(x + 22, 230); g.lineTo(x + 22, 320); g.lineTo(x, 304); g.lineTo(x - 22, 320); g.fill(); g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x - 22, 230, 6, 86); g.fillStyle = '#ffe680'; g.beginPath(); g.arc(x, 262, 9, 0, 7); g.fill(); g.fillStyle = '#5a3a20'; g.fillRect(x - 28, 226, 56, 6); }
+    // arena floor of raked sand + low marble barrier
+    g.fillStyle = MGH.grad(g, 340, 560, ['#c89a68', '#8a5a3a']); g.fillRect(0, 340, 1280, 220);
+    for (let k = 0; k < 400; k++) { g.fillStyle = k % 2 ? 'rgba(255,230,190,0.18)' : 'rgba(80,40,20,0.15)'; g.fillRect((k * 131) % 1280, 344 + (k * 71) % 214, 3, 2); }
+    g.fillStyle = MGH.grad(g, 330, 356, ['#f0e6d8', '#a89888']); g.fillRect(0, 330, 1280, 24); g.fillStyle = '#c8a040'; g.fillRect(0, 352, 1280, 4);
+    // foam pit: padded rim, deep pit of colorful cubes
+    g.fillStyle = MGH.grad(g, 556, 720, ['#1a3a78', '#0a1430']); g.fillRect(0, 556, 1280, 164);
+    const fc = ['#3a8ad8', '#5ac0ff', '#e84a6a', '#ffd34d', '#ffffff'];
+    for (let k = 0; k < 220; k++) { const x = (k * 97 + (k >> 3) * 13) % 1300 - 10, y = 570 + (k * 53) % 150, s = 18 + (k % 4) * 3; g.save(); g.translate(x, y); g.rotate(((k * 37) % 60 - 30) / 60); g.globalAlpha = 0.55 + 0.45 * ((y - 560) / 160 < 0.5 ? 1 : 0.6); g.fillStyle = fc[k % 5]; MGH.rr(g, -s / 2, -s / 2, s, s * 0.8, 4); g.fill(); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(-s / 2 + 2, -s / 2 + 2, s - 4, 3); g.restore(); }
+    g.fillStyle = MGH.grad(g, 548, 572, ['#ff5a5a', '#a81a2a']); MGH.rr(g, -10, 548, 1300, 22, 10); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, 552, 1280, 4);
+  });
   const arena = (g, t) => {
-    const sky = g.createLinearGradient(0, 40, 0, 400); sky.addColorStop(0, '#3a1e5a'); sky.addColorStop(1, '#8a3a5a'); g.fillStyle = sky; g.fillRect(0, 40, 1280, 680);
-    MGH.crowd(g, t, 150, 40, ['#5a2a6a', '#2a3a6a', '#6a2a3a', '#2a5a5a']);
-    for (let k = 0; k < 5; k++) { const x = 128 + k * 256; g.save(); g.globalAlpha = 0.1 + 0.05 * Math.sin(t * 2 + k); const gr = g.createLinearGradient(x, 40, x, 700); gr.addColorStop(0, '#fff6c8'); gr.addColorStop(1, 'rgba(255,246,200,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(x - 20, 40); g.lineTo(x + 20, 40); g.lineTo(x + 120, 700); g.lineTo(x - 120, 700); g.fill(); g.restore(); }
-    // a pool of blue foam pits under the pedestals
-    g.fillStyle = MGH.grad(g, 560, 720, ['#3a8ad8', '#1a4a98']); g.fillRect(0, 560, 1280, 160);
-    for (let k = 0; k < 70; k++) { const x = (k * 97) % 1280, y = 580 + (k * 53) % 130; g.fillStyle = k % 3 ? 'rgba(120,190,255,0.7)' : 'rgba(255,255,255,0.5)'; MGH.rr(g, x, y + Math.sin(t * 2 + k) * 2, 22, 16, 5); g.fill(); }
+    GX.blit(g, bakeArena());
+    MGH.crowd(g, t, 120, 26, ['#5a2a6a', '#2a3a6a', '#6a2a3a', '#2a5a5a']);
+    // torches on the wall
+    for (let k = 0; k < 9; k++) { const x = 20 + k * 155, y = 214; g.fillStyle = '#4a3020'; g.fillRect(x - 4, y, 8, 26); g.fillStyle = '#2a1a10'; g.fillRect(x - 9, y - 4, 18, 8); MGH.glow(g, x, y - 14, 46, 'rgba(255,150,50,0.35)'); MGH.flame(g, x, y - 4, 0.35, t, k); }
+    for (let k = 0; k < 5; k++) { const x = 128 + k * 256; g.save(); g.globalAlpha = 0.08 + 0.04 * Math.sin(t * 2 + k); const gr = g.createLinearGradient(x, 40, x, 700); gr.addColorStop(0, '#fff6c8'); gr.addColorStop(1, 'rgba(255,246,200,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(x - 20, 40); g.lineTo(x + 20, 40); g.lineTo(x + 120, 700); g.lineTo(x - 120, 700); g.fill(); g.restore(); }
   };
-  const pedestal = (g, x, y, col) => { g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(x, y + 8, 70, 14, 0, 0, 7); g.fill(); g.fillStyle = MGH.grad(g, y - 10, y + 120, [col, '#2a1a3a']); g.fillRect(x - 46, y, 92, 120); g.fillStyle = Char.shade(col, 0.3); g.beginPath(); g.ellipse(x, y, 58, 14, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 2; g.stroke(); };
+  // fluted marble column with gold capital, set into the foam
+  const pedestal = (g, x, y, col) => {
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x, y + 10, 66, 14, 0, 0, 7); g.fill();
+    const gr = g.createLinearGradient(x - 44, 0, x + 44, 0); gr.addColorStop(0, '#9a8e88'); gr.addColorStop(0.35, '#fbf6f0'); gr.addColorStop(0.7, '#d8ccc4'); gr.addColorStop(1, '#7a6e68');
+    g.fillStyle = gr; g.fillRect(x - 40, y + 12, 80, 200);
+    g.strokeStyle = 'rgba(90,70,60,0.35)'; g.lineWidth = 2; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(x + k * 11, y + 22); g.lineTo(x + k * 11, y + 210); g.stroke(); }
+    g.fillStyle = MGH.grad(g, y + 2, y + 24, ['#ffe68a', '#b0802a']); MGH.rr(g, x - 52, y + 6, 104, 18, 5); g.fill();
+    g.fillStyle = col; MGH.rr(g, x - 52, y + 14, 104, 5, 2); g.fill();
+    g.fillStyle = MGH.grad(g, y - 14, y + 14, ['#fff8f0', '#c8bcb4']); g.beginPath(); g.ellipse(x, y, 58, 13, 0, 0, 7); g.fill();
+    g.strokeStyle = '#c8a040'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.ellipse(x - 14, y - 3, 22, 4, 0, 0, 7); g.fill();
+  };
+  const bar = (g, x, y, w, n, max, col, lab) => {
+    g.fillStyle = 'rgba(10,5,20,0.75)'; MGH.rr(g, x - 2, y - 2, w + 4, 16, 6); g.fill();
+    for (let k = 0; k < max; k++) { const sw = (w - (max - 1) * 3) / max; g.fillStyle = k < n ? col : 'rgba(255,255,255,0.1)'; MGH.rr(g, x + k * (sw + 3), y, sw, 12, 3); g.fill(); if (k < n) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x + k * (sw + 3) + 2, y + 2, sw - 4, 3); } }
+    MGH.text(g, lab, x + w / 2, y - 10, 12, '#fff', 'center', 'bold');
+  };
 
   const duel = {
     name: 'Pugil Duel', icon: '🥊', how: 'Knock your gladiator off the pedestal! A = strike · B = parry. Watch the gladiator: it GLOWS and winds up before it swings — parry just before the blow lands (PERFECT) and it is left OPEN: strike freely! You can attack any time, but it might parry you. HOLD A to charge a DEATH BLOW: 2 hits at once — but if it gets parried, you take a big hit.',
@@ -78,7 +121,7 @@
       arena(g, m.t);
       for (let i = 0; i < 4; i++) {
         const P = T.p[i], p = m.players[i], cx = 160 + i * 320, fy = 470;
-        if (i) { g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(i * 320 - 1, 140, 2, 580); }
+        
         pedestal(g, cx - 72, fy + 50, '#8a5aa8'); pedestal(g, cx + 72, fy + 50, '#a85a6a');
         // gladiator
         const wind = P.g === 'wind', wk = wind ? 1 - P.gt / P.gwin : 0, gHit = P.fx > 0 && (P.fxk === 'hit' || P.fxk === 'boom');
@@ -99,10 +142,10 @@
         if (P.fx > 0 && P.fxk === 'clang') { g.save(); g.globalAlpha = P.fx / 0.35; g.fillStyle = '#fff6b0'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5, r = k % 2 ? 10 : 26; g.lineTo(cx + Math.cos(a) * r, fy - 40 + Math.sin(a) * r); } g.fill(); g.restore(); }
         if (P.fx > 0 && P.fxk === 'boom') MGH.glow(g, cx + 50, fy - 30, 90, `rgba(255,220,80,${P.fx})`);
         // hud
+        g.fillStyle = 'rgba(10,5,20,0.7)'; MGH.rr(g, cx - 150, 150, 300, 70, 12); g.fill(); g.strokeStyle = p.color; g.lineWidth = 2; g.stroke();
         MGH.text(g, p.name, cx, 168, 18, p.color, 'center', 'bold');
-        for (let k = 0; k < HP; k++) MGH.text(g, k < P.hp ? '❤️' : '🖤', cx - 128 + k * 22, 200, 16, '#fff', 'center');
-        for (let k = 0; k < GHP; k++) MGH.text(g, k < P.ghp ? '🛡️' : '💥', cx + 40 + k * 22, 200, 16, '#fff', 'center');
-        if (!P.done) MGH.text(g, wind ? (wk > 0.7 ? 'PARRY NOW! (B)' : 'it\'s winding up…') : P.open > 0 ? 'STRIKE! (A)' : 'A strike · B parry · hold A', cx, 250, 15, wind ? '#ff9a6b' : P.open > 0 ? '#7cf06a' : '#d8c8ff', 'center', 'bold');
+        bar(g, cx - 138, 198, 120, P.hp, HP, '#ff5a6a', 'YOU'); bar(g, cx + 18, 198, 120, P.ghp, GHP, '#ffc040', 'GLADIATOR');
+        if (!P.done) MGH.text(g, wind ? (wk > 0.7 ? 'PARRY NOW! (B)' : 'it\'s winding up…') : P.open > 0 ? 'STRIKE! (A)' : 'A strike · B parry · hold A', cx, 246, 15, wind ? '#ff9a6b' : P.open > 0 ? '#7cf06a' : '#d8c8ff', 'center', 'bold');
         msgAt(g, T, i, cx, 300);
       }
     },

@@ -169,13 +169,14 @@
   const RX0 = 300, RX1 = 980, PPDUR = 40;
   const plank = {
     name: 'Plank Push', icon: '🛶', how: 'Everyone stands on a rocking raft. Move left and right; press A to SHOVE in the way you face, and hold B to BRACE (you won\'t budge much, but you can\'t shove). Knock rivals into the water for points — falling in costs you one. Watch the raft tilt!',
-    init(m, S, T) { T.p = [0, 1, 2, 3].map(i => ({ x: RX0 + 90 + i * 165, vx: 0, face: i < 2 ? 1 : -1, dash: 0, cd: 0, brace: false, swim: 0, ko: 0, falls: 0, last: -1, lastT: 0, bT: 0 })); T.tilt = 0; },
+    init(m, S, T) { const slot = R.shuffle([0, 1, 2, 3]); T.p = [0, 1, 2, 3].map(i => ({ x: RX0 + 90 + slot[i] * 165 + R.range(-25, 25), vx: 0, face: slot[i] < 2 ? 1 : -1, dash: 0, cd: 0, brace: false, swim: 0, ko: 0, falls: 0, last: -1, lastT: 0, bT: 0 })); T.tilt = 0; },
     update(m, S, T, dt, t) {
       tickMsgs(T, dt);
       if (t > PPDUR) return;
       T.tilt = 0.11 * Math.sin(t * 0.9) + 0.05 * Math.sin(t * 2.3 + 1);
       T.p.forEach((P, i) => {
-        if (P.swim > 0) { P.swim -= dt; if (P.swim <= 0) { P.x = 640 + R.range(-60, 60); P.vx = 0; P.dash = 0; P.drop = 0.4; } return; }
+        if (P.swim > 0) { P.swim -= dt; if (P.swim <= 0) { P.x = P.side < 0 ? RX0 + 40 : RX1 - 40; P.face = -P.side; P.vx = 0; P.dash = 0; P.drop = 0; P.climb = 0.35; } return; }
+        P.climb = Math.max(0, (P.climb || 0) - dt);
         P.drop = Math.max(0, (P.drop || 0) - dt);
         const a = m.axis(i), ax = clamp(a.x, -1, 1);
         P.brace = m.held(i, 'b'); P.cd -= dt; P.dash = Math.max(0, P.dash - dt);
@@ -198,7 +199,7 @@
       }
       T.p.forEach((P, i) => {
         if (P.swim > 0 || P.x > RX0 - 10 && P.x < RX1 + 10) return;
-        P.swim = 2.4; P.falls++; MGH.burst(P.x, 600, '#bfe8ff', 24, { speed: 260, grav: 600 }); Sfx.tone(200, 0.3, 'sine', 0.06, 60);
+        P.swim = 3.2; P.side = P.x < 640 ? -1 : 1; P.fx = clamp(P.x + P.side * 90, 60, 1220); P.falls++; MGH.burst(P.x, 600, '#bfe8ff', 24, { speed: 260, grav: 600 }); Sfx.tone(200, 0.3, 'sine', 0.06, 60);
         if (P.last >= 0 && t - P.lastT < 2.5) { T.p[P.last].ko++; say(T, P.last, 'KNOCKOUT! +1', '#7cf06a'); }
         say(T, i, 'SPLASH!', '#8fe0ff');
       });
@@ -236,16 +237,29 @@
         const P = T.p[i]; if (P.swim > 0) continue;
         const lx = P.x - 640, drop = (P.drop || 0) * 260;
         MGH.shadow(g, lx, 2, 22, 0.3);
-        hero(g, m, i, lx, -34 - drop, 30, P.dash > 0 ? 'angry' : P.brace ? 'determined' : 'happy', { look: { x: P.face, y: 0 }, walk: Math.abs(P.vx) > 80 ? 1 : 0, noIdle: true, hands: P.dash > 0 ? { n: { x: 1.2 * P.face, y: -0.2, d: 0, o: true, m: true }, f: { x: 1.1 * P.face, y: 0.2, d: 0, o: true, m: false } } : undefined });
+        hero(g, m, i, lx, -34 - drop + (P.climb || 0) * 60, 30, P.dash > 0 ? 'angry' : P.brace ? 'determined' : 'happy', { look: { x: P.face, y: 0 }, walk: Math.abs(P.vx) > 80 ? 1 : 0, noIdle: true, hands: P.dash > 0 ? { n: { x: 1.2 * P.face, y: -0.2, d: 0, o: true, m: true }, f: { x: 1.1 * P.face, y: 0.2, d: 0, o: true, m: false } } : undefined });
         if (P.brace) { g.strokeStyle = 'rgba(150,255,150,0.7)'; g.lineWidth = 3; g.beginPath(); g.arc(lx, -34, 40, 0, 7); g.stroke(); }
       }
       g.restore();
       for (let i = 0; i < 4; i++) {
         const P = T.p[i];
-        if (P.swim > 0) { const sx = P.x < 640 ? 200 : 1080, k = 1 - P.swim / 2.4, x = sx + (640 - sx) * k * 0.4; hero(g, m, i, x, 640 + Math.sin(m.t * 6 + i) * 4, 22, 'dizzy', { noIdle: true }); g.fillStyle = 'rgba(74,168,224,0.8)'; g.fillRect(x - 30, 648, 60, 30); }
+        if (P.swim > 0) { // sink, bob back up, swim to the raft and haul yourself out
+          const k = 1 - P.swim / 3.2, WL = 604, ex = P.side < 0 ? RX0 - 18 : RX1 + 18, dir = -P.side;
+          let x = P.fx, y = WL, rot = 0, mood = 'dizzy', walk = 0, hands;
+          if (k < 0.18) { const q = k / 0.18; y = WL + Math.sin(q * Math.PI) * 46 + 8; rot = P.side * 0.4 * (1 - q); }
+          else if (k < 0.86) { const q = (k - 0.18) / 0.68; x = P.fx + (ex - P.fx) * q; y = WL + 4 + Math.sin(m.t * 7 + i) * 3; rot = dir * 1.15; mood = 'determined'; walk = 1;
+            const st = m.t * 7 + i; hands = { n: { x: -1.3 + Math.cos(st) * 0.9, y: -0.6 + Math.sin(st) * 0.9, d: 180, o: true, m: false }, f: { x: -1.3 - Math.cos(st) * 0.9, y: -0.6 - Math.sin(st) * 0.9, d: 180, o: true, m: false } }; }
+          else { const q = (k - 0.86) / 0.14; x = ex; y = WL - q * 40; mood = 'determined'; hands = { n: { x: -0.6, y: -2.4, d: 260, o: true, m: false }, f: { x: 0.6, y: -2.4, d: 280, o: true, m: false } }; }
+          const body = () => { g.save(); g.translate(x, y); g.rotate(rot); hero(g, m, i, 0, 0, 28, mood, { look: { x: dir, y: 0 }, noIdle: true, walk, t: m.t, hands, noShadow: true }); g.restore(); };
+          // above the surface: solid · below: seen faintly through the water
+          g.save(); g.beginPath(); g.rect(x - 90, 0, 180, WL + 10); g.clip(); body(); g.restore();
+          g.save(); g.beginPath(); g.rect(x - 90, WL + 10, 180, 300); g.clip(); g.globalAlpha = 0.28; body(); g.restore();
+          g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, WL + 11, 34 + Math.sin(m.t * 5) * 4, 6, 0, 0, 7); g.stroke();
+          if (k < 0.2) { g.fillStyle = 'rgba(220,245,255,0.8)'; for (let q = 0; q < 5; q++) { g.beginPath(); g.arc(x - 12 + q * 6, WL + 6 - ((m.t * 60 + q * 13) % 30), 2.5, 0, 7); g.fill(); } }
+          else if (k < 0.86) { g.fillStyle = 'rgba(255,255,255,0.75)'; for (let q = 0; q < 3; q++) { const sx2 = x - dir * (20 + q * 14); g.beginPath(); g.arc(sx2, WL + 10 - Math.abs(Math.sin(m.t * 9 + q)) * 6, 3, 0, 7); g.fill(); } } }
         const bx = 40 + i * 310; g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, bx, 180, 290, 40, 12); g.fill(); tag(g, m, i, bx + 8, 190);
         MGH.text(g, `${m.players[i].name}   KO ${P.ko}  ·  fell ${P.falls}`, bx + 44, 206, 15, '#fff', 'left', 'bold');
-        const sx = clamp(P.x, 40, 1240); msgAt(g, T, i, P.swim > 0 ? (P.x < 640 ? 200 : 1080) : sx, 470);
+        const sx = clamp(P.x, 40, 1240); msgAt(g, T, i, P.swim > 0 ? P.fx : sx, 470);
       }
       MGH.text(g, `⏱ ${Math.max(0, PPDUR - (S.stageT || 0)).toFixed(0)}`, 640, 160, 22, '#1a0f3a', 'center', 'bold');
     },

@@ -153,16 +153,16 @@ MG.def({
 // ======================================================================== MASQUERADE (1 vs 3: one Seeker hunts three players hiding in the crowd)
 MG.def({
   id: 'masquerade', name: 'Masquerade', type: 'Stealth', mode: '1v3', controls: 'Move + A', dur: 60,
-  MARK: 4,
+  MARK: 2,
   rows: [['stick', 'Maskers: walk & blend in · Seeker: walk the hall'], ['a', 'Seeker: unmask the guest next to you']],
-  how: 'A masked ball, one against three. The THREE MASKERS hide among the guests, all wearing the same mask — move to find yourself, then stroll slowly and calmly like everyone else (running, zig-zagging or stopping dead gives you away). The SEEKER walks the hall with a lantern and presses A next to a guest to unmask them: a real player is +1, an innocent guest is −1 (and a short embarrassed pause). Unmasked players slip back into the crowd in a puff of confetti — along with a few guests. The Seeker needs 4 points before the music stops!',
-  wins: 'Seeker: reach 4 points in time. Maskers: stay hidden until the end.',
+  how: 'A masked ball, one against three. The THREE MASKERS hide among the guests, all wearing the same mask — move to find yourself, then stroll slowly and calmly like everyone else (running, zig-zagging or stopping dead gives you away). The SEEKER walks the hall with a lantern and presses A next to a guest to unmask them: a real player is +1, an innocent guest is −1 (and a short embarrassed pause). Unmasked players are OUT and watch from the balcony. The Seeker needs 2 points before the music stops — so catch two of the three with no mistakes, or all three with one. Maskers who are never caught win!',
+  wins: 'Seeker: reach 2 points in 60 s. Maskers: still hidden when the music stops (or the Seeker can no longer make it).',
   init(m, S) {
     S.seek = m.teams ? m.players.findIndex((p, i) => m.teams[i] === 0) : 0; if (S.seek < 0) S.seek = 0;
     S.all = []; for (let k = 0; k < 26; k++) S.all.push(Object.assign(MGH.body(R.range(120, 1160), R.range(200, 660), 20), { npc: true, wp: null, glow: 0, i: -1, pause: 0 }));
     S.p = [0, 1, 2, 3].map(i => { const b = Object.assign(MGH.body(R.range(120, 1160), R.range(200, 660), 20), { npc: false, glow: 0, i, puff: 0 }); if (i !== S.seek) S.all.push(b); return b; });
     const Q = S.p[S.seek]; Q.x = 640; Q.y = 190; Q.seeker = true;
-    S.pts = 0; S.wrong = 0; S.found = 0; S.cd = 0; S.oops = 0; S.win = -1; S.puffs = []; S.all = R.shuffle(S.all);
+    S.pts = 0; S.wrong = 0; S.found = 0; S.cd = 0; S.oops = 0; S.win = -1; S.puffs = []; S.caught = []; S.all = R.shuffle(S.all);
   },
   scatter(S, b) { b.x = R.range(140, 1140); b.y = R.range(220, 650); b.vx = b.vy = 0; S.puffs.push({ x: b.x, y: b.y, t: 0 }); },
   update(m, S, dt) {
@@ -182,21 +182,23 @@ MG.def({
       if (t) { Q.face = { x: Math.sign(t.x - Q.x) || 1, y: 0 };
         if (t.npc) { S.pts--; S.wrong++; S.oops = 1.1; t.glow = 1.2; t.pause = 1.2; MGH.pop('−1  just a guest!', t.x, t.y - 50, '#ff8a8a', 20); Sfx.bad(); }
         else { S.pts++; S.found++; MGH.pop(`+1  ${m.players[t.i].name}!`, t.x, t.y - 50, m.players[t.i].color, 22); Sfx.coin(); MGH.burst(t.x, t.y, [m.players[t.i].color, '#fff', '#ffd34d'], 22, { speed: 240 });
-          t.glow = 0.01; this.scatter(S, t); R.shuffle(S.all.filter(o => o.npc)).slice(0, 3).forEach(o => this.scatter(S, o)); }
-        if (S.pts >= this.MARK) { S.win = 0; m.finish(this.score(m, S)); } } }
+          S.puffs.push({ x: t.x, y: t.y, t: 0 }); S.caught.push(t.i); S.all = S.all.filter(o => o !== t); R.shuffle(S.all.filter(o => o.npc)).slice(0, 3).forEach(o => this.scatter(S, o)); }
+        if (S.pts >= this.MARK) { S.win = 0; m.finish(this.score(m, S)); }
+        else if (S.pts + (3 - S.caught.length) < this.MARK) { S.win = 1; MGH.pop('The Seeker can\'t make it now!', 640, 160, '#e8c8ff', 24); m.finish(this.score(m, S)); } } }
   },
   bot(m, S, i) {
     const P = S.p[i], v = m.vin[i]; v.a = false;
     if (i === S.seek) { // the seeker bot studies the crowd, then commits to a hunch (right a bit more often than not)
-      if (!S.tg || !S.all.includes(S.tg) || Math.random() < 0.004) { const real = S.all.filter(o => !o.npc), fake = S.all.filter(o => o.npc); S.tg = Math.random() < 0.66 ? R.pick(real) : R.pick(fake); }
-      const dx = S.tg.x - P.x, dy = S.tg.y - P.y, l = Math.hypot(dx, dy) || 1; v.ax = l > 40 ? dx / l : 0; v.ay = l > 40 ? dy / l : 0;
-      if (l < 56 && S.cd <= 0 && S.oops <= 0 && Math.random() < 0.05) { v.a = true; S.tg = null; } return; }
+      if (!S.tg || !S.all.includes(S.tg)) { const real = S.all.filter(o => !o.npc), fake = S.all.filter(o => o.npc); S.tg = Math.random() < 0.78 ? R.pick(real) : R.pick(fake); S.watch = R.range(4, 10); }
+      S.watch -= 1 / 60; const dx = S.tg.x - P.x, dy = S.tg.y - P.y, l = Math.hypot(dx, dy) || 1, keep = S.watch > 0 ? 130 : 40; // trail a suspect for a while before committing
+      v.ax = l > keep ? dx / l * (S.watch > 0 ? 0.7 : 1) : 0; v.ay = l > keep ? dy / l * (S.watch > 0 ? 0.7 : 1) : 0;
+      if (S.watch <= 0 && l < 56 && S.cd <= 0 && S.oops <= 0 && Math.random() < 0.08) { const nr = S.all.filter(o => dist(o.x, o.y, P.x, P.y) < 64).sort((a, b) => dist(a.x, a.y, P.x, P.y) - dist(b.x, b.y, P.x, P.y))[0]; if (nr === S.tg || Math.random() < 0.3) { v.a = true; S.tg = null; } } return; }
     // maskers stroll like guests: wander to a spot, pause now and then
     P.pz = (P.pz || 0) - 1 / 60; if (!P.wp || dist(P.wp.x, P.wp.y, P.x, P.y) < 20) { if (Math.random() < 0.3) P.pz = R.range(0.6, 2); P.wp = { x: R.range(100, 1180), y: R.range(190, 670) }; }
     const dx = P.wp.x - P.x, dy = P.wp.y - P.y, l = Math.hypot(dx, dy) || 1, go = P.pz > 0 ? 0 : 0.6; v.ax = dx / l * go; v.ay = dy / l * go;
   },
-  score(m, S) { const sw = S.win === 0 || S.pts >= this.MARK; return m.players.map((p, i) => ((i === S.seek) === sw ? 1 : 0)); },
-  fmt(s) { return s ? 'won' : '—'; },
+  score(m, S) { const sw = S.win === 0 || S.pts >= this.MARK; return m.players.map((p, i) => i === S.seek ? (sw ? 2 : 0) : S.caught.includes(i) ? (sw ? 0 : 1) : (sw ? 1 : 2)); },
+  fmt(s) { return ['—', 'survived', 'won'][s] || '—'; },
   hud(m, S, i) { return i === S.seek ? `🔦 ${S.pts}/${this.MARK}` : '🎭 hiding'; },
   draw(m, S, g) {
     g.fillStyle = MGH.grad(g, 0, 720, ['#2a0a2a', '#4a1a3a']); g.fillRect(0, 0, 1280, 720);
@@ -230,7 +232,9 @@ MG.def({
     // scoreboard
     g.fillStyle = 'rgba(14,6,24,0.8)'; MGH.rr(g, 340, 46, 600, 46, 16); g.fill();
     MGH.text(g, `🔦 ${sp.name}: ${S.pts} / ${this.MARK}   ·   ❌ ${S.wrong} wrong   ·   ⏱ ${Math.max(0, Math.ceil(60 - m.t))}s`, 640, 77, 20, '#ffe680', 'center', 'bold');
-    const hid = m.players.map((p, i) => i).filter(i => i !== S.seek); MGH.text(g, `🎭 hiding: ${hid.map(i => m.players[i].name).join(' · ')}`, 640, 120, 15, '#e8c8ff', 'center', 'bold');
+    const hid = m.players.map((p, i) => i).filter(i => i !== S.seek && !S.caught.includes(i)); MGH.text(g, `🎭 hiding: ${hid.map(i => m.players[i].name).join(' · ') || '—'}`, 640, 120, 15, '#e8c8ff', 'center', 'bold');
+    // unmasked players watch from the balcony
+    S.caught.forEach((i, k) => { const p = m.players[i], x = 1030 + k * 70, y = 150; g.fillStyle = 'rgba(14,6,24,0.75)'; MGH.rr(g, x - 30, y - 34, 60, 62, 12); g.fill(); Char.draw(g, x, y - 4, 17, p.el.id, p.color, { mood: 'sad', headOnly: true, t: m.t, seed: i }); MGH.text(g, 'OUT', x, y + 24, 11, '#ff9a9a', 'center', 'bold'); });
   },
 });
 

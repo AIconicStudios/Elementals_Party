@@ -42,34 +42,86 @@ MG.def({
   score(m, S) { return S.pos.map((p, i) => S.fin[i] ? 5000 - S.fin[i] : p); },
   fmt(s) { return s >= 1000 ? 'Finished!' : Math.round(s / 10) + '%'; },
   hud(m, S, i) { return Math.min(100, Math.round(S.pos[i] / 10)) + '%'; },
+  bake() {
+    return GX.bake('gaze2', g => {
+      // a vast underground hall: dark stone, pillars fading into the gloom, an abyss under the causeways
+      g.fillStyle = MGH.grad(g, 0, 720, ['#120a20', '#1e1030', '#0a0612']); g.fillRect(0, 0, 1280, 720);
+      for (let k = 0; k < 9; k++) { const x = 40 + k * 130, w = 54; g.fillStyle = MGH.grad(g, 0, 720, ['#2a1c3a', '#160e24']); g.fillRect(x, 0, w, 720); g.fillStyle = 'rgba(255,255,255,0.04)'; g.fillRect(x + 6, 0, 6, 720); for (let y = 30; y < 720; y += 46) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y, w, 3); } }
+      const ab = g.createLinearGradient(0, 220, 0, 720); ab.addColorStop(0, 'rgba(10,4,20,0.2)'); ab.addColorStop(1, 'rgba(0,0,0,0.85)'); g.fillStyle = ab; g.fillRect(0, 220, 1280, 500);
+      // runes carved up the walls
+      g.font = 'bold 20px serif'; g.fillStyle = 'rgba(170,110,255,0.18)'; for (let k = 0; k < 40; k++) g.fillText('ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾ'[k % 10], (k * 151) % 1100 + 40, 40 + (k * 83) % 180);
+      // causeways: stone bridges over the abyss
+      for (let i = 0; i < 4; i++) { const y = 260 + i * 115;
+        g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(96, y + 22, 1012, 40);
+        g.fillStyle = MGH.grad(g, y - 10, y + 22, ['#8a7a6a', '#4a3e34']); g.fillRect(96, y - 10, 1012, 32);
+        for (let x = 96; x < 1108; x += 46) { g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; g.strokeRect(x, y - 10, 46, 16); g.strokeRect(x + 23, y + 6, 46, 16); }
+        g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(96, y - 10, 1012, 3);
+        for (const q of [0.25, 0.5, 0.75]) { const x = 100 + q * 1000; g.fillStyle = 'rgba(170,110,255,0.35)'; g.beginPath(); g.arc(x, y - 2, 7, 0, 7); g.fill(); }
+        // support arches into the dark
+        for (let x = 150; x < 1100; x += 240) { g.fillStyle = '#2a2028'; g.beginPath(); g.moveTo(x - 30, y + 22); g.quadraticCurveTo(x, y + 60, x + 30, y + 22); g.lineTo(x + 18, y + 80); g.lineTo(x - 18, y + 80); g.fill(); }
+      }
+    });
+  },
   draw(m, S, g) {
-    GX.blit(g, BG3.temple()); BG3.templeFx(g, m.t);
-    const open = S.eye === 'open' ? 1 : S.eye === 'tell' ? 0.25 + 0.15 * Math.sin(m.t * 40) : 0.06;
-    // the Ankar: a hovering shadow beast with one huge eye
-    g.save(); g.translate(1170, 178 + Math.sin(m.t * 1.6) * 8);
-    MGH.glow(g, 0, 0, 170, S.eye === 'open' ? 'rgba(255,40,80,0.55)' : 'rgba(150,80,220,0.45)');
-    g.fillStyle = '#2a0f45'; g.beginPath(); for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI * 2, r = 92 + Math.sin(a * 5 + m.t * 3) * 8; g.lineTo(Math.cos(a) * r * 1.15, Math.sin(a) * r * 0.75); } g.closePath(); g.fill();
-    for (let k = 0; k < 5; k++) { g.strokeStyle = '#2a0f45'; g.lineWidth = 9 - k; g.beginPath(); g.moveTo(-60 + k * 30, 50); g.quadraticCurveTo(-70 + k * 30 + Math.sin(m.t * 3 + k) * 20, 110, -50 + k * 30 + Math.sin(m.t * 2 + k) * 25, 150); g.stroke(); }
-    g.fillStyle = '#f3e0ff'; g.beginPath(); g.ellipse(0, 0, 70, 46 * open, 0, 0, 7); g.fill();
-    if (open > 0.2) { g.fillStyle = S.eye === 'open' ? '#ff2a5a' : '#8a3ad0'; g.beginPath(); g.arc(-10 + Math.sin(m.t * 2) * 10, 0, 26 * open, 0, 7); g.fill(); g.fillStyle = '#12051f'; g.beginPath(); g.ellipse(-10 + Math.sin(m.t * 2) * 10, 0, 6, 22 * open, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-22, -10, 6 * open, 0, 7); g.fill(); }
-    g.strokeStyle = '#12051f'; g.lineWidth = 5; g.beginPath(); g.ellipse(0, 0, 72, 48 * Math.max(open, 0.08), 0, 0, 7); g.stroke();
-    if (S.zzz > 0) { g.globalAlpha = Math.min(1, S.zzz); MGH.text(g, 'z z z', 60, -60 - (1.4 - S.zzz) * 30, 30, '#d8c8ff', 'center', 'bold'); g.globalAlpha = 1; }
+    GX.blit(g, this.bake());
+    const open = S.eye === 'open' ? 1 : S.eye === 'tell' ? 0.18 + 0.12 * Math.abs(Math.sin(m.t * 38)) : 0, t = m.t, hx = 1132, hy = 150 + Math.sin(t * 1.2) * 3;
+    const shake = S.eye === 'tell' ? Math.sin(t * 70) * 2.5 : 0, hot = S.eye === 'open';
+    // braziers along the hall
+    for (const x of [60, 620]) { g.fillStyle = '#3a2a2a'; g.fillRect(x - 10, 196, 20, 30); g.fillStyle = '#5a4030'; MGH.rr(g, x - 18, 186, 36, 12, 4); g.fill(); MGH.glow(g, x, 176, 90, hot ? 'rgba(255,60,80,0.35)' : 'rgba(255,150,70,0.4)'); MGH.flame(g, x, 186, 0.55, t, x); }
+    // the gaze: a sweeping red cone across every causeway
+    if (hot) { const sw = Math.sin(t * 2.2) * 40; g.save(); g.globalCompositeOperation = 'lighter'; const cg = g.createLinearGradient(hx, hy, 300, 500); cg.addColorStop(0, 'rgba(255,40,70,0.38)'); cg.addColorStop(1, 'rgba(255,40,70,0.05)'); g.fillStyle = cg;
+      g.beginPath(); g.moveTo(hx - 30, hy + 6); g.lineTo(60, 160 + sw); g.lineTo(60, 720); g.lineTo(900, 720); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,120,140,0.4)'; g.lineWidth = 3; const sy = 240 + ((t * 300) % 420); g.beginPath(); g.moveTo(90, sy); g.lineTo(1110, sy); g.stroke(); g.restore(); }
+    // ---- the Ankar: a colossal stone idol-head set into the far wall, with one great eye
+    g.save(); g.translate(hx + shake, hy);
+    MGH.glow(g, 0, 0, 220, hot ? 'rgba(255,30,70,0.5)' : S.eye === 'tell' ? 'rgba(200,80,255,0.45)' : 'rgba(120,70,200,0.3)');
+    // horns
+    for (const s of [-1, 1]) { g.fillStyle = '#3a3040'; g.beginPath(); g.moveTo(s * 70, -70); g.quadraticCurveTo(s * 150, -140, s * 120, -200); g.quadraticCurveTo(s * 110, -130, s * 40, -90); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 2; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(s * (78 + k * 14), -80 - k * 26); g.lineTo(s * (96 + k * 10), -88 - k * 26); g.stroke(); } }
+    // head mass
+    const hg = g.createRadialGradient(-30, -40, 10, 0, 0, 150); hg.addColorStop(0, '#6a5a6a'); hg.addColorStop(0.6, '#3a2e40'); hg.addColorStop(1, '#1a1220'); g.fillStyle = hg;
+    g.beginPath(); g.moveTo(-120, -40); g.quadraticCurveTo(-110, -120, 0, -125); g.quadraticCurveTo(110, -120, 120, -40); g.quadraticCurveTo(128, 60, 70, 110); g.quadraticCurveTo(0, 140, -70, 110); g.quadraticCurveTo(-128, 60, -120, -40); g.fill();
+    // cracks + glowing runes
+    const rc = hot ? 'rgba(255,70,90,0.95)' : S.eye === 'tell' ? 'rgba(220,120,255,0.9)' : 'rgba(150,90,230,0.6)';
+    g.strokeStyle = rc; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-90, -70); g.lineTo(-70, -50); g.lineTo(-78, -20); g.moveTo(80, -80); g.lineTo(64, -56); g.lineTo(76, -30); g.moveTo(-40, 80); g.lineTo(-30, 100); g.moveTo(30, 84); g.lineTo(44, 104); g.stroke();
+    g.font = 'bold 18px serif'; g.fillStyle = rc; g.textAlign = 'center'; ['ᚨ', 'ᛟ', 'ᚦ'].forEach((r, k) => g.fillText(r, -50 + k * 50, -88)); g.textAlign = 'left';
+    // brow ridge
+    g.fillStyle = '#2a2030'; g.beginPath(); g.moveTo(-96, -40); g.quadraticCurveTo(0, -78, 96, -40); g.quadraticCurveTo(0, -52, -96, -30); g.fill();
+    // jaw + fangs
+    g.fillStyle = '#1a1220'; g.beginPath(); g.moveTo(-60, 70); g.quadraticCurveTo(0, 96 + (hot ? 10 : 0), 60, 70); g.quadraticCurveTo(0, 84, -60, 70); g.fill();
+    g.fillStyle = '#d8ccc0'; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(k * 22 - 6, 76 + Math.abs(k) * -3); g.lineTo(k * 22, 92 + (hot ? 8 : 0) - Math.abs(k) * 3); g.lineTo(k * 22 + 6, 76 - Math.abs(k) * 3); g.fill(); }
+    // the eye socket
+    g.fillStyle = '#0a0410'; g.beginPath(); g.ellipse(0, 0, 76, 46, 0, 0, 7); g.fill();
+    if (open > 0) { g.save(); g.beginPath(); g.ellipse(0, 0, 70, 42 * open, 0, 0, 7); g.clip();
+      const sc = g.createRadialGradient(0, 0, 4, 0, 0, 70); sc.addColorStop(0, '#fff4d8'); sc.addColorStop(1, hot ? '#e8a090' : '#c8b0e8'); g.fillStyle = sc; g.fillRect(-72, -46, 144, 92);
+      g.strokeStyle = hot ? 'rgba(200,20,40,0.6)' : 'rgba(140,60,200,0.4)'; g.lineWidth = 1.5; for (let k = 0; k < 8; k++) { const a = k * 0.8; g.beginPath(); g.moveTo(Math.cos(a) * 68, Math.sin(a) * 40); g.quadraticCurveTo(Math.cos(a + 0.3) * 50, Math.sin(a + 0.3) * 30, Math.cos(a) * 34, Math.sin(a) * 20); g.stroke(); }
+      const px = -14 + Math.sin(t * 1.7) * 18, ir = g.createRadialGradient(px, 0, 2, px, 0, 30); ir.addColorStop(0, hot ? '#ffdd60' : '#e0b0ff'); ir.addColorStop(0.5, hot ? '#ff2a3a' : '#8a3ad0'); ir.addColorStop(1, hot ? '#6a0010' : '#3a1060'); g.fillStyle = ir; g.beginPath(); g.arc(px, 0, 30, 0, 7); g.fill();
+      g.fillStyle = '#0a0004'; g.beginPath(); g.ellipse(px, 0, hot ? 5 : 8, 26, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.arc(px - 12, -12, 5, 0, 7); g.fill();
+      g.restore(); }
+    // stone eyelids (close over the eye; shudder during the twitch)
+    g.fillStyle = '#4a3e50'; g.beginPath(); g.ellipse(0, 0, 76, 46, 0, Math.PI, 0); g.lineTo(76, 0); g.ellipse(0, 0, 70, 42 * open, 0, 0, Math.PI, true); g.closePath(); g.fill();
+    g.beginPath(); g.ellipse(0, 0, 76, 46, 0, 0, Math.PI); g.lineTo(-76, 0); g.ellipse(0, 0, 70, 42 * open, 0, Math.PI, 0, true); g.closePath(); g.fill();
+    g.strokeStyle = '#1a1220'; g.lineWidth = 4; g.beginPath(); g.ellipse(0, 0, 70, Math.max(1, 42 * open), 0, 0, 7); g.stroke();
+    if (open < 0.05) { g.strokeStyle = rc; g.lineWidth = 2; g.beginPath(); g.moveTo(-64, 0); g.lineTo(64, 0); g.stroke(); }
+    if (S.zzz > 0) { g.globalAlpha = Math.min(1, S.zzz); MGH.text(g, 'z z z', 80, -70 - (1.4 - S.zzz) * 30, 28, '#d8c8ff', 'center', 'bold'); g.globalAlpha = 1; }
     g.restore();
-    if (S.eye === 'open') { g.save(); g.globalAlpha = 0.18 + 0.06 * Math.sin(m.t * 20); g.fillStyle = '#ff2a5a'; g.beginPath(); g.moveTo(1150, 140); g.lineTo(80, 180); g.lineTo(80, 700); g.closePath(); g.fill(); g.restore(); }
+    // dust shaken loose when it stirs
+    if (S.eye === 'tell') for (let k = 0; k < 10; k++) { const q = (t * 1.6 + k * 0.1) % 1; g.fillStyle = `rgba(200,180,160,${0.6 * (1 - q)})`; g.fillRect(hx - 100 + k * 22, hy - 120 + q * 260, 3, 3); }
+    // ---- runners
     for (let i = 0; i < 4; i++) {
       const y = 260 + i * 115, p = m.players[i];
-      g.fillStyle = 'rgba(0,0,0,0.35)'; MGH.rr(g, 96, y - 4, 1012, 44, 14); g.fill();
-      MGH.plat(g, 100, y - 10, 1000, 30, 'stone');
-      g.fillStyle = p.color; g.globalAlpha = 0.35; g.fillRect(100, y - 10, Math.min(1000, S.pos[i]), 6); g.globalAlpha = 1;
-      // finish flag
-      g.fillStyle = '#ddd'; g.fillRect(1098, y - 70, 5, 64); g.fillStyle = (Math.floor(m.t * 4) % 2) ? '#fff' : '#222'; g.beginPath(); g.moveTo(1103, y - 70); g.lineTo(1140 + Math.sin(m.t * 6) * 4, y - 58); g.lineTo(1103, y - 46); g.fill();
-      const x = 100 + S.pos[i], run = m.held(i, 'a') && !S.fin[i];
-      const mood = S.fin[i] ? 'cheer' : S.flash[i] > 0 ? 'hurt' : (S.eye === 'open' ? 'scared' : S.eye === 'tell' ? 'nervous' : run ? 'determined' : 'happy');
+      g.fillStyle = p.color; g.globalAlpha = 0.45; g.fillRect(96, y - 10, Math.min(1012, S.pos[i]), 4); g.globalAlpha = 1;
+      // goal arch at the end
+      g.fillStyle = '#5a4a3a'; g.fillRect(1094, y - 76, 8, 70); g.fillStyle = '#ffd34d'; MGH.glow(g, 1098, y - 80, 26, 'rgba(255,210,90,0.5)'); g.beginPath(); g.arc(1098, y - 80, 7, 0, 7); g.fill();
+      const x = 100 + S.pos[i], run = m.held(i, 'a') && !S.fin[i], frozen = hot && !run && !S.fin[i];
+      const mood = S.fin[i] ? 'cheer' : S.flash[i] > 0 ? 'hurt' : (hot ? 'scared' : S.eye === 'tell' ? 'nervous' : run ? 'determined' : 'happy');
       if (run && Math.random() < 0.3) MGH.burst(Math.min(x, 1100) - 16, y - 12, 'rgba(220,200,170,0.7)', 2, { speed: 60, life: 0.35 });
-      MGH.av(g, m, i, Math.min(x, 1100), y - 26, 22, mood, { walk: run ? 1 : 0, look: { x: 1, y: 0 } });
+      if (S.flash[i] > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,40,80,${S.flash[i] * 0.6})`; g.fillRect(96, y - 60, 1012, 70); g.restore(); }
+      MGH.av(g, m, i, Math.min(x, 1100), y - 26, 22, mood, { walk: run ? 1 : 0, look: { x: 1, y: 0 }, hands: frozen ? { n: { x: -0.4, y: -0.2, d: 180, o: false, m: false }, f: { x: 0.4, y: -0.2, d: 0, o: false, m: false } } : undefined });
+      if (frozen) { g.strokeStyle = 'rgba(200,220,255,0.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(Math.min(x, 1100), y - 40, 26, 36, 0, 0, 7); g.stroke(); }
       MGH.text(g, p.name, 90, y + 12, 18, p.color, 'right', 'bold');
     }
-    MGH.label(g, S.eye === 'open' ? '👁️ THE EYE IS OPEN — FREEZE!' : (S.eye === 'tell' ? 'The eye twitches…' : 'Hold to run'), 560, 130, 30, S.eye === 'open' ? '#ff6d8d' : '#eee');
+    MGH.label(g, hot ? '👁️ THE EYE IS OPEN — FREEZE!' : (S.eye === 'tell' ? 'The stone eyelid trembles…' : 'Hold to run'), 560, 120, 30, hot ? '#ff6d8d' : '#eee');
   },
 });
 
@@ -167,44 +219,88 @@ MG.def({
   score(m, S) { return S.err.map(e => -e); },
   fmt(s) { return 'error ' + (-s).toFixed(3); },
   hud(m, S, i) { return 'err ' + S.err[i].toFixed(2); },
+  // ---- liquids, drawn the way they really pour
+  LQ: { water: { top: 'rgba(150,215,255,0.55)', bot: 'rgba(40,130,220,0.75)', stream: 'rgba(170,225,255,0.85)' }, honey: { top: '#ffc84a', bot: '#b8640a', stream: '#f0a020' }, soda: { top: '#7a3a1a', bot: '#2a0e06', stream: '#5a2a12' } },
+  vessel(g, kind, x, y, tilt, t) { // the container doing the pouring, tipped toward the glass (spout at its left)
+    g.save(); g.translate(x, y); g.rotate(-tilt);
+    if (kind === 'water') { // a glass pitcher
+      g.fillStyle = 'rgba(210,235,255,0.35)'; g.beginPath(); g.moveTo(-26, -40); g.lineTo(26, -40); g.lineTo(30, 36); g.quadraticCurveTo(0, 44, -30, 36); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(60,150,230,0.6)'; g.beginPath(); g.moveTo(-28, -6 + tilt * 30); g.lineTo(29, -6 - tilt * 10); g.lineTo(30, 36); g.quadraticCurveTo(0, 44, -30, 36); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-36, -46); g.lineTo(-26, -40); g.lineTo(-30, 36); g.quadraticCurveTo(0, 44, 30, 36); g.lineTo(26, -40); g.stroke();
+      g.beginPath(); g.moveTo(26, -28); g.quadraticCurveTo(50, -24, 46, 4); g.quadraticCurveTo(44, 20, 28, 20); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(-20, -32, 5, 60);
+    } else if (kind === 'honey') { // a squat honey pot with a wooden dipper resting in it
+      g.fillStyle = '#d88a1a'; g.beginPath(); g.ellipse(0, 6, 32, 34, 0, 0, 7); g.fill(); g.fillStyle = '#f0a830'; g.beginPath(); g.ellipse(-8, -2, 18, 22, 0, 0, 7); g.fill();
+      g.fillStyle = '#b8640a'; g.fillRect(-26, -30, 52, 10); g.fillStyle = '#fff4d0'; MGH.rr(g, -18, -2, 36, 18, 4); g.fill(); MGH.text(g, 'HONEY', 0, 11, 9, '#8a4a0a', 'center', 'bold');
+      g.strokeStyle = '#a8703a'; g.lineWidth = 4; g.beginPath(); g.moveTo(10, -26); g.lineTo(34, -62); g.stroke();
+      g.fillStyle = '#ffc84a'; g.beginPath(); g.moveTo(-26, -28); g.quadraticCurveTo(-34, -24, -38, -16); g.lineTo(-30, -22); g.fill();
+    } else { // a cola can
+      const cg = g.createLinearGradient(-22, 0, 22, 0); cg.addColorStop(0, '#9a1010'); cg.addColorStop(0.35, '#e83a2a'); cg.addColorStop(0.6, '#ff8a6a'); cg.addColorStop(1, '#8a0a0a'); g.fillStyle = cg; MGH.rr(g, -22, -38, 44, 76, 8); g.fill();
+      g.fillStyle = '#c8c8d0'; g.fillRect(-20, -42, 40, 6); g.fillRect(-20, 36, 40, 5); g.fillStyle = '#fff'; g.save(); g.rotate(-0.25); MGH.text(g, 'FIZZ', 0, 6, 15, '#fff', 'center', 'bold'); g.restore();
+      g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-14, -14); g.quadraticCurveTo(0, -4, 16, -18); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.8)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(-22 - k * 3, -40 - ((t * 60 + k * 11) % 20), 1.6, 0, 7); g.fill(); }
+    }
+    g.restore();
+  },
+  stream(g, kind, x0, y0, x1, y1, rate, t) { // the falling liquid: water thin and clear, honey a ribbon that thickens, soda dark with bubbles
+    const L = this.LQ[kind], w = kind === 'honey' ? 2 + Math.min(1, rate / 0.9) * 7 : kind === 'water' ? 7 : 6, cx = x0 - 8, cy = y0 + (y1 - y0) * 0.15;
+    g.save(); g.lineCap = 'round';
+    if (kind === 'water') { g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = w + 4; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke(); }
+    g.strokeStyle = L.stream; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke();
+    g.strokeStyle = kind === 'soda' ? 'rgba(255,200,160,0.35)' : 'rgba(255,255,255,0.6)'; g.lineWidth = Math.max(1, w * 0.25); g.beginPath(); g.moveTo(x0 - w * 0.2, y0); g.quadraticCurveTo(cx - w * 0.2, cy, x1 - w * 0.2, y1); g.stroke();
+    if (kind === 'water') for (let k = 0; k < 4; k++) { const q = (t * 3 + k * 0.25) % 1; g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(x1 + (cx - x1) * (1 - q) * 0.1, y0 + (y1 - y0) * q, 1.6, 0, 7); g.fill(); }
+    if (kind === 'soda') for (let k = 0; k < 5; k++) { const q = (t * 2.2 + k * 0.2) % 1; g.fillStyle = 'rgba(255,230,200,0.7)'; g.beginPath(); g.arc(x1 + Math.sin(k * 3) * 1.5, y0 + (y1 - y0) * q, 1.4, 0, 7); g.fill(); }
+    g.restore();
+  },
+  glass(g, kind, x, top, h, fill, o) { // o: { show, pouring, rate, foam, t, color, landX }
+    const t = o.t, L = this.LQ[kind], f = Math.min(1.05, fill), ly = top + h - f * h, W = 66;
+    // glass back wall + base shadow
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(x, top + h + 8, 82, 12, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(210,235,255,0.10)'; MGH.rr(g, x - 70, top, 140, h, 18); g.fill();
+    if (o.show) {
+      g.save(); MGH.rr(g, x - W, top, W * 2, h, 16); g.clip();
+      const gr = g.createLinearGradient(0, ly, 0, top + h); gr.addColorStop(0, L.top); gr.addColorStop(1, L.bot); g.fillStyle = gr;
+      const wav = kind === 'honey' ? 0.6 : o.pouring ? 4 : 1.8;
+      g.beginPath(); g.moveTo(x - W, top + h); for (let k = 0; k <= W * 2; k += 6) g.lineTo(x - W + k, ly + Math.sin(k * 0.09 + t * (kind === 'honey' ? 1.5 : 6)) * wav); g.lineTo(x + W, top + h); g.fill();
+      if (kind === 'water') { g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 2; g.beginPath(); for (let k = 0; k <= W * 2; k += 6) g.lineTo(x - W + k, ly + Math.sin(k * 0.09 + t * 6) * wav); g.stroke();
+        for (let k = 0; k < 7; k++) { const by = top + h - ((t * 50 + k * 47) % Math.max(10, f * h)); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.2; g.beginPath(); g.arc(x - 44 + k * 14, by, 2.4, 0, 7); g.stroke(); } }
+      if (kind === 'honey') { g.fillStyle = 'rgba(255,240,180,0.35)'; g.fillRect(x - W + 10, ly + 6, 10, Math.max(0, top + h - ly - 12)); if (o.pouring) { const lx = o.landX; for (let k = 0; k < 4; k++) { g.strokeStyle = 'rgba(200,110,10,0.9)'; g.lineWidth = 3; g.beginPath(); g.ellipse(lx, ly - 2 - k * 3, 12 - k * 2, 3, 0, 0, 7); g.stroke(); } } }
+      if (kind === 'soda') { for (let k = 0; k < 14; k++) { const by = top + h - ((t * (70 + k * 5) + k * 31) % Math.max(10, f * h)); g.fillStyle = 'rgba(255,220,190,0.55)'; g.beginPath(); g.arc(x - 56 + ((k * 37) % 112), by, 1.3 + (k % 3) * 0.6, 0, 7); g.fill(); }
+        const fh = Math.max(o.foam || 0, f > 0.02 ? 6 : 0); if (fh > 0) { g.fillStyle = '#f4ecdc'; g.fillRect(x - W, ly - fh, W * 2, fh + 3); g.fillStyle = '#fffaf0'; for (let k = 0; k < 16; k++) { g.beginPath(); g.arc(x - W + 4 + k * 8.5, ly - fh + Math.sin(k * 2.3 + t * 3) * 2, 5 + (k % 3), 0, 7); g.fill(); } } }
+      if (o.pouring && kind === 'water') { g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1.5; for (let k = 0; k < 2; k++) { const q = (t * 2 + k * 0.5) % 1; g.beginPath(); g.ellipse(o.landX, ly, 8 + q * 30, 2 + q * 4, 0, 0, 7); g.globalAlpha = 1 - q; g.stroke(); g.globalAlpha = 1; } }
+      g.restore();
+      if (fill > 1) { const c = L.bot; g.fillStyle = c; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(x + (k - 1) * 60, top + h + 12, 30, 6, 0, 0, 7); g.fill(); } g.fillStyle = L.top; g.fillRect(x + 64, top, 8, h); }
+    } else { g.fillStyle = 'rgba(60,40,100,0.92)'; MGH.rr(g, x - 66, top + 4, 132, h - 8, 16); g.fill(); g.fillStyle = 'rgba(255,255,255,0.06)'; for (let k = 0; k < 6; k++) g.fillRect(x - 60, top + 30 + k * 60, 120, 20); MGH.emoji(g, o.state === 2 ? '✅' : o.state === 1 ? '🙈' : '🫙', x, top + h / 2, 44); }
+    // glass front: rim, edges, highlights
+    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 4; MGH.rr(g, x - 70, top, 140, h, 18); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, top + 2, 70, 7, 0, Math.PI, 0); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(x - 58, top + 16, 8, h - 40); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x + 46, top + 26, 5, h - 70);
+  },
   draw(m, S, g) {
     MGH.scene(g, 'temple', m.t);
-    MGH.label(g, `Round ${S.round} / 3 — ${{ water: '💧 Water: steady', honey: '🍯 Honey: slow, then faster', soda: '🫧 Fizzy soda: foams up after you stop!' }[S.kind]}`, 640, 90, 22, '#eee');
+    const kind = S.kind, rate = i => kind === 'honey' ? 0.1 + (i < 0 ? S.dhold : S.hold[i]) * 0.3 : kind === 'soda' ? 0.55 : 0.42;
+    MGH.label(g, `Round ${S.round} / 3 — ${{ water: '💧 Water: steady', honey: '🍯 Honey: slow, then faster', soda: '🫧 Fizzy soda: foams up after you stop!' }[kind]}`, 640, 90, 22, '#eee');
     if (S.demo > 0) {
-      const x = 640, top = 190, h = 380, f = Math.min(1.05, S.dfill), ly = top + h - f * h, pouring = S.dhold > 0 && S.dtgt < 0;
-      MGH.label(g, `Watch how ${{ water: '💧 WATER pours: nice and steady', honey: '🍯 HONEY pours: slow at first, then faster and faster', soda: '🫧 SODA pours fast — and keeps FOAMING UP after you stop!' }[S.kind]}`, 640, 150, 22, '#ffe680');
-      if (pouring) { g.fillStyle = '#e8c070'; g.globalAlpha = 0.85; g.fillRect(x - 5, 120, 10, top + h - 120); g.globalAlpha = 1; MGH.emoji(g, '🫖', x + 30, 116, 42, 0.6); }
-      g.fillStyle = 'rgba(200,230,255,0.12)'; MGH.rr(g, x - 70, top, 140, h, 18); g.fill();
-      const col = { water: '#6ac8ff', honey: '#f0a830', soda: '#c86a3a' }[S.kind];
-      g.save(); MGH.rr(g, x - 66, top, 132, h, 16); g.clip(); g.fillStyle = MGH.grad(g, ly, top + h, [Char.shade(col, 0.3), Char.shade(col, -0.3)]); g.beginPath(); g.moveTo(x - 66, top + h); for (let k = 0; k <= 132; k += 6) g.lineTo(x - 66 + k, ly + Math.sin(k * 0.1 + m.t * 6) * 3); g.lineTo(x + 66, top + h); g.fill();
-      if (S.kind === 'soda' && S.dtgt > 0) { g.fillStyle = 'rgba(255,255,255,0.85)'; for (let k = 0; k < 12; k++) { g.beginPath(); g.arc(x - 60 + k * 11, ly + Math.sin(k + m.t * 5) * 3, 8, 0, 7); g.fill(); } }
-      g.restore(); g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 4; MGH.rr(g, x - 70, top, 140, h, 18); g.stroke();
-      MGH.label(g, pouring ? 'pouring…' : S.dtgt > 0 ? (S.kind === 'soda' ? 'let go — see it foam up!' : 'let go — it stops right away') : 'ready…', 640, 610, 20, '#fff');
+      const x = 640, top = 220, h = 340, pouring = S.dhold > 0 && S.dtgt < 0, ly = top + h - Math.min(1.05, S.dfill) * h;
+      MGH.label(g, `Watch how ${{ water: '💧 WATER pours: nice and steady', honey: '🍯 HONEY pours: slow at first, then faster and faster', soda: '🫧 SODA pours fast — and keeps FOAMING UP after you stop!' }[kind]}`, 640, 128, 22, '#ffe680');
+      if (pouring) this.stream(g, kind, x + 34, 186, x + 8, ly, rate(-1), m.t);
+      this.vessel(g, kind, x + 74, 180, pouring ? 0.9 : 0.15, m.t);
+      this.glass(g, kind, x, top, h, S.dfill, { show: true, pouring, t: m.t, foam: kind === 'soda' ? (pouring ? 10 : S.dtgt > 0 ? 10 + (S.dfill / S.dtgt) * 22 : 0) : 0, landX: x + 8 });
+      MGH.label(g, pouring ? 'pouring…' : S.dtgt > 0 ? (kind === 'soda' ? 'let go — see it foam up!' : 'let go — it stops right away') : 'ready…', 640, 610, 20, '#fff');
       MGH.label(g, `Round ${S.round} / 3 starts in ${Math.ceil(S.demo)}…`, 640, 660, 18, '#cde');
       return;
     }
     for (let i = 0; i < 4; i++) {
-      const x = 190 + i * 300, p = m.players[i], top = 200, h = 380, show = S.reveal > 0;
-      // jug pouring above
-      if (S.state[i] === 1) { g.fillStyle = p.color; g.globalAlpha = 0.85; g.fillRect(x - 5, 150, 10, top + h - 150); g.globalAlpha = 1; MGH.emoji(g, '🫖', x + 30, 140, 42, 0.6); }
-      // glass
-      g.fillStyle = 'rgba(200,230,255,0.12)'; MGH.rr(g, x - 70, top, 140, h, 18); g.fill();
-      if (show) {
-        const f = Math.min(1.05, S.fill[i]), ly = top + h - f * h;
-        g.save(); MGH.rr(g, x - 66, top, 132, h, 16); g.clip();
-        g.fillStyle = MGH.grad(g, ly, top + h, [Char.shade(p.color, 0.3), Char.shade(p.color, -0.3)]); g.beginPath(); g.moveTo(x - 66, top + h);
-        for (let k = 0; k <= 132; k += 6) g.lineTo(x - 66 + k, ly + Math.sin(k * 0.1 + m.t * 6) * 3); g.lineTo(x + 66, top + h); g.fill();
-        for (let k = 0; k < 6; k++) { const by = top + h - ((m.t * 60 + k * 50) % (f * h)); g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.arc(x - 40 + k * 16, by, 3, 0, 7); g.fill(); }
-        g.restore();
-        if (S.fill[i] > 1) { g.fillStyle = p.color; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(x + (k - 1) * 60, top + h + 14, 30, 6, 0, 0, 7); g.fill(); } }
-      } else { g.fillStyle = 'rgba(60,40,100,0.9)'; MGH.rr(g, x - 66, top + 4, 132, h - 8, 16); g.fill(); MGH.emoji(g, S.state[i] === 2 ? '✅' : S.state[i] === 1 ? '💧' : '🙈', x, top + h / 2, 44); }
-      g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 4; MGH.rr(g, x - 70, top, 140, h, 18); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(x - 58, top + 16, 8, h - 40);
+      const x = 190 + i * 300, p = m.players[i], top = 210, h = 360, show = S.reveal > 0, pouring = S.state[i] === 1;
+      if (pouring) this.stream(g, kind, x + 34, 160, x + 8, show ? top + h - Math.min(1.05, S.fill[i]) * h : top + 10, rate(i), m.t);
+      this.vessel(g, kind, x + 74, 150, pouring ? 0.9 : 0.15, m.t);
+      this.glass(g, kind, x, top, h, S.fill[i], { show, pouring, t: m.t, foam: kind === 'soda' ? 16 : 0, landX: x + 8, state: S.state[i] });
       g.strokeStyle = '#ffe680'; g.lineWidth = 4; g.setLineDash([12, 8]); g.beginPath(); g.moveTo(x - 84, top + h - S.line * h); g.lineTo(x + 84, top + h - S.line * h); g.stroke(); g.setLineDash([]);
+      g.fillStyle = p.color; MGH.rr(g, x - 60, top + h + 16, 120, 10, 5); g.fill();
       const er = Math.abs(S.fill[i] - S.line);
-      MGH.av(g, m, i, x + 112, 546, 24, show ? (S.fill[i] > 1 ? 'hurt' : er < 0.05 ? 'cheer' : er < 0.15 ? 'happy' : 'neutral') : (S.state[i] === 1 ? 'determined' : 'happy'), { look: { x: -1, y: -0.4 } });
-      MGH.text(g, p.name, x, 640, 22, p.color, 'center', 'bold');
-      if (show) MGH.label(g, S.fill[i] > 1 ? 'overflow!' : er < 0.02 ? 'PERFECT!' : `off by ${er.toFixed(3)}`, x, 680, 18, er < 0.05 && S.fill[i] <= 1 ? '#ffe680' : '#fff');
+      MGH.av(g, m, i, x + 112, 546, 24, show ? (S.fill[i] > 1 ? 'hurt' : er < 0.05 ? 'cheer' : er < 0.15 ? 'happy' : 'neutral') : (pouring ? 'determined' : 'happy'), { look: { x: -1, y: -0.4 } });
+      MGH.text(g, p.name, x, 650, 22, p.color, 'center', 'bold');
+      if (show) MGH.label(g, S.fill[i] > 1 ? 'overflow!' : er < 0.02 ? 'PERFECT!' : `off by ${er.toFixed(3)}`, x, 686, 18, er < 0.05 && S.fill[i] <= 1 ? '#ffe680' : '#fff');
     }
   },
 });

@@ -3,7 +3,7 @@
 //  Runner: walk + climb ladders, A punch (smashes bottles, pulls trap cranks; while powered, knocks the Brute into the sea).
 //  Brute: walk + climb (a little slower), A punch — hold UP/DOWN while punching to reach THROUGH the floor above/below,
 //         B throws a bottle along the floor, DOWN + B drops straight through to the floor below.
-//  Traps: a crank drops a sandbag down its column — a Brute underneath is knocked silly. Power Can: the Runner can't be caught and
+//  Traps: a crank drops a sandbag down its column — a Brute underneath is knocked silly. Spinach can: the Runner can't be caught and
 //  touching the Brute sends it into the sea. Two halves — the roles swap at half time.
 (() => {
   const FY = [650, 500, 350, 200], TOPY = 108, XL = 40, XR = 1240;
@@ -18,7 +18,7 @@
   MG.def({
     id: 'harborchase', name: 'Harbor Chase', type: 'Duel', mode: 'duel', controls: 'Move/climb + A punch + B bottle (Brute)', dur: 0,
     rows: [['stick', 'Walk, UP / DOWN on ladders'], ['a', 'Punch — Runner: smash bottles, pull cranks · Brute: hold UP/DOWN to punch through the floor'], ['b', 'Brute only: throw a bottle · DOWN + B drops through the floor']],
-    how: 'One of you is the RUNNER, the other the BRUTE — and you swap at half time. RUNNER: catch the stars the lighthouse keeper tosses down before they sink into the sea (+1 each). Punch a crank (⚙️) to drop a sandbag down its column and flatten a Brute underneath. Grab the ⚡ Power Can: for a few seconds the Brute can\'t catch you, and touching the Brute knocks it into the sea (+5). BRUTE: catch the Runner (+3) by touching them, punching, or punching THROUGH the floor (hold UP or DOWN + A) when they\'re right above or below you. Throw bottles (B) along the floor and drop straight down a level (DOWN + B). Every star that sinks is +1 for you. Highest total after both halves wins!',
+    how: 'One of you is the RUNNER, the other the BRUTE — and you swap at half time. RUNNER: catch the stars the lighthouse keeper tosses down before they sink into the sea (+1 each). Punch a crank (⚙️) to drop a sandbag down its column and flatten a Brute underneath. Grab the 🥬 spinach can: for a few seconds the Brute can\'t catch you — PUNCH it (A) to send it flying off the pier into the sea (+5). BRUTE: catch the Runner (+3) by touching them, punching, or punching THROUGH the floor (hold UP or DOWN + A) when they\'re right above or below you. Throw bottles (B) along the floor and drop straight down a level (DOWN + B). Every star that sinks is +1 for you. Highest total after both halves wins!',
     wins: 'Most points after both halves.',
     init(m, S) { S.on = DU.pair(m); S.role = Math.random() < 0.5 ? 0 : 1; S.pts = [0, 0]; S.half = 0; S.wait = 2.6; S.ht = HALF; this.reset(S); },
     reset(S) { S.R = ent(160, 3); S.R.inv = 2; S.B = ent(1100, 0); S.B.face = -1; S.tok = []; S.bot = []; S.drink = null; S.dT = 14; S.power = 0; S.keeper = { x: 640, d: 1, t: 1.5 }; S.cr = CRANKS.map(c => ({ ready: 0, bag: -1, by: 0 })); S.msg = null; },
@@ -47,12 +47,18 @@
       // ---- runner
       this.move(m, S, Rn, ri, S.power > 0 ? 240 : 215, 175, dt, Rn.stun > 0);
       if (m.pressed(ri, 'a') && Rn.cd <= 0 && !Rn.lad) { Rn.cd = 0.35; Rn.punch = 0.15; if (!m.bot(ri)) Sfx.tone(300, 0.05, 'square', 0.03);
+        if (S.power > 0 && !(Br.ko > 0) && !Br.fly && !Br.lad && Br.f === Rn.f && (Br.x - Rn.x) * Rn.face > -12 && Math.abs(Br.x - Rn.x) < 84) {
+          Br.fly = { vx: Rn.face * 720, vy: -560, r: 0 }; Br.wind = 0; Br.stun = 0; Rn.punch = 0.3; S.pts[this.rk(S)] += 5; Sfx.punch(); Sfx.boom(); MGH.shake(9);
+          MGH.pop('SPINACH PUNCH! +5', Br.x, Br.y - 100, m.players[ri].color, 26); MGH.burst(Br.x, Br.y - 40, ['#fff', '#7aff6a', '#ffe04a'], 22, { speed: 320 }); }
         S.bot.forEach(b => { if (b.f === Rn.f && (b.x - Rn.x) * Rn.face > -10 && Math.abs(b.x - Rn.x) < 64) { b.dead = true; MGH.burst(b.x, FY[b.f] - 20, ['#8ad0a0', '#fff'], 8); } });
         CRANKS.forEach((c, k) => { const C = S.cr[k]; if (C.ready <= 0 && c.f === Rn.f && Math.abs(c.x - Rn.x) < 56) { C.ready = 10; C.bag = c.f; C.by = FY[c.f] - 120; Sfx.tone(200, 0.2, 'sawtooth', 0.04, 80); } }); }
       Rn.punch = Math.max(0, (Rn.punch || 0) - dt);
       // ---- brute
-      const lockB = Br.stun > 0 || Br.wind > 0 || Br.ko > 0;
-      if (Br.ko > 0) { Br.ko -= dt; if (Br.ko <= 0) { Object.assign(Br, ent(Rn.x < 640 ? 1170 : 110, 0)); Br.inv = 1; } }
+      if (Br.fly) { const F = Br.fly; Br.x += F.vx * dt; Br.y += F.vy * dt; F.vy += 1500 * dt; F.r += Math.sign(F.vx) * 11 * dt; Br.lad = null; Br.drop = 0;
+        if (Br.x < 40 || Br.x > 1240) F.vx *= -0.3;
+        if (Br.y > 700) { Br.fly = null; Br.ko = 4; Br.y = 700; MGH.burst(Br.x, 684, ['#7ac8ff', '#fff', '#bfe8ff'], 26, { speed: 260 }); Sfx.boom(); } }
+      const lockB = Br.stun > 0 || Br.wind > 0 || Br.ko > 0 || !!Br.fly;
+      if (Br.fly) {} else if (Br.ko > 0) { Br.ko -= dt; if (Br.ko <= 0) { Object.assign(Br, ent(Rn.x < 640 ? 1170 : 110, 0)); Br.inv = 1; } }
       else this.move(m, S, Br, bi, 190, 150, dt, lockB);
       if (!lockB && !Br.lad && !Br.drop && Br.cd <= 0) { const ay = m.axis(bi).y;
         if (m.pressed(bi, 'a')) { Br.wind = ay < -0.5 ? 0.32 : ay > 0.5 ? 0.32 : 0.16; Br.windK = ay < -0.5 ? 'up' : ay > 0.5 ? 'down' : 'fwd'; Br.cd = 0.9; }
@@ -64,8 +70,8 @@
           if (hit && Rn.inv <= 0 && S.power <= 0) this.caught(m, S, Br.windK !== 'fwd' ? '(through the floor!)' : ''); else if (!m.bot(bi)) Sfx.tone(160, 0.08, 'square', 0.04); } }
       Br.swing = Math.max(0, (Br.swing || 0) - dt);
       // contact
-      if (Br.ko <= 0 && this.same(Rn, Br)) {
-        if (S.power > 0) { Br.ko = 4; Br.stun = 0; S.pts[this.rk(S)] += 5; MGH.pop('KNOCKED INTO THE SEA! +5', Br.x, Br.y - 90, m.players[ri].color, 22); Sfx.boom(); MGH.burst(Br.x, 680, ['#7ac8ff', '#fff'], 20); }
+      if (Br.ko <= 0 && !Br.fly && this.same(Rn, Br)) {
+        if (S.power > 0) {}
         else if (Rn.inv <= 0 && Br.stun <= 0) this.caught(m, S);
       }
       // bottles
@@ -77,7 +83,7 @@
           if (C.by > 700) C.bag = -1; } });
       // the power can
       if (!S.drink && S.power <= 0) { S.dT -= dt; if (S.dT <= 0) { S.drink = Object.assign({}, R.pick(DRINK_SPOTS)); } }
-      if (S.drink && !Rn.lad && Rn.f === S.drink.f && Math.abs(Rn.x - S.drink.x) < 26) { S.drink = null; S.power = 7; S.dT = R.range(14, 20); MGH.pop('⚡ POWER! Get the Brute!', Rn.x, Rn.y - 90, '#ffe04a', 22); Sfx.star(); }
+      if (S.drink && !Rn.lad && Rn.f === S.drink.f && Math.abs(Rn.x - S.drink.x) < 26) { S.drink = null; S.power = 7; S.dT = R.range(14, 20); MGH.pop('🥬 SPINACH! Punch the Brute into the sea!', Rn.x, Rn.y - 90, '#ffe04a', 22); Sfx.star(); }
       // the keeper tosses stars
       const K = S.keeper; K.x += K.d * 110 * dt; if (K.x < 200 || K.x > 1080) K.d *= -1; if (Math.random() < 0.004) K.d *= -1;
       K.t -= dt; if (K.t <= 0) { K.t = R.range(1.8, 2.8); S.tok.push({ x: K.x, y: TOPY + 10, f: 3, rest: 0, vy: 0, ph: Math.random() * 6 }); }
@@ -105,7 +111,7 @@
         const bt = S.bot.find(b => b.f === Rn.f && Math.sign(Rn.x - b.x) === Math.sign(b.v) && Math.abs(Rn.x - b.x) < 120);
         if (bt) { if (Rn.face !== Math.sign(bt.x - Rn.x)) v.ax = Math.sign(bt.x - Rn.x) * 0.5; else if (Math.abs(bt.x - Rn.x) < 60) v.a = pulse(m, i, 'a'); return; }
         if (crank >= 0) { const c = CRANKS[crank]; if (Math.abs(c.x - Rn.x) < 40) { if (Rn.face !== Math.sign(c.x - Rn.x || 1)) v.ax = Math.sign(c.x - Rn.x || 1) * 0.5; else v.a = pulse(m, i, 'a'); return; } goal = { f: c.f, x: c.x }; }
-        else if (S.power > 0 && Br.ko <= 0) goal = { f: Br.lad ? Br.lad.f : Br.f, x: Br.x };
+        else if (S.power > 0 && !(Br.ko > 0) && !Br.fly) { if (!Br.lad && !Rn.lad && Br.f === Rn.f && Math.abs(Br.x - Rn.x) < 70) { if (Rn.face !== Math.sign(Br.x - Rn.x || 1)) v.ax = Math.sign(Br.x - Rn.x || 1) * 0.5; else v.a = pulse(m, i, 'a'); return; } goal = { f: Br.lad ? Br.lad.f : Br.f, x: Br.x }; }
         else if (near) { // run: change floors away from the brute, or along the floor
           const dirAway = Math.sign(Rn.x - Br.x) || 1, tf = Br.f >= Rn.f ? Math.max(0, Rn.f - 1) : Math.min(3, Rn.f + 1);
           const L = LADS.filter(L2 => L2.f === (tf > Rn.f ? Rn.f : Rn.f - 1) && Math.sign(L2.x - Br.x) === dirAway).sort((a, b) => Math.abs(a.x - Rn.x) - Math.abs(b.x - Rn.x))[0];
@@ -206,7 +212,7 @@
       // wood chips flying from punches through the floor
       (S.chips || []).forEach(c => { g.save(); g.translate(c.x, c.y); g.rotate(c.r); g.globalAlpha = Math.max(0, 1 - c.t / 1.4); g.fillStyle = '#c8904a'; g.fillRect(-5, -1.5, 10, 3); g.restore(); });
       // power can
-      if (S.drink) { const x = S.drink.x, y = FY[S.drink.f] - 22 + Math.sin(t * 4) * 3; MGH.glow(g, x, y, 34, 'rgba(255,230,80,0.6)'); GX.vfill(g, x - 10, y - 14, 20, 28, ['#5ae87a', '#1a8a3a']); g.fillStyle = '#d8d8e0'; g.fillRect(x - 10, y - 16, 20, 4); g.fillRect(x - 10, y + 13, 20, 3); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x - 7, y - 12, 3, 24); MGH.text(g, '⚡', x + 1, y + 6, 14, '#ffe04a', 'center', 'bold'); }
+      if (S.drink) { const x = S.drink.x, y = FY[S.drink.f] - 22 + Math.sin(t * 4) * 3; MGH.glow(g, x, y, 34, 'rgba(255,230,80,0.6)'); GX.vfill(g, x - 10, y - 14, 20, 28, ['#5ae87a', '#1a8a3a']); g.fillStyle = '#d8d8e0'; g.fillRect(x - 10, y - 16, 20, 4); g.fillRect(x - 10, y + 13, 20, 3); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x - 7, y - 12, 3, 24); g.fillStyle = '#f4f0e0'; g.fillRect(x - 10, y - 6, 20, 12); g.fillStyle = '#3aa83a'; g.beginPath(); g.ellipse(x - 3, y, 5, 3, -0.6, 0, 7); g.ellipse(x + 3, y - 1, 5, 3, 0.6, 0, 7); g.fill(); g.strokeStyle = '#1a6a1a'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y + 4); g.lineTo(x, y - 3); g.stroke(); }
       // stars
       S.tok.forEach(T => { const sc = T.rest > 0 && T.rest < 0.5 ? (Math.sin(t * 30) > 0 ? 1 : 0.6) : 1; MGH.glow(g, T.x, T.y, 22, 'rgba(255,220,90,0.35)'); MGH.star(g, T.x, T.y, 13 * sc, '#ffd84a', t * 2 + T.ph, true); });
       // bottles: green glass with a cork and a glint, spinning end over end
@@ -221,11 +227,13 @@
         // telegraph: the Brute's wind-up lights up exactly where the punch will land
         if (B && e.wind > 0 && e.windK !== 'fwd') { const fy = FY[e.f + (e.windK === 'up' ? 1 : -1)]; if (fy) { const a = 0.25 + 0.25 * Math.sin(t * 30); g.fillStyle = `rgba(255,60,40,${a})`; g.fillRect(e.x - 64, fy - 46, 128, 46); g.fillStyle = `rgba(255,60,40,${a + 0.3})`; g.fillRect(e.x - 64, fy - 2, 128, 4); } }
         let hands, rot = 0, dy = 0;
+        if (B && e.fly) { hands = { n: { x: -1.2, y: -2.4, d: 230, o: true, m: false }, f: { x: 1.2, y: -2.2, d: 310, o: true, m: false } }; g.save(); g.translate(e.x, e.y - 30); g.rotate(e.fly.r); hero(g, m, i, 0, 30, big, 'dizzy', { look: { x: f, y: 0 }, walk: 0, t, hands }); g.restore();
+          g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 3; for (let q = 0; q < 4; q++) { const ox = -Math.sign(e.fly.vx) * (30 + q * 16); g.beginPath(); g.moveTo(e.x + ox, e.y - 50 + q * 10); g.lineTo(e.x + ox - Math.sign(e.fly.vx) * 30, e.y - 50 + q * 10 + 8); g.stroke(); } g.restore(); return; }
         if (e.lad) { const c = Math.sin(e.y * 0.12); hands = { n: { x: -0.2, y: -2.3 + c * 0.3, d: -90, o: false, m: true }, f: { x: 0.3, y: -2.3 - c * 0.3, d: -90, o: false, m: false } }; }
         else if (B && e.wind > 0) { const k = e.windK; hands = k === 'up' ? { n: { x: 0.6, y: 0.4, d: 120, o: false, m: false }, f: { x: 0.9, y: 0.1, d: 90, o: false, m: false } } : k === 'down' ? { n: { x: -0.4, y: -2.8, d: 260, o: false, m: false }, f: { x: 0.4, y: -2.8, d: 280, o: false, m: false } } : { n: { x: 1.1, y: -0.8, d: 30, o: false, m: false }, f: { x: -0.9, y: -0.4, d: 170, o: false, m: false } }; rot = k === 'fwd' ? -0.12 * f : 0; dy = k === 'down' ? -6 : 3; }
         else if (B && e.swing > 0) { const k = e.windK; hands = k === 'up' ? { n: { x: -0.3, y: -3.2, d: 270, o: false, m: false }, f: { x: 0.6, y: -1.2, d: 90, o: false, m: false } } : k === 'down' ? { n: { x: -0.6, y: 0.6, d: 100, o: false, m: false }, f: { x: 0.2, y: 0.6, d: 80, o: false, m: false } } : { n: { x: -2.3, y: -0.7, d: 180, o: false, m: false }, f: { x: 0.8, y: -0.3, d: 30, o: false, m: false } }; rot = k === 'fwd' ? 0.18 * f : 0; dy = k === 'down' ? 8 : 0; }
         else if (B && e.throwT > 0) { const q = e.throwT / 0.3; hands = { n: { x: -0.5 - (1 - q) * 1.5, y: -2.6 + (1 - q) * 2, d: 200, o: true, m: false }, f: { x: 0.8, y: -0.4, d: 40, o: false, m: false } }; }
-        else if (!B && e.punch > 0) hands = { n: { x: -2.2, y: -0.8, d: 180, o: false, m: false }, f: { x: 0.7, y: -0.4, d: 30, o: false, m: false } };
+        else if (!B && e.punch > 0) hands = S.power > 0 ? { n: { x: -2.7, y: -1.1, d: 180, o: false, m: true }, f: { x: 0.9, y: -0.5, d: 30, o: false, m: false } } : { n: { x: -2.2, y: -0.8, d: 180, o: false, m: false }, f: { x: 0.7, y: -0.4, d: 30, o: false, m: false } };
         else if (e.drop) hands = { n: { x: -1, y: -2.6, d: 230, o: true, m: false }, f: { x: 1, y: -2.6, d: 310, o: true, m: false } };
         else if (B) hands = { n: { x: -1.2, y: -0.9, d: 160, o: false, m: false }, f: { x: 0.9, y: -0.9, d: 20, o: false, m: false } };
         g.save(); if (rot || dy) { g.translate(e.x, e.y); g.rotate(rot); g.translate(-e.x, -e.y + dy); }
@@ -241,7 +249,7 @@
       drawE(S.B, bi, 'B'); drawE(S.R, ri, 'R');
       // header
       g.fillStyle = 'rgba(20,10,30,0.65)'; MGH.rr(g, 440, 678, 400, 34, 17); g.fill();
-      MGH.text(g, `Half ${Math.min(2, S.half + 1)}/2 · ⏱ ${Math.max(0, Math.ceil(S.ht))}${S.power > 0 ? `  · ⚡ ${Math.ceil(S.power)}` : ''}`, 640, 702, 18, '#fff', 'center', 'bold');
+      MGH.text(g, `Half ${Math.min(2, S.half + 1)}/2 · ⏱ ${Math.max(0, Math.ceil(S.ht))}${S.power > 0 ? `  · 🥬 ${Math.ceil(S.power)}` : ''}`, 640, 702, 18, '#fff', 'center', 'bold');
       if (S.wait > 0) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, 280, 1280, 140); MGH.text(g, `${m.players[ri].name} is the RUNNER · ${m.players[bi].name} is the BRUTE`, 640, 340, 30, '#fff', 'center', 'bold'); MGH.text(g, S.half ? 'Roles swapped!' : 'Catch the stars · catch the Runner!', 640, 386, 20, '#ffe680', 'center', 'bold'); }
       if (S.halfEnd) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, 280, 1280, 140); MGH.text(g, S.half >= 2 ? 'FULL TIME!' : 'HALF TIME — SWAP!', 640, 345, 40, '#ffe680', 'center', 'bold'); MGH.text(g, `${m.players[S.on[0]].name} ${S.pts[0]}  —  ${S.pts[1]} ${m.players[S.on[1]].name}`, 640, 392, 24, '#fff', 'center', 'bold'); }
     },

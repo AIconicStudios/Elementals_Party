@@ -603,7 +603,7 @@
       g.restore();
       { const my = (P.hang ? SPIPE + 70 : P.y) - 66 + P.st * 36 - (P.alert > 0.02 ? 14 : 0), c2 = m.players[i].color; this.mark(() => { g.fillStyle = c2; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px - 5, my - 6); g.lineTo(px + 5, my - 6); g.lineTo(px, my); g.closePath(); g.fill(); g.stroke(); }); }
       // night-vision goggles: three green lenses that glow in the dark (drawn over the darkness)
-      if (head && (shade || P.crawl || P.hang)) { const hx = head.x, hy = head.y, f = P.face, on = shade ? 1 : 0.45; this.mark(() => { g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(hx + f * 8, hy, 0, hx + f * 8, hy, 16); gr.addColorStop(0, `rgba(80,255,120,${0.35 * on})`); gr.addColorStop(1, 'rgba(80,255,120,0)'); g.fillStyle = gr; g.beginPath(); g.arc(hx + f * 8, hy, 16, 0, 7); g.fill();
+      if (head && (shade || P.crawl || P.hang)) { const hx = head.x, hy = head.y, f = P.face, on = shade ? 1 : 0.45; this.mark(() => { g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(hx + f * 8, hy, 0, hx + f * 8, hy, 5); gr.addColorStop(0, `rgba(80,255,120,${0.3 * on})`); gr.addColorStop(1, 'rgba(80,255,120,0)'); g.fillStyle = gr; g.beginPath(); g.arc(hx + f * 8, hy, 5, 0, 7); g.fill();
         g.fillStyle = `rgba(150,255,170,${0.55 + 0.45 * on})`; for (const [dx, dy] of [[4, -2], [10, -2], [7, 3]]) { g.beginPath(); g.arc(hx + f * dx, hy + dy, 2.1, 0, 7); g.fill(); } g.restore(); }); }
     },
   });

@@ -103,7 +103,7 @@
   // ---- 2) barbed-wire crawl: crawl in rhythm, freeze when the flare goes up
   const CRAWL = 40;
   const crawl = {
-    name: 'Barbed Crawl', icon: '🪖', how: 'Crawl under the wire by pressing A and B in turn (left arm, right arm) in a STEADY rhythm. When a FLARE shoots up, FREEZE! Any move while the field is lit and you are spotted — sent back 4 m.',
+    name: 'Barbed Crawl', icon: '🪖', how: 'Night crawl under the wire by pressing A and B in turn (left arm, right arm) in a STEADY rhythm. When a FLARE shoots up, FREEZE! Any move while the field is lit and you are spotted — sent back 4 m.',
     init(m, S, T) { T.p = [0, 1, 2, 3].map(() => ({ d: 0, v: 0, fin: 0, stun: 0, lastKey: null, late: R.range(0.15, 0.45) })); T.go = 2.2; T.fl = 'dark'; T.ft = R.range(2.5, 4); },
     update(m, S, T, dt, t) {
       tickMsgs(T, dt);
@@ -140,31 +140,92 @@
     fmt: v => v > -100 ? `${(-v).toFixed(1)}s` : 'DNF',
     draw(m, S, T, g) {
       const t = S.phase === 'play' ? S.stageT : 0;
-      camp(g, m.t, 80);
-      const X = d => 110 + d * 26.5;
+      const lit = T.fl === 'lit' ? 1 : T.fl === 'warn' ? 0.25 * (1 - T.ft / 0.75) : 0;
+      GX.blit(g, crawlField());
+      const X = d => 130 + d * 26;
       for (let i = 0; i < 4; i++) {
-        const L = ln(i), P = T.p[i];
-        g.fillStyle = MGH.grad(g, L.y0, L.y1, ['#7a5a3a', '#5a4028', '#4a3420']); g.fillRect(0, L.y0, 1280, L.h);
-        for (let k = 0; k < 20; k++) { g.fillStyle = 'rgba(40,25,10,0.3)'; g.beginPath(); g.ellipse((k * 97 + i * 41) % 1280, L.y1 - 20 - (k * 13) % 50, 22, 6, 0, 0, 7); g.fill(); }
-        g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(X(0), L.y0, 3, L.h); for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? '#fff' : '#222'; g.fillRect(X(CRAWL), L.y0 + k * L.h / 6, 8, L.h / 6); }
-        const x = X(Math.min(CRAWL, P.d)), y = L.y1 - 30;
-        const sw = Math.sin((P.d || 0) * 3);
-        g.save(); g.translate(x, y + 18); g.rotate(0.35); g.scale(1, 0.78);
-        hero(g, m, i, 0, -30, 28, P.stun > 0 ? 'scared' : T.fl === 'lit' ? 'nervous' : 'effort', { look: { x: 1, y: 0.1 }, noShadow: true, noIdle: true, hands: { n: { x: -1.1 - sw * 0.4, y: 0.5, d: 175, o: true, m: true }, f: { x: -0.9 + sw * 0.4, y: 0.6, d: 175, o: true, m: false } }, feet: [{ x: 0.6, lift: 0.1, tip: 0.6 }, { x: 0.9, lift: 0.05, tip: 0.6 }] });
-        g.restore();
-        // barbed wire overhead
-        for (let px = 60; px < 1240; px += 140) { g.fillStyle = '#4a3a2a'; g.fillRect(px - 3, L.y1 - 70, 6, 56); }
-        g.strokeStyle = '#9aa0a8'; g.lineWidth = 2; g.beginPath(); for (let wx = 60; wx <= 1240; wx += 10) g.lineTo(wx, L.y1 - 62 + Math.sin(wx * 0.04) * 3); g.stroke();
-        for (let wx = 66; wx < 1240; wx += 22) { const wy = L.y1 - 62 + Math.sin(wx * 0.04) * 3; g.beginPath(); g.moveTo(wx - 4, wy - 4); g.lineTo(wx + 4, wy + 4); g.moveTo(wx + 4, wy - 4); g.lineTo(wx - 4, wy + 4); g.stroke(); }
+        const L = ln(i), P = T.p[i], gy = L.y1 - 26;
+        const x = X(Math.min(CRAWL, P.d));
+        // mud trench drag marks behind the crawler
+        g.fillStyle = 'rgba(30,18,8,0.35)'; MGH.rr(g, X(0), gy - 4, Math.max(0, x - 70 - X(0)), 10, 5); g.fill();
+        proneSoldier(g, m, i, x, gy, P, T, m.t);
+        // concertina wire: coils on stakes, low over the crawlers' backs
+        wire(g, L.y1 - 92, m.t, i);
         g.fillStyle = m.players[i].color; MGH.rr(g, 8, L.y0 + 8, 30, 22, 6); g.fill(); MGH.text(g, String(i + 1), 23, L.y0 + 25, 16, '#fff', 'center', 'bold');
         if (!P.fin) MGM.drawCadence(g, 210, L.y0 + 22, P, 80);
+        if (P.fin) MGH.text(g, '✔ ' + P.fin.toFixed(1) + 's', 1100, L.y0 + 28, 18, '#7cf06a', 'center', 'bold');
       }
+      // darkness of the night field, lifted by the flare
+      g.fillStyle = `rgba(6,10,30,${0.22 * (1 - lit)})`; g.fillRect(0, 40, 1280, 680);
       // the flare
-      if (T.fl === 'warn') { const k = 1 - T.ft / 0.75, fy = 600 - k * 520; g.strokeStyle = 'rgba(255,220,150,0.7)'; g.lineWidth = 4; g.beginPath(); g.moveTo(640, 640); g.lineTo(640, fy); g.stroke(); MGH.glow(g, 640, fy, 40, 'rgba(255,200,80,0.8)'); MGH.label(g, 'FLARE! FREEZE!', 640, 110, 36, '#ffcf4a'); }
-      if (T.fl === 'lit') { g.fillStyle = 'rgba(255,240,180,0.22)'; g.fillRect(0, 40, 1280, 680); MGH.glow(g, 640, 70, 120, 'rgba(255,230,140,0.9)'); MGH.label(g, "DON'T MOVE!", 640, 110, 36, '#ff6b6b'); }
+      if (T.fl === 'warn') { const k = 1 - T.ft / 0.75, fy = 600 - k * 520; g.strokeStyle = 'rgba(255,220,150,0.7)'; g.lineWidth = 3; g.beginPath(); g.moveTo(640, 700); g.quadraticCurveTo(650, (700 + fy) / 2, 640, fy); g.stroke(); MGH.glow(g, 640, fy, 40, 'rgba(255,200,80,0.9)'); MGH.label(g, 'FLARE! FREEZE!', 640, 110, 36, '#ffcf4a'); }
+      if (T.fl === 'lit') {
+        const fx = 640 + Math.sin(m.t * 0.7) * 120, fy = 70 + Math.sin(m.t * 3) * 4;
+        g.fillStyle = 'rgba(255,240,190,0.16)'; g.fillRect(0, 40, 1280, 680);
+        MGH.glow(g, fx, fy, 260, 'rgba(255,220,140,0.35)'); MGH.glow(g, fx, fy, 30, 'rgba(255,255,230,1)');
+        g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(fx, fy - 30); g.lineTo(fx - 14, fy - 60); g.moveTo(fx, fy - 30); g.lineTo(fx + 14, fy - 60); g.stroke();
+        g.fillStyle = '#e8e0d0'; g.beginPath(); g.arc(fx, fy - 64, 20, Math.PI, 0); g.fill();
+        MGH.label(g, "DON'T MOVE!", 640, 110, 36, '#ff6b6b');
+      }
       drawMsgsLane(g, T, i => X(Math.min(CRAWL, T.p[i].d)));
       if (S.phase === 'play' && t < T.go + 0.6) MGH.label(g, t < T.go ? 'Ready…' : 'CRAWL!', 640, 110, 48, '#fff');
     },
+  };
+  // night training field: dark sky, tree line, four muddy lanes with puddles, logs and a finish tape
+  const crawlField = () => GX.bake('crawl2', (g) => {
+    g.fillStyle = MGH.grad(g, 40, 120, ['#0c1430', '#2a3458']); g.fillRect(0, 40, 1280, 80);
+    for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect((k * 163) % 1280, 44 + (k * 29) % 40, 2, 2); }
+    g.fillStyle = '#121a14'; g.beginPath(); g.moveTo(0, 120); for (let x = 0; x <= 1280; x += 16) g.lineTo(x, 104 - Math.abs(Math.sin(x * 0.07)) * 18 - (x % 48 ? 0 : 8)); g.lineTo(1280, 120); g.fill();
+    for (let i = 0; i < 4; i++) {
+      const L = ln(i), gy = L.y1 - 26;
+      g.fillStyle = MGH.grad(g, L.y0, L.y1, ['#5a4a30', '#6a5030', '#4a3620']); g.fillRect(0, L.y0, 1280, L.h);
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, L.y0, 1280, 5);
+      // grass tufts along the far edge
+      for (let x = 4; x < 1280; x += 9) { g.strokeStyle = (x * 7) % 3 ? '#4a6a2a' : '#5a7a34'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, L.y0 + 14); g.lineTo(x + ((x * 13) % 7) - 3, L.y0 + 2 + (x * 11) % 8); g.stroke(); }
+      // the mud track
+      g.fillStyle = MGH.grad(g, gy - 30, gy + 20, ['#4a3218', '#2e1e0e']); g.beginPath(); g.ellipse(640, gy + 2, 700, 24, 0, 0, 7); g.fill();
+      for (let k = 0; k < 9; k++) { const px = 200 + (k * 131 + i * 57) % 1000; g.fillStyle = 'rgba(120,140,170,0.35)'; g.beginPath(); g.ellipse(px, gy + 6, 30 + (k % 3) * 10, 5, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(px - 12, gy + 4, 14, 1.5); }
+      for (let k = 0; k < 40; k++) { g.fillStyle = k % 2 ? 'rgba(20,10,4,0.35)' : 'rgba(150,110,70,0.25)'; g.beginPath(); g.arc((k * 89 + i * 31) % 1280, gy - 14 + (k * 17) % 34, 2 + k % 3, 0, 7); g.fill(); }
+      // start line + finish tape
+      g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(128, L.y0 + 10, 3, L.h - 14);
+      for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#fff' : '#d8342a'; g.fillRect(130 + CRAWL * 26, L.y0 + 10 + k * (L.h - 14) / 8, 7, (L.h - 14) / 8); }
+      // sandbag wall at the far end
+      for (let k = 0; k < 3; k++) { g.fillStyle = k % 2 ? '#a89060' : '#b8a070'; MGH.rr(g, 1196, gy - 10 - k * 14, 60, 16, 7); g.fill(); g.strokeStyle = 'rgba(60,40,20,0.5)'; g.lineWidth = 1.5; g.stroke(); }
+    }
+  });
+  const wire = (g, wy, t, i) => {
+    for (let px = 80; px < 1200; px += 150) { g.fillStyle = '#3a2a1a'; g.save(); g.translate(px, wy); g.rotate(0.12); g.fillRect(-3, -10, 6, 66); g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(-3, -10, 2, 66); g.restore(); }
+    g.strokeStyle = '#b8bec8'; g.lineWidth = 1.6;
+    // coils: a run of overlapping loops
+    for (let cx = 80; cx < 1200; cx += 16) { g.beginPath(); g.ellipse(cx, wy + 6 + Math.sin(cx * 0.05 + i) * 2, 13, 14, 0.25, 0, 7); g.stroke(); }
+    g.strokeStyle = 'rgba(60,60,70,0.6)'; g.lineWidth = 1; for (let cx = 80; cx < 1200; cx += 16) { g.beginPath(); g.ellipse(cx + 2, wy + 8, 13, 14, 0.25, 0.4, 2.2); g.stroke(); }
+    g.strokeStyle = '#d8dce4'; g.lineWidth = 1.4; for (let cx = 88; cx < 1200; cx += 24) { const yy = wy - 7 + (cx % 3); g.beginPath(); g.moveTo(cx - 3, yy - 3); g.lineTo(cx + 3, yy + 3); g.moveTo(cx + 3, yy - 3); g.lineTo(cx - 3, yy + 3); g.stroke(); }
+  };
+  // a real low crawl: flat on the belly, elbows reaching and pulling in turn, knees frog-kicking
+  const proneSoldier = (g, m, i, x, gy, P, T, t) => {
+    const p = m.players[i], col = p.color, ph = (P.d || 0) * Math.PI * 1.4, mv = Math.min(1, (P.v || 0) / 2.5);
+    const sA = Math.sin(ph), sB = Math.sin(ph + Math.PI), bob = Math.abs(Math.sin(ph)) * 2 * mv;
+    const camo = Char.shade(col, -0.35), dark = Char.shade(col, -0.55);
+    g.save(); g.translate(x, gy - bob);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(-20, 6 + bob, 74, 7, 0, 0, 7); g.fill();
+    // far-side leg and arm first (darker)
+    const leg = (s, c) => { const kx = -66 + s * 8, ky = -6 - Math.max(0, s) * 12, fx = -104 + s * 10; g.strokeStyle = c; g.lineWidth = 14; g.lineCap = 'round'; g.beginPath(); g.moveTo(-52, -10); g.lineTo(kx, ky); g.lineTo(fx, -4); g.stroke(); g.fillStyle = '#2a1a10'; MGH.rr(g, fx - 12, -11, 16, 12, 4); g.fill(); };
+    const arm = (s, c, front) => { const ex = 22 + s * 14, hx = ex + 18 + s * 6; g.strokeStyle = c; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(-2, -16); g.lineTo(ex, -2); g.lineTo(hx, -6); g.stroke(); g.fillStyle = front ? '#f2c79a' : '#d8a878'; g.beginPath(); g.arc(hx + 3, -6, 6, 0, 7); g.fill(); };
+    leg(sB * mv, dark); arm(sB * mv, dark, false);
+    // torso: camo fatigues + pack
+    g.fillStyle = MGH.grad(g, -30, 0, [Char.shade(col, -0.15), camo]); MGH.rr(g, -62, -30, 72, 28, 13); g.fill();
+    g.fillStyle = dark; for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(-52 + k * 14, -20 + (k % 2) * 8, 7, 4, k, 0, 7); g.fill(); }
+    g.fillStyle = '#5a5034'; MGH.rr(g, -50, -40, 38, 14, 5); g.fill(); g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(-48, -38, 34, 3);
+    g.fillStyle = '#3a2a1a'; g.fillRect(-62, -12, 72, 4); // belt
+    leg(sA * mv, Char.shade(col, -0.25)); 
+    // head with helmet, low and looking forward
+    g.save(); g.translate(24, -20);
+    Char.draw(g, 0, 0, 20, p.el.id, col, { headOnly: true, noArms: true, noFeet: true, noShadow: true, noIdle: true, face: 1, hat: 'helmet', mood: MGH.persona(P.stun > 0 ? 'scared' : T.fl === 'lit' ? 'nervous' : 'effort', p.el.id), look: { x: 1, y: 0.2 }, seed: i * 1.7 });
+    g.restore();
+    arm(sA * mv, Char.shade(col, -0.2), true);
+    g.restore();
+    // mud flicks while moving
+    if (mv > 0.3 && Math.sin(ph * 2) > 0.85) { g.fillStyle = 'rgba(60,40,20,0.7)'; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x - 100 - k * 8, gy - 8 - k * 5, 2.5, 0, 7); g.fill(); } }
   };
   const drawMsgsLane = (g, T, xs) => (T.msg || []).forEach((q, i) => { if (!q || q.t > 1.1) return; const L = ln(i); g.globalAlpha = 1 - q.t / 1.1; MGH.text(g, q.text, xs(i), L.y0 + 40 - q.t * 14, 22, q.col, 'center', 'bold'); g.globalAlpha = 1; });
 
@@ -183,6 +244,7 @@
         const ax = m.axis(i).x; P.aim = m.held(i, 'left') || ax < -0.5 ? 0 : m.held(i, 'right') || ax > 0.5 ? 2 : 1;
         if (m.pressed(i, 'a') && P.cd <= 0) {
           P.cd = 0.28; P.flash = 0.12; Sfx.tone(520, 0.05, 'square', 0.03, 200);
+          P.shots = P.shots || []; P.shots.push({ s: P.aim, t: 0, dy: R.range(-30, 30) });
           const tg = T.seq.findIndex((q, k) => q.s === P.aim && t >= q.t && t < q.t + q.life && !P.hits[k]);
           if (tg >= 0) {
             const q = T.seq[tg]; P.hits[tg] = true; P.splat.push({ s: P.aim, t: 0 });
@@ -191,6 +253,7 @@
           }
         }
         P.splat.forEach(s => { s.t += dt; }); P.splat = P.splat.filter(s => s.t < 0.6);
+        P.wall = P.wall || []; (P.shots || []).forEach(q => { q.t += dt; if (q.t >= 0.16 && !q.hitWall) { q.hitWall = true; P.wall.push({ x: 70 + q.s * 90 + R.range(-26, 26), y: 260 + q.dy + R.range(-20, 20), r: R.range(6, 11), a: R.range(0, 6) }); if (P.wall.length > 40) P.wall.shift(); } }); P.shots = (P.shots || []).filter(q => q.t < 0.2);
       });
     },
     bot(m, S, T, i, dt) {
@@ -208,32 +271,72 @@
       const t = S.phase === 'play' ? S.stageT : 0;
       camp(g, m.t, 120);
       for (let i = 0; i < 4; i++) {
-        const P = T.p[i], ox = i * 320;
-        colBack(g, i, m, '#9aaa6a', '#6a7a4a');
-        g.fillStyle = '#c8b080'; g.fillRect(ox + 10, 400, 300, 10); // berm
+        const P = T.p[i], ox = i * 320, col = m.players[i].color;
+        if (!i) GX.blit(g, rangeBay());
+        g.fillStyle = col; MGH.rr(g, ox + 10, 170, 30, 22, 6); g.fill(); MGH.text(g, String(i + 1), ox + 25, 187, 16, '#fff', 'center', 'bold');
+        // paint that stuck to the backstop this round
+        (P.wall || []).forEach(w => splatShape(g, ox + w.x, w.y, w.r, w.a, col, 0.85));
         for (let s = 0; s < 3; s++) {
           const tx = ox + 70 + s * 90, ty = 330;
-          g.fillStyle = '#5a4020'; g.fillRect(tx - 3, ty, 6, 72);
           const q = T.seq.findIndex((o, k) => o.s === s && t >= o.t && t < o.t + o.life && !P.hits[k]);
           if (q >= 0) {
             const o = T.seq[q], up = Math.min(1, (t - o.t) / 0.12, (o.t + o.life - t) / 0.12);
             g.save(); g.translate(tx, ty + 70); g.scale(1, up); g.translate(0, -70);
-            if (o.ally) { Char.npc(g, 0, 20, 26, 'host', { mood: 'happy', simple: true, noShadow: true, noIdle: true }); g.fillStyle = 'rgba(80,150,255,0.35)'; g.beginPath(); g.arc(0, 18, 36, 0, 7); g.fill(); MGH.text(g, 'FRIEND', 0, 66, 12, '#fff', 'center', 'bold'); }
-            else { for (const [r, c] of [[34, '#fff'], [26, '#e8432a'], [18, '#fff'], [10, '#e8432a']]) { g.fillStyle = c; g.beginPath(); g.arc(0, 20, r, 0, 7); g.fill(); } }
+            g.fillStyle = '#5a3a1a'; g.fillRect(-3, 40, 6, 32);
+            if (o.ally) {
+              g.fillStyle = '#3a78d8'; g.beginPath(); g.arc(0, -4, 15, 0, 7); g.fill(); MGH.rr(g, -22, 10, 44, 40, 10); g.fill();
+              g.fillStyle = '#9fd0ff'; g.beginPath(); g.arc(0, -4, 10, 0, 7); g.fill(); g.fillStyle = '#1a3a78'; g.fillRect(-5, -6, 3, 3); g.fillRect(2, -6, 3, 3); g.beginPath(); g.arc(0, 0, 4, 0, Math.PI); g.stroke();
+              g.fillStyle = '#fff'; MGH.rr(g, -22, 24, 44, 14, 4); g.fill(); MGH.text(g, 'FRIEND', 0, 35, 10, '#1a3a78', 'center', 'bold');
+            } else {
+              // plywood silhouette with a painted bullseye
+              g.fillStyle = '#c89a5a'; g.beginPath(); g.arc(0, -8, 14, 0, 7); g.fill(); MGH.rr(g, -26, 4, 52, 46, 12); g.fill();
+              g.strokeStyle = '#8a6030'; g.lineWidth = 2; g.stroke(); g.strokeStyle = 'rgba(90,60,30,0.3)'; g.lineWidth = 1; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(-24, 10 + k * 10); g.lineTo(24, 12 + k * 10); g.stroke(); }
+              for (const [r, c] of [[19, '#fff'], [14, '#e8432a'], [9, '#fff'], [4, '#e8432a']]) { g.fillStyle = c; g.beginPath(); g.arc(0, 26, r, 0, 7); g.fill(); }
+            }
             g.restore();
           }
-          P.splat.filter(sp => sp.s === s).forEach(sp => { g.globalAlpha = 1 - sp.t / 0.6; g.fillStyle = m.players[i].color; for (let k = 0; k < 7; k++) { g.beginPath(); g.arc(tx + Math.cos(k * 0.9) * sp.t * 50, ty + 20 + Math.sin(k * 0.9) * sp.t * 50, 8 - k * 0.6, 0, 7); g.fill(); } g.globalAlpha = 1; });
+          P.splat.filter(sp => sp.s === s).forEach(sp => { g.globalAlpha = 1 - sp.t / 0.6; for (let k = 0; k < 8; k++) { const a = k * 0.8; g.fillStyle = col; g.beginPath(); g.arc(tx + Math.cos(a) * sp.t * 70, ty + 20 + Math.sin(a) * sp.t * 60 + sp.t * sp.t * 80, 7 - k * 0.5, 0, 7); g.fill(); } splatShape(g, tx, ty + 24, 16 + sp.t * 20, sp.t * 3, col, 1); g.globalAlpha = 1; });
         }
-        // the crosshair and the player at the firing line
-        const cx = ox + 70 + P.aim * 90; g.strokeStyle = m.players[i].color; g.lineWidth = 4; g.beginPath(); g.arc(cx, 350, 20, 0, 7); g.moveTo(cx - 30, 350); g.lineTo(cx + 30, 350); g.moveTo(cx, 320); g.lineTo(cx, 380); g.stroke();
-        sandbags(g, ox + 40, 560, 7);
-        hero(g, m, i, ox + 160 + (P.aim - 1) * 40, 520, 36, 'determined', { look: { x: (P.aim - 1) * 0.5, y: -1 }, noIdle: true, hands: { n: { x: -0.5, y: -0.6, d: -100, o: true, m: true }, f: { x: 0.5, y: -0.6, d: -80, o: true, m: false } } });
-        if (P.flash > 0) MGH.glow(g, ox + 160 + (P.aim - 1) * 40, 470, 30, 'rgba(255,255,255,0.8)');
-        g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, ox + 120, 660, 80, 32, 10); g.fill(); MGH.text(g, `${P.pts}`, ox + 160, 685, 22, '#fff', 'center', 'bold');
-        msgAt(g, T, i, ox + 160, 300);
+        // paintballs in flight
+        const gx = ox + 160 + (P.aim - 1) * 40;
+        (P.shots || []).forEach(q => { const k = q.t / 0.16; if (k > 1) return; const sx = gx + 10 + (ox + 70 + q.s * 90 - gx - 10) * k, sy = 470 + (350 + q.dy * 0.3 - 470) * k - Math.sin(k * Math.PI) * 30; g.fillStyle = col; g.beginPath(); g.arc(sx, sy, 6 - k * 2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.arc(sx - 2, sy - 2, 2, 0, 7); g.fill(); });
+        // crosshair
+        const cx = ox + 70 + P.aim * 90; g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 6; g.beginPath(); g.arc(cx, 356, 22, 0, 7); g.stroke(); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.arc(cx, 356, 22, 0, 7); g.moveTo(cx - 32, 356); g.lineTo(cx - 12, 356); g.moveTo(cx + 12, 356); g.lineTo(cx + 32, 356); g.moveTo(cx, 324); g.lineTo(cx, 344); g.moveTo(cx, 368); g.lineTo(cx, 388); g.stroke();
+        // the shooter behind a sandbag barricade with a paint marker
+        hero(g, m, i, gx, 520, 36, 'determined', { look: { x: (P.aim - 1) * 0.5, y: -1 }, noIdle: true, hands: { n: { x: -0.3, y: -0.5, d: -95, o: true, m: true }, f: { x: 0.3, y: -0.3, d: -85, o: true, m: false } } });
+        g.save(); g.translate(gx + 30, 512); g.rotate((P.aim - 1) * -0.35 - 0.12 - (P.flash > 0 ? 0.08 : 0));
+        g.fillStyle = '#2a2a32'; MGH.rr(g, -6, -46, 12, 50, 4); g.fill(); g.fillStyle = '#4a4a58'; g.fillRect(-3, -62, 6, 20);
+        g.fillStyle = col; g.beginPath(); g.ellipse(0, -18, 12, 14, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(-4, -22, 4, 6, 0, 0, 7); g.fill();
+        if (P.flash > 0) { MGH.glow(g, 0, -66, 22, 'rgba(255,255,255,0.9)'); }
+        g.restore();
+        sandbags(g, ox + 40, 560, 7); sandbags(g, ox + 57, 544, 6);
+        g.fillStyle = 'rgba(0,0,0,0.55)'; MGH.rr(g, ox + 110, 656, 100, 40, 12); g.fill(); g.strokeStyle = col; g.lineWidth = 2; g.stroke(); MGH.text(g, `🎯 ${P.pts}`, ox + 160, 684, 22, '#fff', 'center', 'bold');
+        msgAt(g, T, i, ox + 160, 230);
       }
       MGH.text(g, `⏱ ${Math.max(0, RANGE_T - t).toFixed(0)}`, 1200, 150, 22, '#fff', 'center', 'bold');
     },
+  };
+  const splatShape = (g, x, y, r, a, col, al) => {
+    g.save(); g.globalAlpha *= al; g.translate(x, y); g.rotate(a); g.fillStyle = col;
+    g.beginPath(); for (let k = 0; k < 14; k++) { const an = k / 14 * Math.PI * 2, rr = r * (k % 2 ? 0.7 : 1.05 + ((k * 7) % 3) * 0.12); g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.fill();
+    g.beginPath(); g.arc(r * 1.5, r * 0.3, r * 0.22, 0, 7); g.arc(-r * 1.3, -r * 0.6, r * 0.16, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.arc(-r * 0.3, -r * 0.3, r * 0.3, 0, 7); g.fill(); g.restore();
+  };
+  // one firing bay: plywood backstop, dirt berm, hay bales, gravel lane
+  const rangeBay = () => GX.bake('range2', (g0) => { for (let b = 0; b < 4; b++) { g0.save(); g0.translate(b * 320, 0); g0.beginPath(); g0.rect(0, 0, 320, 720); g0.clip(); bay1(g0); g0.restore(); } });
+  const bay1 = (g) => {
+    g.fillStyle = MGH.grad(g, 160, 720, ['#9aaa6a', '#6a7a4a']); g.fillRect(0, 160, 320, 560);
+    // backstop wall of planks
+    for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#a8885a' : '#b89868'; g.fillRect(4 + k * 39, 200, 38, 200); g.strokeStyle = 'rgba(80,50,20,0.35)'; g.lineWidth = 2; g.strokeRect(4 + k * 39, 200, 38, 200); g.fillStyle = '#6a5030'; g.beginPath(); g.arc(23 + k * 39, 210, 2, 0, 7); g.arc(23 + k * 39, 390, 2, 0, 7); g.fill(); }
+    g.fillStyle = '#5a3e22'; g.fillRect(0, 194, 320, 10); g.fillRect(0, 396, 320, 8);
+    for (let k = 0; k < 10; k++) { g.fillStyle = ['#e84a6a', '#4ab8ff', '#ffd34d', '#7cf06a'][k % 4]; g.globalAlpha = 0.35; g.beginPath(); g.arc((k * 67) % 310 + 8, 214 + (k * 53) % 176, 4 + k % 4, 0, 7); g.fill(); } g.globalAlpha = 1;
+    // berm
+    g.fillStyle = MGH.grad(g, 396, 440, ['#b89a68', '#8a6a40']); g.beginPath(); g.moveTo(0, 440); g.quadraticCurveTo(160, 384, 320, 440); g.fill();
+    // hay bales at the sides
+    for (const hx of [6, 270]) { g.fillStyle = '#d8b04a'; MGH.rr(g, hx, 420, 44, 32, 6); g.fill(); g.strokeStyle = '#a8802a'; g.lineWidth = 1.5; for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(hx + 4, 426 + k * 5); g.lineTo(hx + 40, 426 + k * 5); g.stroke(); } g.fillStyle = '#7a4a1a'; g.fillRect(hx + 12, 420, 3, 32); g.fillRect(hx + 30, 420, 3, 32); }
+    // gravel lane
+    for (let k = 0; k < 160; k++) { g.fillStyle = k % 2 ? 'rgba(220,210,180,0.35)' : 'rgba(70,80,40,0.3)'; g.beginPath(); g.arc((k * 73) % 320, 460 + (k * 37) % 250, 1.5 + k % 2, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, 160, 3, 560);
   };
 
   // ---- 4) water-balloon toss: hold A, let go at the right power to land in the ring

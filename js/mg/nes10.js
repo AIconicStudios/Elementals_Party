@@ -8,9 +8,29 @@
   // ====================================================================== PRANK HOUSE
   const HX0 = 150, HX1 = 1150, RW = (HX1 - HX0) / 3, FLOORS = [652, 452, 252], YARDX = 75;
   const STAIRS = [{ f: 0, x: 1085 }, { f: 1, x: 215 }]; // stairs from floor f up to f+1, standing spot x
-  const ROOMS = [['Kitchen', 'Living Room', 'Hall'], ['Bathroom', 'Study', 'Laundry'], ['Bedroom', 'Gym', 'Attic']];
-  const WALLCOL = [['#f4e0b0', '#c8e0c0', '#e8d0c8'], ['#c0e0f0', '#e0d0f0', '#d8e8d0'], ['#f0d0e0', '#d0d8f0', '#e8dcc0']];
-  const ITEMS = { pepper: '🌶️', cushion: '💨', scissors: '✂️', dye: '🧪', glue: '🧴', itch: '🐜', marbles: '🔮', sock: '🧦' };
+  // three places the game can happen in — picked at random every time
+  const LOCS = [
+    { id: 'house', name: "THE GRUMP'S HOUSE", who: 'neighbour', rooms: [['Kitchen', 'Living Room', 'Hall'], ['Bathroom', 'Study', 'Laundry'], ['Bedroom', 'Gym', 'Attic']],
+      walls: [['#f4e0b0', '#c8e0c0', '#e8d0c8'], ['#c0e0f0', '#e0d0f0', '#d8e8d0'], ['#f0d0e0', '#d0d8f0', '#e8dcc0']], roof: ['#a84a3a', '#8a3a2a'], ground: ['#6ac04a', '#5aa83a'], hill: '#8acc7a', tree: 'oak', floor: ['#9a6a3a', '#b8884a'] },
+    { id: 'hotel', name: 'THE SEASIDE HOTEL', who: 'manager', rooms: [['Minibar', 'Lounge', 'Lobby'], ['Spa', 'Front Office', 'Laundry'], ['Suite', 'Fitness', 'Penthouse']],
+      walls: [['#fff0d8', '#d8f0ec', '#f8e4c8'], ['#d0f0f8', '#f0e8d0', '#e4f0e0'], ['#f8e0e8', '#d8e8f8', '#fff4d8']], roof: ['#2a7ab8', '#1a5a90'], ground: ['#f0d890', '#e0c070'], hill: '#5ac0e8', tree: 'palm', floor: ['#d8c8a8', '#f0e4c8'] },
+    { id: 'lodge', name: 'THE SKI LODGE', who: 'lodge keeper', rooms: [['Kitchen', 'Fireside', 'Boot Room'], ['Sauna', 'Study', 'Drying Room'], ['Bunk Room', 'Gym', 'Loft']],
+      walls: [['#d8a878', '#c8986a', '#e0b888'], ['#e8c8a0', '#c8a078', '#d8b088'], ['#d0a070', '#e0b080', '#c89868']], roof: ['#f4f8ff', '#c8d8e8'], ground: ['#f4f8ff', '#dce8f4'], hill: '#c8dcf0', tree: 'pine', floor: ['#7a4a2a', '#9a6a3a'] },
+  ];
+  let LOC = LOCS[0], ROOMS = LOC.rooms, WALLCOL = LOC.walls;
+  const ITEMS = { pepper: '🌶️', cushion: '💨', scissors: '✂️', dye: '🧪', glue: '🧴', itch: '🐜', marbles: '🔮', sock: '🧦',
+    snake: '🐍', battery: '🪫', tack: '📌', ice: '🧊', ink: '🖋️', bubbles: '🫧', alarm: '⏰', grease: '🛢️', onion: '🧅', eyes: '👀', spring: '🌀', glitter: '✨', honey: '🍯', frog: '🐸' };
+  // every spot has several possible pranks — a fresh mix each game
+  const PRANKS = {
+    fridge: [['pepper', 'HOT! HOT! HOT!'], ['snake', 'SNAAAKE!'], ['onion', 'ONION CAKE?!']],
+    tv: [['scissors', 'NO SIGNAL?!'], ['battery', 'DEAD REMOTE?!'], ['eyes', "IT'S STARING!"]],
+    chair: [['cushion', 'PFFFRT!'], ['tack', 'YEOWCH!'], ['spring', 'BOI-OING!']],
+    shower: [['dye', "I'M BLUE!"], ['ice', 'FREEEEZING!'], ['glitter', 'SPARKLY?!']],
+    desk: [['glue', 'STUCK!'], ['ink', 'INKY FACE!'], ['honey', 'STICKY!']],
+    washer: [['sock', 'ALL PINK?!'], ['bubbles', 'BUBBLE FLOOD!']],
+    bed: [['itch', 'ITCHY!!'], ['alarm', 'WHAT TIME IS IT?!'], ['frog', 'RIBBIT?!']],
+    bike: [['marbles', 'WHOOAA!'], ['grease', 'SLIPPERY!']],
+  };
   // prank spots: where the neighbour goes, what item sets a prank there
   const SPOTS = [
     { id: 'fridge', f: 0, x: 210, item: 'pepper', act: 'snacks', react: 'HOT! HOT! HOT!' },
@@ -27,7 +47,7 @@
   const HIDES = [{ f: 0, x: 400, k: 'closet' }, { f: 0, x: 760, k: 'curtain' }, { f: 0, x: 880, k: 'closet' }, { f: 1, x: 400, k: 'basket' }, { f: 1, x: 770, k: 'shelf' }, { f: 1, x: 860, k: 'box' },
     { f: 2, x: 430, k: 'closet' }, { f: 2, x: 560, k: 'locker' }, { f: 2, x: 1070, k: 'box' }];
   // his day: the same routine over and over — plan your pranks around it
-  const ROUTINE = ['fridge', 'tv', 'chair', 'shower', 'desk', 'washer', 'bike', 'bed'];
+  let ROUTINE = ['fridge', 'tv', 'chair', 'shower', 'desk', 'washer', 'bike', 'bed'];
   const ACTICON = { fridge: '🍔', tv: '📺', chair: '🛋️', shower: '🚿', desk: '💻', washer: '🧺', bike: '🚲', bed: '😴' };
   const ACTNAME = { fridge: 'Snack', tv: 'TV', chair: 'Armchair', shower: 'Shower', desk: 'Work', washer: 'Laundry', bike: 'Workout', bed: 'Nap' };
   const ACT_T = 5, DUR = 120;
@@ -36,9 +56,12 @@
   MG.def({
     id: 'prankhouse', name: 'Prank House', type: 'Stealth', controls: 'Walk · UP/DOWN stairs · A grab / set prank · B hide', dur: DUR,
     rows: [['stick', 'Walk · UP / DOWN at the stairs'], ['a', 'Grab an item · HOLD at a prank spot to set the prank'], ['b', 'Hide in the wardrobe, closet, curtain, locker, basket or box — every room has one']],
-    how: 'Sneak around your grumpy neighbour\'s house! He sticks to the same daily routine (snack → TV → armchair → shower → work → laundry → workout → nap), shown top-left, so you know where he\'s headed next. Grab a prank item (A) and carry it to the spot it belongs to — the spot shows the item it needs — then HOLD A to set the prank (+1). When the neighbour next uses that spot, the prank goes off: +3 for whoever set it! But if he SEES you in the same room, he chases you — get caught and you\'re thrown out into the yard (−1). Every room has a hiding place (B): wardrobes, closets, a curtain, a locker, a laundry basket, boxes. If he saw you dive in he\'ll come and search — hold your breath! No fighting here: you can\'t attack rivals or take what they carry — it\'s a race of sneaky wits. Most points wins.',
+    how: 'Sneak around a grumpy grown-up\'s place — a house, a seaside hotel or a ski lodge, picked at random! He sticks to a daily routine (it changes every game), shown top-left, so you know where he\'s headed next. The pranks change every game too. Grab a prank item (A) and carry it to the spot it belongs to — the spot shows the item it needs — then HOLD A to set the prank (+1). When the neighbour next uses that spot, the prank goes off: +3 for whoever set it! But if he SEES you in the same room, he chases you — get caught and you\'re thrown out into the yard (−1). Every room has a hiding place (B): wardrobes, closets, a curtain, a locker, a laundry basket, boxes. If he saw you dive in he\'ll come and search — hold your breath! No fighting here: you can\'t attack rivals or take what they carry — it\'s a race of sneaky wits. Most points wins.',
     wins: 'Most points after 120 seconds.',
     init(m, S) {
+      LOC = R.pick(LOCS); ROOMS = LOC.rooms; WALLCOL = LOC.walls; S.loc = LOC.id;
+      SPOTS.forEach(sp => { const [k, r] = R.pick(PRANKS[sp.id]); sp.item = k; sp.react = r; });
+      ROUTINE = R.shuffle(ROUTINE.slice());
       S.nb = { f: 0, x: 700, face: -1, goal: null, task: 0, react: 0, chase: -1, chaseT: 0, path: null, said: '', saidT: 0, climb: null, rage: 0, ri: R.int(0, ROUTINE.length - 1), search: null };
       S.set = {}; S.items = []; S.fx = []; S.itemT = 0;
       S.p = [0, 1, 2, 3].map(i => ({ f: 0, x: YARDX - 30 + i * 0, y: 0, face: 1, item: null, hide: false, hideT: 0, setT: 0, stun: 0, pts: 0, climb: null, cd: 0, run: 0, out: 0, toss: null, grabT: 0, wait: i * 0.8 }));
@@ -190,7 +213,7 @@
         case 'bed': return { dy: -30, dx: 6, rot: -Math.PI / 2, mood: 'sleepy', hands: H(-0.3, 0.2, 100, 0.4, 0.3, 80), zzz: true };
       } return null; },
     // ---------------- the house's walls, wallpaper, decor and stairs never change: drawn once into a picture
-    houseLayer() { if (this._house) return this._house; const cv = document.createElement('canvas'); cv.width = 2560; cv.height = 1440; const g = cv.getContext('2d'); g.scale(2, 2);
+    houseLayer() { this._houses = this._houses || {}; if (this._houses[LOC.id]) return this._houses[LOC.id]; const cv = document.createElement('canvas'); cv.width = 2560; cv.height = 1440; const g = cv.getContext('2d'); g.scale(2, 2);
       for (let f = 0; f < 3; f++) for (let r = 0; r < 3; r++) { const x = HX0 + r * RW, y = FLOORS[f] - 200; g.fillStyle = WALLCOL[f][r]; g.fillRect(x, y, RW, 200);
         // wallpaper: stripes, dots or diamonds
         const pat = (f * 3 + r) % 3; g.fillStyle = 'rgba(0,0,0,0.045)';
@@ -199,7 +222,7 @@
         else for (let q = x; q < x + RW; q += 30) for (let w = y + 10; w < y + 190; w += 30) { g.beginPath(); g.moveTo(q + 15, w); g.lineTo(q + 22, w + 7); g.lineTo(q + 15, w + 14); g.lineTo(q + 8, w + 7); g.fill(); }
         g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x, y + 128, RW, 4); g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(x, y + 132, RW, 60); // dado rail
         g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x, y, RW, 8); // ceiling shadow
-        g.fillStyle = '#9a6a3a'; g.fillRect(x, FLOORS[f] - 8, RW, 8); g.fillStyle = '#b8884a'; for (let q = x; q < x + RW; q += 40) g.fillRect(q, FLOORS[f] - 8, 38, 3);
+        g.fillStyle = LOC.floor[0]; g.fillRect(x, FLOORS[f] - 8, RW, 8); g.fillStyle = LOC.floor[1]; for (let q = x; q < x + RW; q += 40) g.fillRect(q, FLOORS[f] - 8, 38, 3);
         MGH.text(g, ROOMS[f][r], x + RW / 2, y + 22, 13, 'rgba(60,40,30,0.55)', 'center', 'bold');
         if (r > 0) { g.fillStyle = '#7a5a3a'; g.fillRect(x - 4, y, 8, 60); }
         // ceiling lamp + a picture frame per room
@@ -218,7 +241,7 @@
         g.lineWidth = 4; g.beginPath(); g.moveTo(x0, y0 - 30); g.lineTo(x1, y1 - 30); g.stroke(); });
       // kitchen wall clock spot, front door
       g.fillStyle = '#7a4a2a'; g.fillRect(HX0 - 4, FLOORS[0] - 110, 14, 104); g.fillStyle = '#ffcc33'; g.beginPath(); g.arc(HX0 + 6, FLOORS[0] - 58, 3, 0, 7); g.fill();
-      this._house = cv; return cv; },
+      this._houses[LOC.id] = cv; return cv; },
     // ---------------- hiding places (they shut, peek and tremble)
     drawHide(g, h, occ, t, col, search) { const x = h.x, y = FLOORS[h.f] - 8, q = occ ? occ.hideT : 0, sh = search ? Math.sin(t * 40) * 1.5 : 0;
       g.save(); g.translate(sh, 0);
@@ -250,12 +273,17 @@
       { const an = Math.PI * (0.1 + day * 0.85), sx = 640 - Math.cos(an) * 620, sy = 600 - Math.sin(an) * 520; MGH.glow(g, sx, sy, 70, day < 0.8 ? 'rgba(255,240,170,0.6)' : 'rgba(255,140,90,0.5)'); g.fillStyle = day < 0.8 ? '#fff4b0' : '#ff9a5a'; g.beginPath(); g.arc(sx, sy, 26, 0, 7); g.fill(); }
       g.fillStyle = 'rgba(255,255,255,0.8)'; for (let k = 0; k < 5; k++) { const cx = ((k * 330 + t * (8 + k * 3)) % 1500) - 110, cy = 70 + (k * 47) % 110; g.beginPath(); g.arc(cx, cy, 22, 0, 7); g.arc(cx + 24, cy - 8, 26, 0, 7); g.arc(cx + 50, cy, 20, 0, 7); g.fill(); }
       // distant hills and trees
-      g.fillStyle = day < 0.8 ? '#8acc7a' : '#6a7a6a'; g.beginPath(); g.moveTo(0, 652); for (let x = 0; x <= 1280; x += 40) g.lineTo(x, 560 + Math.sin(x * 0.006) * 30 + Math.sin(x * 0.017) * 12); g.lineTo(1280, 652); g.fill();
-      [40, 1200, 1250].forEach((x, k) => { g.fillStyle = '#6a4a2a'; g.fillRect(x - 6, 560, 12, 92); g.fillStyle = day < 0.8 ? '#4aa04a' : '#3a6a4a'; g.beginPath(); g.arc(x, 548, 34 - k * 4, 0, 7); g.arc(x - 20, 568, 24, 0, 7); g.arc(x + 20, 568, 24, 0, 7); g.fill(); });
-      g.fillStyle = '#6ac04a'; g.fillRect(0, 652, 1280, 68); g.fillStyle = '#5aa83a'; for (let x = 0; x < 1280; x += 14) g.fillRect(x, 652, 7, 5);
+      if (LOC.id === 'hotel') { g.fillStyle = day < 0.8 ? '#3aa0d8' : '#3a5a8a'; g.fillRect(0, 590, 1280, 62); g.fillStyle = 'rgba(255,255,255,0.5)'; for (let k = 0; k < 14; k++) g.fillRect(((k * 97 + t * 20) % 1300) - 20, 600 + (k * 13) % 40, 30, 2); }
+      else if (LOC.id === 'lodge') { g.fillStyle = day < 0.8 ? '#b8c8e0' : '#7a7aa0'; g.beginPath(); g.moveTo(0, 652); [[0, 520], [180, 330], [330, 470], [520, 300], [700, 480], [930, 280], [1100, 450], [1280, 360], [1280, 652]].forEach(([x, y]) => g.lineTo(x, y)); g.fill(); g.fillStyle = '#fff'; [[180, 330], [520, 300], [930, 280]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x - 50, y + 60); g.lineTo(x, y); g.lineTo(x + 50, y + 60); g.lineTo(x + 20, y + 48); g.lineTo(x, y + 62); g.lineTo(x - 22, y + 48); g.fill(); }); }
+      else { g.fillStyle = day < 0.8 ? LOC.hill : '#6a7a6a'; g.beginPath(); g.moveTo(0, 652); for (let x = 0; x <= 1280; x += 40) g.lineTo(x, 560 + Math.sin(x * 0.006) * 30 + Math.sin(x * 0.017) * 12); g.lineTo(1280, 652); g.fill(); }
+      [40, 1200, 1250].forEach((x, k) => {
+        if (LOC.tree === 'palm') { g.strokeStyle = '#8a6a3a'; g.lineWidth = 10; g.beginPath(); g.moveTo(x, 652); g.quadraticCurveTo(x + 14, 600, x + 4, 540 + k * 8); g.stroke(); g.fillStyle = '#3aa04a'; for (let a = 0; a < 6; a++) { const an = a * 1.05 + Math.sin(t + a) * 0.06; g.beginPath(); g.ellipse(x + 4 + Math.cos(an) * 26, 540 + k * 8 + Math.sin(an) * 10 + 6, 30, 7, an, 0, 7); g.fill(); } }
+        else if (LOC.tree === 'pine') { g.fillStyle = '#5a3a20'; g.fillRect(x - 5, 610, 10, 42); for (let q = 0; q < 3; q++) { g.fillStyle = '#2a6a4a'; g.beginPath(); g.moveTo(x - 36 + q * 8, 620 - q * 26); g.lineTo(x, 560 - q * 30); g.lineTo(x + 36 - q * 8, 620 - q * 26); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 14 + q * 3, 580 - q * 28); g.lineTo(x, 560 - q * 30); g.lineTo(x + 14 - q * 3, 580 - q * 28); g.fill(); } }
+        else { g.fillStyle = '#6a4a2a'; g.fillRect(x - 6, 560, 12, 92); g.fillStyle = day < 0.8 ? '#4aa04a' : '#3a6a4a'; g.beginPath(); g.arc(x, 548, 34 - k * 4, 0, 7); g.arc(x - 20, 568, 24, 0, 7); g.arc(x + 20, 568, 24, 0, 7); g.fill(); } });
+      g.fillStyle = LOC.ground[0]; g.fillRect(0, 652, 1280, 68); g.fillStyle = LOC.ground[1]; for (let x = 0; x < 1280; x += 14) g.fillRect(x, 652, 7, 5);
       g.fillStyle = '#d8b088'; g.fillRect(0, 610, 140, 6); for (let x = 6; x < 140; x += 22) g.fillRect(x, 596, 6, 56); // fence
       // roof + chimney (smoking while he's home)
-      g.fillStyle = '#a84a3a'; g.beginPath(); g.moveTo(HX0 - 40, 92); g.lineTo(640, 50); g.lineTo(HX1 + 40, 92); g.closePath(); g.fill(); g.fillStyle = '#8a3a2a'; for (let y = 70; y < 92; y += 10) g.fillRect(640 - (y - 50) * 12, y, (y - 50) * 24, 3);
+      g.fillStyle = LOC.roof[0]; g.beginPath(); g.moveTo(HX0 - 40, 92); g.lineTo(640, 50); g.lineTo(HX1 + 40, 92); g.closePath(); g.fill(); g.fillStyle = LOC.roof[1]; for (let y = 70; y < 92; y += 10) g.fillRect(640 - (y - 50) * 12, y, (y - 50) * 24, 3);
       g.fillStyle = '#7a5a4a'; g.fillRect(980, 52, 40, 50); for (let k = 0; k < 4; k++) { const q = (t * 0.4 + k * 0.25) % 1; g.fillStyle = `rgba(220,220,220,${0.5 * (1 - q)})`; g.beginPath(); g.arc(1000 + Math.sin(q * 6 + k) * 10 + q * 30, 46 - q * 60, 8 + q * 14, 0, 7); g.fill(); }
       g.drawImage(this.houseLayer(), 0, 0, 1280, 720);
       // windows show the sky outside
@@ -343,6 +371,9 @@
           MGH.text(g, `${cur ? '▶' : '  '} ${ACTICON[id]} ${ACTNAME[id]}`, x0 + 10, y + 1, 13, cur ? '#5a2a10' : '#6a5a4a', 'left', 'bold');
           if (S.set[id] !== undefined) MGH.text(g, '😈', x0 + 114, y + 1, 13, '#fff', 'center'); } }
       S.fx.forEach(f => { const y = FLOORS[f.f] - 130 - f.t * 40; g.globalAlpha = Math.max(0, 1 - f.t / 1.4); MGH.text(g, f.txt, f.x, y, 26, f.c, 'center', 'bold'); if (f.k === 'boom') MGH.text(g, '💥', f.x + 30, y + 10, 30, '#fff', 'center'); g.globalAlpha = 1; });
+      if (LOC.id === 'lodge') { g.fillStyle = 'rgba(255,255,255,0.85)'; for (let k = 0; k < 60; k++) { const x = (k * 137 + Math.sin(t + k) * 20 + t * 14) % 1280, y = 40 + ((k * 89 + t * (40 + k % 5 * 8)) % 680); g.beginPath(); g.arc(x, y, 1.5 + k % 3, 0, 7); g.fill(); } }
+      if (LOC.id === 'hotel') { g.fillStyle = '#1a3a5a'; MGH.rr(g, 560, 56, 160, 26, 8); g.fill(); MGH.text(g, '★ HOTEL ★', 640, 75, 15, '#ffe680', 'center', 'bold'); }
+      if (t < 3.5) { g.globalAlpha = Math.min(1, (3.5 - t) / 0.6); MGH.label(g, LOC.name, 640, 360, 44, '#ffe680'); MGH.text(g, `prank the grumpy ${LOC.who}!`, 640, 404, 20, '#fff', 'center', 'bold'); g.globalAlpha = 1; }
     },
   });
 })();

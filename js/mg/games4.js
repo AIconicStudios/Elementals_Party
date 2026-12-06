@@ -60,13 +60,17 @@ MG.def({
 // 36 ---------------------------------------------------------------- Balance Beam
 MG.def({
   id: 'beam', name: 'Balance Beam', type: 'Skill', controls: 'Left/Right', dur: 45,
-  how: 'Walk a swaying beam while gusts of wind push you. Falling is out.',
+  how: 'Keep your balance with LEFT / RIGHT — lean against whatever pushes you. Some rounds you walk a swaying beam high above a canyon while gusts of wind shove you; other rounds you ride a bucking MECHANICAL BULL: watch it shudder and the arrow just before each buck, spin or jolt, and lean the other way. Fall off and you\'re out. Last one up wins.',
   wins: 'Last one on the beam.',
   init(m, S) {
-    S.gusts = []; for (let t = 1; t < 46; t += R.range(1.2, 3)) S.gusts.push({ t, f: R.range(-1, 1) * (0.9 + t * 0.03), d: R.range(0.5, 1.2) });
+    S.bull = Math.random() < 0.5; S.gusts = [];
+    if (S.bull) { for (let t = 1.6; t < 46;) { const k = R.pick(['buck', 'rear', 'left', 'right', 'spin', 'buck', 'rear']), d = k === 'spin' ? R.range(1.2, 1.8) : R.range(0.45, 0.8), a = 1.25 + t * 0.035;
+        S.gusts.push({ t, k, f: k === 'buck' || k === 'right' ? a : k === 'spin' ? a * 0.8 : -a, d }); t += d + R.range(0.35, 1.1) * Math.max(0.45, 1 - t / 60); } }
+    else for (let t = 1; t < 46; t += R.range(1.2, 3)) S.gusts.push({ t, f: R.range(-1, 1) * (0.9 + t * 0.03), d: R.range(0.5, 1.2) });
     S.p = [0, 1, 2, 3].map(() => ({ a: R.range(-0.03, 0.03), w: 0, alive: true, outT: 0, lag: [] }));
   },
-  gust(S, t) { let f = 0; for (const g of S.gusts) if (t >= g.t && t < g.t + g.d) f += g.f; return f; },
+  gust(S, t) { let f = 0; for (const g of S.gusts) if (t >= g.t && t < g.t + g.d) { const q = (t - g.t) / g.d; f += g.k === 'spin' ? g.f * Math.sin(q * Math.PI * 4) : g.k ? g.f * Math.sin(q * Math.PI) * 1.5 : g.f; } return f; },
+  next(S, t) { return S.gusts.find(g => g.t > t && g.t - t < 0.45); },
   update(m, S, dt) {
     const gf = this.gust(S, m.t);
     S.p.forEach((p, i) => {
@@ -75,7 +79,7 @@ MG.def({
       p.w += (Math.sin(p.a) * 3.2 + gf * 1.6 + ctrl * 4.2) * dt;
       p.w *= (1 - 1.2 * dt);
       p.a += p.w * dt;
-      if (Math.abs(p.a) > 0.95) { MGH.burst(i * 320 + 160 + Math.sign(p.a) * 120, 500, [m.players[i].color, '#fff'], 24, { speed: 280, grav: 600 }); MGH.shake(6); p.alive = false; p.outT = m.t; if (!m.bot(i)) Sfx.bad(); }
+      if (Math.abs(p.a) > 0.95) { MGH.burst(i * 320 + 160 + Math.sign(p.a) * 120, S.bull ? 620 : 500, S.bull ? ['#c8a070', '#fff'] : [m.players[i].color, '#fff'], 24, { speed: 280, grav: 600 }); MGH.shake(6); p.alive = false; p.outT = m.t; p.fd = Math.sign(p.a); if (!m.bot(i)) Sfx.bad(); }
     });
     if (S.p.filter(p => p.alive).length <= 1) m.finish(this.score(m, S));
   },
@@ -83,13 +87,15 @@ MG.def({
     const p = S.p[i];
     p.lag.push(p.a + p.w * 0.45); if (p.lag.length > 6 + i * 2) p.lag.shift();
     const est = p.lag[0] + R.range(-0.04, 0.04);
-    const skill = 1 - m.t / 120;
+    const skill = 1 - m.t / 120, nx = S.bull && this.next(S, m.t);
+    if (nx && nx.k !== 'spin' && Math.random() < 0.5 + i * 0.1) { MGH.setLR(m, i, -Math.sign(nx.f)); return; }
     MGH.setLR(m, i, Math.abs(est) < 0.04 ? 0 : (Math.random() < skill ? -Math.sign(est) : Math.sign(est)));
   },
   score(m, S) { return S.p.map(p => p.alive ? 1000 : p.outT); },
   fmt(s) { return s >= 999 ? 'Still standing' : `fell at ${s.toFixed(1)}s`; },
   hud(m, S, i) { return S.p[i].alive ? 'balanced' : 'fell'; },
   draw(m, S, g) {
+    if (S.bull) return this.drawBull(m, S, g);
     MGH.scene(g, 'sky', m.t);
     const gf = this.gust(S, m.t);
     // canyon far below
@@ -112,71 +118,183 @@ MG.def({
       if (Math.abs(p.a) > 0.5) MGH.emoji(g, '💦', hx + 30, hy - 40, 20);
     });
   },
+  // ---- the rodeo: a mechanical bull per lane, seen side-on (bucks forward = rider thrown right, rears = thrown left)
+  drawBull(m, S, g) {
+    GX.blit(g, GX.bake('rodeo', g => {
+      g.fillStyle = MGH.grad(g, 0, 420, ['#1a1030', '#3a1e3a']); g.fillRect(0, 0, 1280, 420);
+      for (let k = 0; k < 6; k++) { const x = 110 + k * 212; g.fillStyle = '#2a2a34'; g.fillRect(x - 3, 0, 6, 70); const rg = g.createRadialGradient(x, 74, 2, x, 74, 260); rg.addColorStop(0, 'rgba(255,230,170,0.35)'); rg.addColorStop(1, 'rgba(255,230,170,0)'); g.fillStyle = rg; g.fillRect(x - 260, 74, 520, 560); g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(x, 74, 9, 0, 7); g.fill(); }
+      // crowd behind the rails
+      for (let row = 0; row < 4; row++) for (let k = 0; k < 46; k++) { const x = k * 28 + (row % 2) * 14, y = 250 + row * 26; g.fillStyle = ['#c84a3a', '#e8b84a', '#4a8ac8', '#8a5ac8', '#5ab86a', '#e8e0d0'][(k * 7 + row) % 6]; MGH.rr(g, x - 8, y, 16, 16, 5); g.fill(); g.fillStyle = ['#ffd9b0', '#e0a878', '#a8704a', '#6a4430'][(k + row) % 4]; g.beginPath(); g.arc(x, y - 4, 6, 0, 7); g.fill();
+        if ((k + row) % 5 === 0) { g.fillStyle = '#8a5a2a'; g.beginPath(); g.ellipse(x, y - 9, 10, 3, 0, 0, 7); g.fill(); g.fillRect(x - 5, y - 15, 10, 6); } }
+      // wooden rail fence
+      g.fillStyle = '#5a3a1e'; g.fillRect(0, 352, 1280, 12); g.fillRect(0, 384, 1280, 12); for (let x = 20; x < 1280; x += 90) { g.fillStyle = '#4a2e16'; g.fillRect(x, 340, 12, 90); }
+      // dirt arena floor
+      g.fillStyle = MGH.grad(g, 420, 720, ['#b0794a', '#7a4a26']); g.fillRect(0, 420, 1280, 300);
+      let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 900; k++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,220,170,0.12)' : 'rgba(60,30,10,0.14)'; g.fillRect(rnd() * 1280, 420 + rnd() * 300, 3, 2); }
+      // padded crash mats around each bull
+      for (let i = 0; i < 4; i++) { const cx = i * 320 + 160; g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(cx, 640, 150, 34, 0, 0, 7); g.fill(); g.fillStyle = '#2a5ac8'; g.beginPath(); g.ellipse(cx, 634, 146, 30, 0, 0, 7); g.fill(); g.strokeStyle = '#ffd34d'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, 634, 140, 26, 0, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,0.15)'; g.beginPath(); g.ellipse(cx - 30, 626, 80, 10, 0, 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(0,0,0,0.55)'; MGH.rr(g, 470, 54, 340, 44, 14); g.fill(); MGH.text(g, '🤠 RODEO ROUND 🤠', 640, 85, 26, '#ffd34d', 'center', 'bold');
+    }));
+    const f = this.gust(S, m.t), nx = this.next(S, m.t);
+    S.p.forEach((p, i) => {
+      const cx = i * 320 + 160, base = 620, pv = { x: cx, y: base - 96 };
+      const shud = nx ? Math.sin(m.t * 70) * 2.2 : 0, pitch = clamp(-f * 0.16, -0.42, 0.42) + (nx ? Math.sin(m.t * 60) * 0.02 : 0), sway = Math.sin(m.t * 3 + i) * 0.03;
+      // pedestal + hydraulic post
+      g.fillStyle = '#2a2a30'; MGH.rr(g, cx - 46, base - 10, 92, 18, 6); g.fill(); g.fillStyle = '#4a4a54'; MGH.rr(g, cx - 34, base - 18, 68, 10, 4); g.fill();
+      g.fillStyle = MGH.grad(g, base - 92, base - 16, ['#c8ccd4', '#6a6e78']); g.fillRect(cx - 9, base - 92, 18, 76); g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(cx - 6, base - 90, 3, 70);
+      g.save(); g.translate(pv.x + shud, pv.y); g.rotate(pitch + sway); g.scale(1.25, 1.25);
+      this.bullBody(g, m.t + i, f, !!nx);
+      // rider on the saddle, leaning with p.a
+      if (p.alive) { g.save(); g.translate(-4, -42); g.rotate(p.a - pitch * 0.4); const pl = m.players[i], up = Math.sin(m.t * 8 + i) * 0.3;
+        Char.draw(g, 0, -36, 28, pl.el.id, pl.color, { mood: MGH.persona(Math.abs(p.a) > 0.5 ? 'scared' : Math.abs(p.a) > 0.25 ? 'nervous' : 'excited', pl.el.id), seed: i * 1.7, t: m.t, look: { x: 1, y: 0.2 }, noShadow: true,
+          feet: [{ x: -0.5, lift: 0.55, tip: 0.5 }, { x: 0.45, lift: 0.55, tip: -0.4 }], hands: { n: { x: -0.3 + up * 0.3, y: -2.5 - Math.abs(up) * 0.2, d: 260, o: true, m: false }, f: { x: -1.0, y: 0.75, d: 160, o: false, m: true } } });
+        g.restore(); }
+      g.restore();
+      if (!p.alive) { const q = Math.min(1, (m.t - p.outT) / 0.6), x = cx + p.fd * (40 + q * 90), y = 600 - Math.sin(q * Math.PI) * 120 + (1 - q) * -40; const pl = m.players[i];
+        g.save(); g.translate(x, y); g.rotate(q < 1 ? q * 6 * p.fd : p.fd * 1.4); Char.draw(g, 0, -20, 24, pl.el.id, pl.color, { mood: 'dizzy', seed: i * 1.7, t: m.t, noShadow: true }); g.restore();
+        if (q >= 1) MGH.label(g, '💫 thrown!', cx, 690, 20, '#fff'); }
+      if (nx && p.alive) { const dir = nx.k === 'spin' ? 0 : Math.sign(nx.f); g.fillStyle = 'rgba(0,0,0,0.55)'; MGH.rr(g, cx - 54, 296, 108, 30, 10); g.fill(); MGH.text(g, dir > 0 ? 'BUCK ➜' : dir < 0 ? '⬅ REAR' : '↺ SPIN', cx, 318, 17, '#ffd34d', 'center', 'bold'); }
+      // balance meter
+      g.fillStyle = 'rgba(0,0,0,0.5)'; MGH.rr(g, cx - 80, 334, 160, 12, 6); g.fill(); g.fillStyle = Math.abs(p.a) > 0.6 ? '#ff5a4a' : Math.abs(p.a) > 0.3 ? '#ffd34d' : '#6aff8a'; g.beginPath(); g.arc(cx + clamp(p.a / 0.95, -1, 1) * 74, 340, 7, 0, 7); g.fill();
+    });
+  },
+  bullBody(g, t, f, ready) { // a glossy black mechanical bull facing right; pivot at the saddle
+    const kick = clamp(f * 0.25, -0.4, 0.4);
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(0, 6, 70, 10, 0, 0, 7); g.fill();
+    // legs (stiff, mounted)
+    g.fillStyle = '#16141a'; for (const [lx, a] of [[-44, -kick], [-30, -kick * 0.6], [34, kick * 0.5], [48, kick]]) { g.save(); g.translate(lx, -8); g.rotate(a * 0.5); MGH.rr(g, -6, 0, 12, 34, 5); g.fill(); g.fillStyle = '#8a8a94'; g.fillRect(-7, 30, 14, 6); g.fillStyle = '#16141a'; g.restore(); }
+    // body
+    const bg = g.createLinearGradient(0, -52, 0, 8); bg.addColorStop(0, '#4a4650'); bg.addColorStop(0.35, '#1e1c22'); bg.addColorStop(1, '#0c0a0e'); g.fillStyle = bg;
+    g.beginPath(); g.moveTo(-66, -14); g.quadraticCurveTo(-70, -48, -36, -50); g.quadraticCurveTo(0, -58, 34, -50); g.quadraticCurveTo(62, -46, 66, -20); g.quadraticCurveTo(60, 4, 30, 2); g.lineTo(-40, 2); g.quadraticCurveTo(-64, 0, -66, -14); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.ellipse(-6, -44, 40, 5, -0.05, 0, 7); g.fill();
+    // panel seams + rivets
+    g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-24, -52); g.quadraticCurveTo(-30, -22, -22, 2); g.moveTo(26, -52); g.quadraticCurveTo(32, -24, 24, 2); g.stroke();
+    g.fillStyle = '#9a9aa4'; for (const [rx, ry] of [[-22, -40], [-26, -20], [24, -40], [28, -20]]) { g.beginPath(); g.arc(rx, ry, 1.8, 0, 7); g.fill(); }
+    // tail (a steel cable with a tuft)
+    g.strokeStyle = '#2a2830'; g.lineWidth = 3; g.beginPath(); g.moveTo(-64, -36); g.quadraticCurveTo(-84, -30 + Math.sin(t * 9) * 8, -86, -8); g.stroke(); g.fillStyle = '#3a3640'; g.beginPath(); g.ellipse(-86, -6, 4, 8, 0.2, 0, 7); g.fill();
+    // head: lowered when about to buck
+    g.save(); g.translate(62, -30); g.rotate((ready ? 0.35 : 0.1) + kick * 0.4);
+    const hg = g.createLinearGradient(0, -22, 0, 22); hg.addColorStop(0, '#3a3640'); hg.addColorStop(1, '#0e0c10'); g.fillStyle = hg;
+    g.beginPath(); g.moveTo(-6, -20); g.quadraticCurveTo(30, -24, 38, -2); g.quadraticCurveTo(40, 18, 22, 20); g.quadraticCurveTo(0, 22, -8, 10); g.fill();
+    g.fillStyle = '#2a262c'; g.beginPath(); g.ellipse(32, 8, 9, 7, 0, 0, 7); g.fill(); g.fillStyle = '#000'; g.beginPath(); g.arc(34, 7, 1.8, 0, 7); g.arc(29, 10, 1.8, 0, 7); g.fill();
+    g.strokeStyle = '#c8c8d0'; g.lineWidth = 2; g.beginPath(); g.arc(31, 13, 5, 0.2, 2.8); g.stroke(); // nose ring
+    // horns
+    g.fillStyle = '#f0e6cc'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(4, -16 + s * 2); g.quadraticCurveTo(-4 + s * 2, -38, 14 + s * 6, -44); g.quadraticCurveTo(4, -30, 12, -14); g.fill(); }
+    // glowing eye
+    g.save(); g.globalCompositeOperation = 'lighter'; const eg = g.createRadialGradient(18, -6, 0, 18, -6, ready ? 12 : 7); eg.addColorStop(0, ready ? 'rgba(255,60,30,0.95)' : 'rgba(255,90,40,0.7)'); eg.addColorStop(1, 'rgba(255,60,30,0)'); g.fillStyle = eg; g.beginPath(); g.arc(18, -6, 12, 0, 7); g.fill(); g.restore();
+    g.fillStyle = ready ? '#ffdd88' : '#ff7a3a'; g.beginPath(); g.arc(18, -6, 2.6, 0, 7); g.fill();
+    g.restore();
+    // saddle + grip handle
+    g.fillStyle = '#7a3e1a'; g.beginPath(); g.moveTo(-26, -52); g.quadraticCurveTo(-4, -62, 22, -52); g.lineTo(18, -40); g.quadraticCurveTo(-4, -46, -22, -40); g.fill();
+    g.fillStyle = '#c8783a'; g.fillRect(-26, -44, 4, 18); g.fillRect(18, -44, 4, 18); g.strokeStyle = '#d8d8e0'; g.lineWidth = 3; g.beginPath(); g.arc(-14, -56, 5, Math.PI, 0); g.stroke();
+  },
 });
 
 // 37 ---------------------------------------------------------------- Slingshot
 MG.def({
   id: 'sling', name: 'Slingshot', type: 'Skill', controls: 'Cursor', cursor: true,
-  how: 'Aim with your cursor and fire at the moving targets. Stones take a moment to fly. Three shots.',
+  how: 'Aim with your cursor and press A to fire at the targets sliding along the fence rails — stones take a moment to fly, so lead your shot. Bullseye 5, middle 3, edge 1. Now and then a GOLDEN target zips across the sky: hit it for 8, or 15 dead centre! Five stones each.',
   wins: 'Highest total score.',
   init(m, S) {
-    S.tg = [0, 1, 2].map(k => ({ y: 150 + k * 120, x: R.range(100, 1180), v: (k % 2 ? -1 : 1) * (170 + k * 60) }));
-    S.shots = [3, 3, 3, 3]; S.pts = [0, 0, 0, 0]; S.stones = []; S.cd = [0, 0, 0, 0]; S.hits = []; S.bt = [0, 1, 2, 3].map(() => R.range(1, 3));
+    S.tg = [0, 1, 2].map(k => ({ y: 170 + k * 125, x: R.range(100, 1180), v: (k % 2 ? -1 : 1) * (150 + k * 55), wob: 0 }));
+    S.shots = [5, 5, 5, 5]; S.pts = [0, 0, 0, 0]; S.stones = []; S.cd = [0, 0, 0, 0]; S.hits = []; S.bt = [0, 1, 2, 3].map(() => R.range(1, 3)); S.dents = [];
+    S.gold = null; S.goldT = R.range(4, 7);
   },
   tpos(T, t) { let x = T.x + T.v * t; const span = 1080; x = ((x - 100) % (2 * span) + 2 * span) % (2 * span); return x > span ? 100 + 2 * span - x : 100 + x; },
   update(m, S, dt) {
+    S.goldT -= dt;
+    if (!S.gold && S.goldT <= 0) { const d = R.pick([-1, 1]); S.gold = { x: d > 0 ? -40 : 1320, y: R.range(120, 260), v: d * R.range(330, 420), t: 0 }; Sfx.tone(1320, 0.12, 'triangle', 0.06, 400); }
+    if (S.gold) { const G = S.gold; G.t += dt; G.x += G.v * dt; if (G.x < -80 || G.x > 1360) { S.gold = null; S.goldT = R.range(5, 9); } }
+    S.tg.forEach(T => { T.wob = Math.max(0, T.wob - dt); });
     for (let i = 0; i < 4; i++) {
       S.cd[i] -= dt;
       if (S.shots[i] > 0 && S.cd[i] <= 0 && m.pressed(i, 'a') && m.cur[i].y < 560) {
-        S.shots[i]--; S.cd[i] = 0.8;
-        S.stones.push({ i, sx: 160 + i * 320, sy: 680, tx: m.cur[i].x, ty: m.cur[i].y, t: 0 });
+        S.shots[i]--; S.cd[i] = 0.7; S.snap = S.snap || [0, 0, 0, 0]; S.snap[i] = 0.25;
+        S.stones.push({ i, sx: 160 + i * 320, sy: 640, tx: m.cur[i].x, ty: m.cur[i].y, t: 0 });
         if (!m.bot(i)) Sfx.tone(250, 0.1, 'triangle', 0.06, 200);
       }
     }
+    if (S.snap) S.snap = S.snap.map(v => Math.max(0, v - dt));
     for (const s of S.stones) {
       s.t += dt / 0.45;
       if (s.t >= 1 && !s.done) {
-        s.done = true;
-        let best = 0;
-        S.tg.forEach(T => { const d = dist(s.tx, s.ty, this.tpos(T, m.t), T.y); const p = d < 12 ? 5 : d < 28 ? 3 : d < 46 ? 1 : 0; best = Math.max(best, p); });
-        S.pts[s.i] += best; S.hits.push({ x: s.tx, y: s.ty, p: best, t: 0, i: s.i });
-        MGH.burst(s.tx, s.ty, best ? ['#ff3b3b', '#fff', '#ffe680'] : ['#8a7765', '#5a4a3a'], best ? 26 : 10, { speed: best ? 340 : 160, kind: best === 5 ? 'spark' : 'dot', size: 3 }); if (best === 5) { MGH.shake(5); MGH.ring(s.tx, s.ty, '#ffe680', 10, 80); }
-        if (best) Sfx.coin();
+        s.done = true; let best = 0, gold = false, hitT = null;
+        S.tg.forEach(T => { const d = dist(s.tx, s.ty, this.tpos(T, m.t), T.y); const p = d < 12 ? 5 : d < 28 ? 3 : d < 46 ? 1 : 0; if (p > best) { best = p; hitT = T; } });
+        if (S.gold) { const d = dist(s.tx, s.ty, S.gold.x, S.gold.y); if (d < 30) { best = d < 11 ? 15 : 8; gold = true; } }
+        S.pts[s.i] += best; S.hits.push({ x: s.tx, y: s.ty, p: best, t: 0, i: s.i, gold });
+        if (hitT && !gold) { hitT.wob = 0.5; S.dents.push({ T: hitT, dx: s.tx - this.tpos(hitT, m.t), dy: s.ty - hitT.y }); }
+        if (gold) { const G = S.gold; MGH.burst(G.x, G.y, ['#ffe680', '#fff', '#ffb020'], 40, { speed: 420, kind: 'spark', size: 4 }); MGH.ring(G.x, G.y, '#ffe680', 12, 120); MGH.shake(7); Sfx.star ? Sfx.star() : Sfx.coin(); S.gold = null; S.goldT = R.range(5, 9); }
+        else { MGH.burst(s.tx, s.ty, best ? ['#ff3b3b', '#fff', '#ffe680'] : ['#8a7765', '#5a4a3a'], best ? 22 : 10, { speed: best ? 300 : 160, kind: best === 5 ? 'spark' : 'dot', size: 3 }); if (best === 5) { MGH.shake(4); MGH.ring(s.tx, s.ty, '#ffe680', 10, 80); } if (best) Sfx.coin(); }
       }
     }
     S.stones = S.stones.filter(s => !s.done);
-    S.hits.forEach(h => { h.t += dt; }); S.hits = S.hits.filter(h => h.t < 1);
+    S.hits.forEach(h => { h.t += dt; }); S.hits = S.hits.filter(h => h.t < 1.1);
     if (S.shots.every(s => s === 0) && !S.stones.length) m.finish(S.pts.slice());
-    if (m.t > 40) m.finish(S.pts.slice());
+    if (m.t > 45) m.finish(S.pts.slice());
   },
   bot(m, S, i, dt) {
     const v = m.vin[i]; v.a = false;
     if (S.shots[i] <= 0) return;
     if (!S.btT) S.btT = [0, 1, 2, 3].map(() => R.int(0, 2));
-    const T = S.tg[S.btT[i]];
-    const px = this.tpos(T, m.t + 0.45 + R.range(-0.02, 0.02)) + R.range(-14, 14);
-    const there = m.botCursor(i, px, T.y + R.range(-8, 8), 1500);
+    const G = S.gold, goGold = G && G.x > 150 && G.x < 1130 && Math.random() < 0.6;
+    const px = goGold ? G.x + G.v * 0.45 + R.range(-22, 22) : this.tpos(S.tg[S.btT[i]], m.t + 0.45 + R.range(-0.02, 0.02)) + R.range(-14, 14), py = goGold ? G.y + R.range(-8, 8) : S.tg[S.btT[i]].y + R.range(-8, 8);
+    const there = m.botCursor(i, px, py, 1700);
     S.bt[i] -= dt;
-    if (there && S.bt[i] <= 0 && S.cd[i] <= 0) { v.a = true; S.bt[i] = R.range(1.2, 3); S.btT[i] = R.int(0, 2); }
+    if (there && (S.bt[i] <= 0 || goGold) && S.cd[i] <= 0) { v.a = true; S.bt[i] = R.range(1.6, 4); S.btT[i] = R.int(0, 2); }
   },
   score(m, S) { return S.pts.slice(); },
   hud(m, S, i) { return `${S.pts[i]} (${S.shots[i]} left)`; },
-  draw(m, S, g) {
-    MGH.scene(g, 'meadow', m.t);
-    S.tg.forEach(T => {
-      const x = this.tpos(T, m.t);
-      g.fillStyle = '#7a4a22'; g.fillRect(x - 4, T.y + 40, 8, 60);
-      MGH.shadow(g, x, T.y + 100, 30, 0.25);
-      [50, 38, 26, 14].forEach((r, k) => { g.fillStyle = ['#fff', '#e33', '#fff', '#e33'][k]; g.beginPath(); g.arc(x, T.y, r, 0, 7); g.fill(); });
-      g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 2; g.beginPath(); g.arc(x, T.y, 50, 0, 7); g.stroke();
-      MGH.glow(g, x, T.y, 20, 'rgba(255,240,140,0.5)');
+  bake() {
+    return GX.bake('sling2', g => {
+      g.fillStyle = MGH.grad(g, 0, 470, ['#5ab0f0', '#bfe6ff']); g.fillRect(0, 0, 1280, 470);
+      g.fillStyle = 'rgba(255,255,230,0.9)'; g.beginPath(); g.arc(1120, 80, 40, 0, 7); g.fill();
+      for (const [x, y, s] of [[180, 70, 1], [560, 50, 0.8], [880, 100, 0.7]]) MGH.cloud(g, x, y, s);
+      g.fillStyle = '#8ac46a'; g.beginPath(); g.moveTo(0, 470); for (let x = 0; x <= 1280; x += 40) g.lineTo(x, 400 - Math.sin(x * 0.006) * 40 - Math.sin(x * 0.017) * 14); g.lineTo(1280, 470); g.fill();
+      g.fillStyle = '#6aaa4a'; g.beginPath(); g.moveTo(0, 520); for (let x = 0; x <= 1280; x += 40) g.lineTo(x, 455 - Math.sin(x * 0.009 + 1) * 22); g.lineTo(1280, 520); g.fill();
+      for (let k = 0; k < 9; k++) { const x = 60 + k * 150, y = 430 - Math.sin(x * 0.009 + 1) * 22; g.fillStyle = '#5a3a1e'; g.fillRect(x - 4, y - 30, 8, 30); g.fillStyle = ['#3e8a3a', '#4a9a44'][k % 2]; g.beginPath(); g.arc(x, y - 44, 26, 0, 7); g.arc(x - 16, y - 32, 18, 0, 7); g.arc(x + 16, y - 32, 18, 0, 7); g.fill(); g.fillStyle = '#e83a3a'; for (let a = 0; a < 4; a++) { g.beginPath(); g.arc(x - 14 + a * 9, y - 46 + (a % 2) * 12, 3.5, 0, 7); g.fill(); } }
+      g.fillStyle = MGH.grad(g, 500, 720, ['#7ab85a', '#4a8a3a']); g.fillRect(0, 500, 1280, 220);
+      for (let k = 0; k < 400; k++) { const x = (k * 97) % 1280, y = 520 + (k * 53) % 200; g.strokeStyle = 'rgba(30,80,20,0.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2, y - 6); g.stroke(); }
+      // fence rails the targets slide along
+      [170, 295, 420].forEach(y => { const ry = y + 58; g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(0, ry + 8, 1280, 6); g.fillStyle = MGH.grad(g, ry - 6, ry + 8, ['#d8a868', '#8a5a2a']); g.fillRect(0, ry - 6, 1280, 14); for (let x = 30; x < 1280; x += 140) { g.fillStyle = '#7a4a22'; g.fillRect(x - 6, ry - 10, 12, 30); } });
+      // firing line
+      g.fillStyle = '#c8a068'; g.fillRect(0, 600, 1280, 8); g.fillStyle = 'rgba(255,255,255,0.5)'; for (let x = 0; x < 1280; x += 40) g.fillRect(x, 602, 20, 3);
     });
-    for (let i = 0; i < 4; i++) { const x = 160 + i * 320; g.strokeStyle = '#7a4a22'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, 712); g.lineTo(x, 680); g.lineTo(x - 22, 650); g.moveTo(x, 680); g.lineTo(x + 22, 650); g.stroke(); g.strokeStyle = m.players[i].color; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 22, 650); g.lineTo(x, 664); g.lineTo(x + 22, 650); g.stroke(); g.lineCap = 'butt';
-      MGH.text(g, '●'.repeat(Math.max(0, S.ammo ? S.ammo[i] : 0)), x, 710, 14, '#fff');
+  },
+  target(g, x, y, wob, t) {
+    g.save(); g.translate(x, y); g.rotate(Math.sin(t * 40) * wob * 0.15);
+    g.fillStyle = '#5a3a1e'; g.fillRect(-5, 30, 10, 30);
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(4, 4, 52, 52, 0, 0, 7); g.fill();
+    g.fillStyle = '#8a5a2a'; g.beginPath(); g.arc(0, 0, 52, 0, 7); g.fill(); g.fillStyle = '#b07a3a'; g.beginPath(); g.arc(0, 0, 49, 0, 7); g.fill();
+    [46, 35, 24, 12].forEach((r, k) => { g.fillStyle = ['#f8f4ea', '#e8402a', '#f8f4ea', '#e8402a'][k]; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); });
+    g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.ellipse(-14, -18, 18, 9, -0.6, 0, 7); g.fill();
+    g.restore();
+  },
+  draw(m, S, g) {
+    GX.blit(g, this.bake());
+    S.tg.forEach(T => { const x = this.tpos(T, m.t); this.target(g, x, T.y, T.wob, m.t);
+      S.dents.filter(d => d.T === T).forEach(d => { g.fillStyle = 'rgba(40,20,10,0.65)'; g.beginPath(); g.arc(x + d.dx, T.y + d.dy, 3.5, 0, 7); g.fill(); }); });
+    if (S.gold) { const G = S.gold, x = G.x, y = G.y + Math.sin(G.t * 6) * 10;
+      for (let k = 1; k < 8; k++) { g.fillStyle = `rgba(255,220,90,${0.35 - k * 0.04})`; g.beginPath(); g.arc(x - Math.sign(G.v) * k * 14, y + Math.sin((G.t - k * 0.04) * 6) * 10 - Math.sin(G.t * 6) * 10, 22 - k * 2, 0, 7); g.fill(); }
+      MGH.glow(g, x, y, 60, 'rgba(255,220,90,0.55)');
+      for (const s of [-1, 1]) { g.save(); g.translate(x + s * 26, y - 4); g.rotate(s * (0.4 + Math.sin(G.t * 30) * 0.5)); g.fillStyle = 'rgba(255,255,240,0.9)'; g.beginPath(); g.ellipse(s * 12, 0, 16, 7, 0, 0, 7); g.fill(); g.restore(); }
+      [26, 18, 10].forEach((r, k) => { g.fillStyle = ['#ffd84a', '#ffb020', '#fff4b0'][k]; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+      g.strokeStyle = '#c88a10'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 26, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(x - 8, y - 10, 8, 4, -0.6, 0, 7); g.fill();
+      for (let k = 0; k < 3; k++) { const a = G.t * 5 + k * 2.1; MGH.text(g, '✦', x + Math.cos(a) * 36, y + Math.sin(a) * 30, 14, '#fff8c0', 'center', 'bold'); }
+      MGH.text(g, 'GOLD! ×15', x, y - 40, 16, '#fff3a0', 'center', 'bold'); }
+    for (let i = 0; i < 4; i++) { const x = 160 + i * 320, c = m.players[i].color, cur = m.cur[i], ang = Math.atan2(cur.y - 640, cur.x - x), pull = S.shots[i] > 0 && !(S.snap && S.snap[i] > 0) ? 22 : 0;
+      const px = x - Math.cos(ang) * pull, py = 642 - Math.sin(ang) * pull;
+      // wooden Y-frame with a leather pouch on the band
+      g.strokeStyle = '#6a3e1a'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, 712); g.lineTo(x, 668); g.lineTo(x - 24, 630); g.moveTo(x, 668); g.lineTo(x + 24, 630); g.stroke();
+      g.strokeStyle = '#9a6a3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 2, 708); g.lineTo(x - 2, 670); g.stroke();
+      g.strokeStyle = c; g.lineWidth = 3.5; g.beginPath(); g.moveTo(x - 24, 630); g.lineTo(px, py); g.lineTo(x + 24, 630); g.stroke();
+      g.fillStyle = '#5a3a1e'; g.beginPath(); g.ellipse(px, py, 9, 6, ang, 0, 7); g.fill(); if (pull) { g.fillStyle = '#9a9a9a'; g.beginPath(); g.arc(px, py - 1, 4.5, 0, 7); g.fill(); }
+      for (let k = 0; k < 5; k++) { g.fillStyle = k < S.shots[i] ? '#b8b8b8' : 'rgba(0,0,0,0.25)'; g.beginPath(); g.arc(x - 70 + k * 12, 700, 4.5, 0, 7); g.fill(); }
+      MGH.text(g, String(S.pts[i]), x + 100, 704, 22, c, 'center', 'bold');
       const lastHit = S.hits.filter(h => h.i === i).pop();
-      MGH.av(g, m, i, x + 54, 686, 18, lastHit ? (lastHit.p ? 'cheer' : 'hurt') : 'determined', { look: { x: (m.cur[i].x - x) / 400, y: -1 } }); }
-    for (const s of S.stones) { const x = lerp(s.sx, s.tx, s.t), y = lerp(s.sy, s.ty, s.t) - Math.sin(s.t * Math.PI) * 60; MGH.rock(g, x, y, 7 + (1 - s.t) * 4, 3, '#9a9a9a', s.t * 10); }
-    S.hits.forEach(h => MGH.label(g, h.p ? '+' + h.p : 'miss', h.x, h.y - h.t * 40, 22, h.p ? m.players[h.i].color : '#ccc'));
+      MGH.av(g, m, i, x + 54, 690, 18, lastHit ? (lastHit.p ? 'cheer' : 'hurt') : 'determined', { look: { x: (cur.x - x) / 400, y: -1 } }); }
+    for (const s of S.stones) { const x = lerp(s.sx, s.tx, s.t), y = lerp(s.sy, s.ty, s.t) - Math.sin(s.t * Math.PI) * 60; g.fillStyle = 'rgba(0,0,0,0.15)'; g.beginPath(); g.ellipse(x, lerp(640, s.ty + 60, s.t), 8, 3, 0, 0, 7); g.fill(); MGH.rock(g, x, y, 7 + (1 - s.t) * 4, 3, '#9a9a9a', s.t * 10); }
+    S.hits.forEach(h => MGH.label(g, h.p ? (h.gold ? '★ +' : '+') + h.p : 'miss', h.x, h.y - h.t * 40, h.gold ? 30 : 22, h.gold ? '#ffe14d' : h.p ? m.players[h.i].color : '#ccc'));
     MGH.cursors(m, g);
   },
 });
