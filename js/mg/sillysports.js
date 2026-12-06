@@ -168,21 +168,29 @@
   // ---------------------------------------------------------------- 4) PLANK PUSH: shove rivals off a rocking raft
   const RX0 = 300, RX1 = 980, PPDUR = 40;
   const plank = {
-    name: 'Plank Push', icon: '🛶', how: 'Everyone stands on a rocking raft. Move left and right; press A to SHOVE in the way you face, and hold B to BRACE (you won\'t budge much, but you can\'t shove). Knock rivals into the water for points — falling in costs you one. Watch the raft tilt!',
+    name: 'Plank Push', icon: '🛶', how: 'Hold A to charge a shove, let go to SHOVE. B braces (short stamina). The raft tips toward where people stand, and waves roll in — knock rivals in: +2, falling in: −1.',
     init(m, S, T) { const slot = R.shuffle([0, 1, 2, 3]); T.p = [0, 1, 2, 3].map(i => ({ x: RX0 + 90 + slot[i] * 165 + R.range(-25, 25), vx: 0, face: slot[i] < 2 ? 1 : -1, dash: 0, cd: 0, brace: false, swim: 0, ko: 0, falls: 0, last: -1, lastT: 0, bT: 0 })); T.tilt = 0; },
     update(m, S, T, dt, t) {
       tickMsgs(T, dt);
       if (t > PPDUR) return;
-      T.tilt = 0.11 * Math.sin(t * 0.9) + 0.05 * Math.sin(t * 2.3 + 1);
+      // the raft tips toward where the weight is, plus a gentle swell
+      { const w = T.p.reduce((sm, P) => sm + (P.swim > 0 ? 0 : (P.x - 640) / 340), 0); T.tiltT = clamp(w * 0.05 + 0.035 * Math.sin(t * 1.3), -0.17, 0.17); T.tilt += (T.tiltT - T.tilt) * Math.min(1, dt * 1.8); }
+      // a big wave every so often: announced from one side, then it shoves everyone the other way
+      T.wave = (T.wave === undefined ? 7 : T.wave) - dt; if (T.wave <= 0) { T.wave = R.range(7, 10); T.wdir = R.pick([-1, 1]); T.wT = 2; Sfx.tone(180, 0.4, 'sine', 0.05, -60); }
+      T.wT = Math.max(0, (T.wT || 0) - dt);
       T.p.forEach((P, i) => {
         if (P.swim > 0) { P.swim -= dt; if (P.swim <= 0) { P.x = P.side < 0 ? RX0 + 40 : RX1 - 40; P.face = -P.side; P.vx = 0; P.dash = 0; P.drop = 0; P.climb = 0.35; } return; }
         P.climb = Math.max(0, (P.climb || 0) - dt);
         P.drop = Math.max(0, (P.drop || 0) - dt);
         const a = m.axis(i), ax = clamp(a.x, -1, 1);
-        P.brace = m.held(i, 'b'); P.cd -= dt; P.dash = Math.max(0, P.dash - dt);
+        P.st = P.st === undefined ? 1 : P.st;
+        P.brace = m.held(i, 'b') && P.st > 0 && !(P.chg > 0); P.st = P.brace ? Math.max(0, P.st - dt / 1.6) : Math.min(1, P.st + dt / 2.6); P.cd -= dt; P.dash = Math.max(0, P.dash - dt);
         if (Math.abs(ax) > 0.3 && P.dash <= 0) P.face = Math.sign(ax);
-        if (!P.brace && P.dash <= 0) P.vx += ax * 1500 * dt;
-        if (m.pressed(i, 'a') && !P.brace && P.cd <= 0) { P.dash = 0.22; P.cd = 0.75; P.vx = P.face * 620; Sfx.whoosh ? Sfx.whoosh() : 0; }
+        if (!P.brace && P.dash <= 0) P.vx += ax * 1500 * dt * (P.chg > 0 ? 0.35 : 1);
+        // hold A to wind up, release to shove — a full charge hits much harder
+        if (m.held(i, 'a') && !P.brace && P.cd <= 0 && P.dash <= 0) P.chg = Math.min(1, (P.chg || 0) + dt / 0.75);
+        else if (P.chg > 0 && !m.held(i, 'a')) { P.pow = 0.45 + 0.55 * P.chg; P.dash = 0.16 + 0.12 * P.chg; P.cd = 0.55; P.vx = P.face * (420 + 360 * P.chg); P.chg = 0; Sfx.whoosh ? Sfx.whoosh() : 0; }
+        if (T.wT > 0 && T.wT < 0.9) P.vx += T.wdir * 900 * dt * (P.brace ? 0.15 : 1);
         P.vx += 700 * Math.sin(T.tilt) * dt * (P.brace ? 0.2 : 1);
         if (P.dash <= 0) P.vx *= Math.exp(-(P.brace ? 22 : 5) * dt);
         P.vx = clamp(P.vx, -900, 900); P.x += P.vx * dt;
@@ -192,7 +200,7 @@
         const A = T.p[a], B = T.p[b]; if (A.swim > 0 || B.swim > 0) continue;
         const d = B.x - A.x; if (Math.abs(d) > 46) continue;
         const dir = Math.sign(d) || 1;
-        const hit = (P, Q, qi, pi, s) => { const k = Q.brace ? 0.25 : 1; Q.vx = s * 760 * k; Q.last = pi; Q.lastT = t; P.vx *= 0.2; P.dash = 0; say(T, qi, Q.brace ? 'braced!' : 'SHOVED!', Q.brace ? '#9fffa0' : '#ffb13d'); Sfx.punch(); MGH.burst(( A.x + B.x) / 2, 560, '#fff', 8); };
+        const hit = (P, Q, qi, pi, s) => { const k = Q.brace ? 0.25 : 1; Q.vx = s * (420 + 520 * (P.pow || 1)) * k; Q.chg = 0; Q.last = pi; Q.lastT = t; P.vx *= 0.2; P.dash = 0; say(T, qi, Q.brace ? 'braced!' : 'SHOVED!', Q.brace ? '#9fffa0' : '#ffb13d'); Sfx.punch(); MGH.burst(( A.x + B.x) / 2, 560, '#fff', 8); };
         if (A.dash > 0 && Math.sign(A.vx) === dir) hit(A, B, b, a, dir);
         else if (B.dash > 0 && Math.sign(B.vx) === -dir) hit(B, A, a, b, -dir);
         else { const push = (46 - Math.abs(d)) / 2; A.x -= dir * push; B.x += dir * push; }
@@ -211,13 +219,13 @@
       // stay away from the edges
       const edge = Math.min(P.x - RX0, RX1 - P.x);
       if (edge < 70) { v.ax = P.x < 640 ? 1 : -1; return; }
-      const threat = T.p.find((Q, j) => j !== i && Q.dash > 0 && Math.abs(Q.x - P.x) < 120 && Math.sign(P.x - Q.x) === Math.sign(Q.vx));
-      if (threat && Math.random() < 0.55) { v.b = true; return; }
+      const threat = T.p.find((Q, j) => j !== i && (Q.dash > 0 || Q.chg > 0.5) && Math.abs(Q.x - P.x) < 130 && Math.sign(P.x - Q.x) === Q.face);
+      if ((threat || (T.wT > 0 && T.wT < 1.1)) && P.st > 0.2 && Math.random() < 0.6) { v.b = true; return; }
       if (!tgt) return;
       const dir = Math.sign(tgt.x - P.x);
-      // shove toward the nearer edge: approach from the inside
       v.ax = dir;
-      if (bd < 90 && P.cd <= 0 && P.face === dir && Math.random() < 0.6) v.a = true;
+      if (P.chg > 0) { v.a = P.chg < (P.want || 0.6) && bd > 40; if (bd < 70 && P.chg > 0.3) v.a = false; }
+      else if (bd < 150 && P.cd <= 0 && P.face === dir && Math.random() < 0.5) { v.a = true; P.want = R.range(0.3, 1); }
     },
     done(m, S, T, t) { return t > PPDUR + 0.8; },
     result(m, S, T) { return T.p.map(P => P.ko * 2 - P.falls); },
@@ -239,8 +247,12 @@
         MGH.shadow(g, lx, 2, 22, 0.3);
         hero(g, m, i, lx, -34 - drop + (P.climb || 0) * 60, 30, P.dash > 0 ? 'angry' : P.brace ? 'determined' : 'happy', { look: { x: P.face, y: 0 }, walk: Math.abs(P.vx) > 80 ? 1 : 0, noIdle: true, hands: P.dash > 0 ? { n: { x: 1.2 * P.face, y: -0.2, d: 0, o: true, m: true }, f: { x: 1.1 * P.face, y: 0.2, d: 0, o: true, m: false } } : undefined });
         if (P.brace) { g.strokeStyle = 'rgba(150,255,150,0.7)'; g.lineWidth = 3; g.beginPath(); g.arc(lx, -34, 40, 0, 7); g.stroke(); }
+        if (P.chg > 0) { g.strokeStyle = P.chg >= 1 ? '#ff5a3a' : '#ffd34d'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.arc(lx, -34, 44, -Math.PI / 2, -Math.PI / 2 + P.chg * Math.PI * 2); g.stroke(); if (P.chg >= 1) MGH.glow(g, lx + P.face * 30, -34, 26, 'rgba(255,120,60,0.5)'); }
+        if (P.st < 1) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(lx - 24, -122, 48, 6); g.fillStyle = P.st < 0.25 ? '#ff6a5a' : '#8aff9a'; g.fillRect(lx - 24, -122, 48 * P.st, 6); }
       }
       g.restore();
+      if (T.wT > 0) { const k = 1 - T.wT / 2, x = T.wdir > 0 ? -120 + k * 1520 : 1400 - k * 1520; g.fillStyle = 'rgba(220,245,255,0.85)'; g.beginPath(); g.moveTo(x - 90 * T.wdir, 640); g.quadraticCurveTo(x, 470, x + 70 * T.wdir, 540); g.quadraticCurveTo(x + 20 * T.wdir, 560, x + 40 * T.wdir, 640); g.fill(); g.fillStyle = 'rgba(80,170,230,0.7)'; g.beginPath(); g.moveTo(x - 160 * T.wdir, 660); g.quadraticCurveTo(x - 40 * T.wdir, 520, x + 30 * T.wdir, 600); g.lineTo(x + 30 * T.wdir, 660); g.fill();
+        if (T.wT > 1.1) MGH.text(g, T.wdir > 0 ? '🌊 WAVE →' : '← WAVE 🌊', 640, 300, 34, '#fff', 'center', 'bold'); }
       for (let i = 0; i < 4; i++) {
         const P = T.p[i];
         if (P.swim > 0) { // sink, bob back up, swim to the raft and haul yourself out

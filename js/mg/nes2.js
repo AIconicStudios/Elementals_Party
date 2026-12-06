@@ -179,7 +179,7 @@
   });
 
   // ====================================================================== SUMMIT SMASH — a race up an icy mountain, one lane each
-  const CW = 320, FH = 130, NF = 8, BW = 40, NB = 8, SG = 1700, SJ = Math.sqrt(2 * SG * 168), SDUR = 120, TOP = 140;
+  const CW = 320, FH = 130, NF = 10, BW = 40, NB = 8, SG = 1700, SJ = Math.sqrt(2 * SG * 168), SDUR = 150, TOP = 140;
   MG.def({
     id: 'summit', name: 'Summit Smash', type: 'Race', controls: 'Move + A jump', dur: SDUR,
     rows: [['pad', 'Walk (off one side, back on the other)'], ['a', 'Jump — bonk the ice above to break it']],
@@ -189,11 +189,11 @@
       S.fl = [];
       for (let k = 1; k <= NF; k++) {
         const cloud = k % 4 === 3, b = [];
-        for (let j = 0; j < NB; j++) b.push(cloud ? 0 : (Math.random() < 0.18 ? 2 : 1));
+        for (let j = 0; j < NB; j++) b.push(cloud ? 0 : (Math.random() < 0.18 ? 2 : (k > 3 && Math.random() < 0.3 ? 4 : 1)));
         if (!cloud) { const gap = R.int(0, NB - 1); if (Math.random() < 0.55) b[gap] = 0; b[(gap + 4) % NB] = b[(gap + 4) % NB] === 2 ? 1 : b[(gap + 4) % NB]; }
-        S.fl.push({ cloud, b, cx: R.range(0, CW), cv: R.pick([-1, 1]) * R.range(32, 48), critter: !cloud && k > 1 && k < NF && Math.random() < 0.5 });
+        S.fl.push({ cloud, b, cx: R.range(0, CW), cv: R.pick([-1, 1]) * R.range(32, 48), critter: !cloud && k > 1 && k < NF && Math.random() < 0.55, bird: k >= 2 && k < NF && Math.random() < 0.5 });
       }
-      S.p = [0, 1, 2, 3].map(i => ({ x: CW / 2, h: 0, vy: 0, ground: true, on: 0, fl: S.fl.map(f => ({ b: f.b.slice(), cx: f.cx, crit: f.critter ? { x: R.range(0, CW), dir: R.pick([-1, 1]) } : null })), fin: 0, stun: 0, face: 1, best: 0, cam: 0, bT: 0, tgt: null, bonkF: 0 }));
+      S.p = [0, 1, 2, 3].map(i => ({ x: CW / 2, h: 0, vy: 0, ground: true, on: 0, fl: S.fl.map(f => ({ b: f.b.slice(), cx: f.cx, crit: f.critter ? { x: R.range(0, CW), dir: R.pick([-1, 1]) } : null, bird: f.bird ? { x: R.range(0, CW), dir: R.pick([-1, 1]), sp: R.range(55, 80) } : null })), fin: 0, stun: 0, face: 1, best: 0, cam: 0, bT: 0, tgt: null, bonkF: 0 }));
     },
     floorY(k) { return k * FH; },
     wrap(x) { return ((x % CW) + CW) % CW; },
@@ -205,7 +205,7 @@
         const P = S.p[i];
         P.fl.forEach((f, k) => {
           if (this.cloudFl(k + 1)) { const v = S.fl[k].cv * dt; f.cx = this.wrap(f.cx + v); if (P.ground && P.on === k + 1) P.x = this.wrap(P.x + v); }
-          if (f.crit) { f.crit.x = this.wrap(f.crit.x + f.crit.dir * 45 * dt); if (Math.random() < dt * 0.15) f.crit.dir *= -1; }
+          if (f.crit) { f.crit.x = this.wrap(f.crit.x + f.crit.dir * 45 * dt); if (Math.random() < dt * 0.15) f.crit.dir *= -1; } if (f.bird) f.bird.x = this.wrap(f.bird.x + f.bird.dir * f.bird.sp * dt);
         });
         if (P.fin) continue;
         P.stun = Math.max(0, P.stun - dt); P.bonkF = Math.max(0, P.bonkF - dt);
@@ -218,10 +218,10 @@
           if (P.vy > 0 && oh + 38 <= yAbove && P.h + 38 > yAbove && kAbove <= NF) {
             // the head hits the floor above unless there is a gap
             const xs = [P.x - 9, P.x, P.x + 9], bs = xs.map(x => this.block(P, kAbove, x));
-            const hit = bs.findIndex(b => b === 1 || b === 2);
+            const hit = bs.findIndex(b => b === 1 || b === 2 || b === 4);
             if (hit >= 0) {
               const j = Math.floor(this.wrap(xs[hit]) / BW), f = P.fl[kAbove - 1];
-              if (f.b[j] === 1) { f.b[j] = 0; Sfx.tone(900, 0.06, 'square', 0.04, 1400); MGH.burst(i * CW + j * BW + BW / 2, 400, '#bfe8ff', 8); } else Sfx.tone(140, 0.08, 'square', 0.04);
+              if (f.b[j] === 4) { f.b[j] = 1; Sfx.tone(600, 0.06, 'square', 0.04, 800); MGH.burst(i * CW + j * BW + BW / 2, 400, '#9ad0ff', 4); } else if (f.b[j] === 1) { f.b[j] = 0; Sfx.tone(900, 0.06, 'square', 0.04, 1400); MGH.burst(i * CW + j * BW + BW / 2, 400, '#bfe8ff', 8); } else Sfx.tone(140, 0.08, 'square', 0.04);
               P.h = yAbove - 38; P.vy = -60; P.bonkF = 0.15;
             }
           }
@@ -232,6 +232,8 @@
             if (P.h < 0) { P.h = 0; P.vy = 0; P.ground = true; P.on = 0; }
           }
         } else if (!this.block(P, P.on, P.x)) { P.ground = false; P.vy = 0; }
+        // snowbirds glide between floors: fly into one mid-jump and you tumble down
+        for (let kb = 1; kb <= NF; kb++) { const fb = P.fl[kb - 1]; if (!fb || !fb.bird || P.stun > 0) continue; const by = this.floorY(kb - 1) + 74; if (Math.abs(P.h + 20 - by) < 22 && Math.abs(this.dx(fb.bird.x, P.x)) < 22 && !P.ground) { P.stun = 0.8; P.vy = Math.min(P.vy, -120); fb.bird.dir *= -1; Sfx.tone(1200, 0.08, 'sine', 0.04, -600); } }
         // snow critters bump you
         const kk = P.on, f = P.fl[kk - 1]; if (P.ground && f && f.crit && Math.abs(this.dx(f.crit.x, P.x)) < 22 && P.stun <= 0) { P.stun = 1; P.x = this.wrap(P.x + Math.sign(this.dx(P.x, f.crit.x) || 1) * 40); Sfx.bad(); }
         P.best = Math.max(P.best, P.ground ? P.on : 0);
@@ -257,11 +259,12 @@
         else {
           const b = P.fl[k - 1].b; let best = null, bd = 1e9;
           // a clear 2-block gap is best, then a single gap next to ice, then any ice block
-          for (let j = 0; j < NB; j++) { const cx = j * BW + BW / 2, d = Math.abs(this.dx(cx, P.x)); const sc = b[j] === 0 && (b[(j + 1) % NB] === 0 || b[(j + NB - 1) % NB] === 0) ? d : b[j] === 0 ? d + 60 : b[j] === 1 ? d + 120 : 1e9; if (sc < bd) { bd = sc; best = b[j] === 0 && b[(j + 1) % NB] === 0 ? cx + BW / 2 : cx; } }
+          for (let j = 0; j < NB; j++) { const cx = j * BW + BW / 2, d = Math.abs(this.dx(cx, P.x)); const sc = b[j] === 0 && (b[(j + 1) % NB] === 0 || b[(j + NB - 1) % NB] === 0) ? d : b[j] === 0 ? d + 60 : b[j] === 1 ? d + 120 : b[j] === 4 ? d + 170 : 1e9; if (sc < bd) { bd = sc; best = b[j] === 0 && b[(j + 1) % NB] === 0 ? cx + BW / 2 : cx; } }
           P.tgt = best;
         }
       }
       const d = this.dx(P.tgt, P.x);
+      { const fb = P.fl[P.on]; if (fb && fb.bird && Math.abs(this.dx(fb.bird.x, P.x)) < 75) { v.ax = 0; return; } }
       if (Math.abs(d) > 6) { v.ax = clamp(d / 30, -1, 1); if (P.on > 0 && !this.cloudFl(P.on) && !this.block(P, P.on, P.x + Math.sign(v.ax) * 16)) v.a = true; }
       else if (Math.random() < 0.3) v.a = true;
     },
@@ -282,9 +285,19 @@
           else for (let j = 0; j < NB; j++) {
             const x = j * BW, b = f.b[j]; if (!b) continue;
             if (b === 1) { const gr = g.createLinearGradient(0, y, 0, y + 22); gr.addColorStop(0, '#e8faff'); gr.addColorStop(1, '#7ac8f0'); g.fillStyle = gr; g.fillRect(x + 1, y, BW - 2, 22); g.strokeStyle = 'rgba(40,110,170,0.6)'; g.lineWidth = 1.5; g.strokeRect(x + 1.5, y + 0.5, BW - 3, 21); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(x + 4, y + 3, 12, 3); }
+            else if (b === 4) { const gr = g.createLinearGradient(0, y, 0, y + 22); gr.addColorStop(0, '#9ad8ff'); gr.addColorStop(1, '#2a7ac0'); g.fillStyle = gr; g.fillRect(x + 1, y, BW - 2, 22); g.strokeStyle = 'rgba(10,50,110,0.8)'; g.lineWidth = 2; g.strokeRect(x + 2, y + 1, BW - 4, 20); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(x + 6, y + 4, 6, 3); g.fillRect(x + 24, y + 12, 8, 3); }
             else { g.fillStyle = '#7a7a86'; g.fillRect(x + 1, y, BW - 2, 22); g.fillStyle = '#9a9aa6'; g.fillRect(x + 3, y + 2, BW - 6, 5); }
           }
           if (f.crit) CUTE.puff(g, f.crit.x, y, f.crit.dir, m.t, k);
+          if (f.bird) { const by = Y(this.floorY(k - 1) + 74); for (const o of [-CW, 0, CW]) { const bx = f.bird.x + o; if (bx < -30 || bx > CW + 30) continue; const fl = Math.sin(m.t * 12 + k) ; g.save(); g.translate(bx, by + Math.sin(m.t * 3 + k) * 4); g.scale(f.bird.dir, 1);
+            g.fillStyle = 'rgba(0,0,0,0.12)'; g.beginPath(); g.ellipse(0, 18, 12, 3, 0, 0, 7); g.fill();
+            g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(0, 0, 14, 11, 0, 0, 7); g.fill(); g.strokeStyle = '#9ab8d8'; g.lineWidth = 1.5; g.stroke();
+            g.fillStyle = '#d8ecff'; g.beginPath(); g.ellipse(-2, -2 - fl * 6, 10, 5, -0.5 - fl * 0.5, 0, 7); g.fill(); g.stroke();
+            g.fillStyle = '#ff9a3a'; g.beginPath(); g.moveTo(12, -2); g.lineTo(19, 1); g.lineTo(12, 4); g.fill();
+            g.fillStyle = '#1a1a2a'; g.beginPath(); g.arc(6, -3, 2.2, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(6.7, -3.7, 0.8, 0, 7); g.fill();
+            g.fillStyle = 'rgba(255,130,150,0.6)'; g.beginPath(); g.arc(4, 2, 2.2, 0, 7); g.fill();
+            g.fillStyle = '#e83a5a'; g.beginPath(); g.moveTo(-6, -9); g.lineTo(-3, -15); g.lineTo(0, -9); g.fill();
+            g.restore(); } }
           if (k === NF) { g.fillStyle = '#5a3a1a'; g.fillRect(CW / 2 - 2, y - 70, 4, 70); g.fillStyle = m.players[i].color; g.beginPath(); g.moveTo(CW / 2 + 2, y - 70); g.lineTo(CW / 2 + 40, y - 58 + Math.sin(m.t * 5) * 3); g.lineTo(CW / 2 + 2, y - 46); g.fill(); }
           if (k < NF) MGH.text(g, String(k), 10, y - 6, 12, 'rgba(30,60,100,0.6)', 'left', 'bold');
         }

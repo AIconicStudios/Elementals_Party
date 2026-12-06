@@ -10,7 +10,7 @@
     numclimb: 'Climb and press B on a number to grab it. Step on a sign (+ − × ÷) to use it, then grab another number. Hit the target exactly to win the round.',
     survivor: 'Island marathon: Tiki Toss, Torch Relay, Puzzle Dig, then unscramble the word. Puzzle bags from the dig cut time off the final.',
     traitors: 'A waves — if YOU don\'t wave, you\'re the Traitor. Bring Alin gems (A grab, A give). The Traitor has one trick: B poison gem or Y dagger. Then vote the Traitor out!',
-    mudmoto: 'A throttle, B brake, ← → lean. Land level or restart at the flag. Your engine heats while you hold A — keep a cool engine for the steep hills or you stall halfway. First to finish.',
+    mudmoto: 'A throttle, B brake, ← → lean. Climbs heat your engine fast — overheat and you stall and roll back! Coast downhill or grab 🧊 cans to cool off.',
     lanternmaze: 'Grab keys and carry them to your 🏠 corner to bank them. Ghosts or a rival\'s lantern (A up close) make you drop one. B flare stuns ghosts. Most keys.',
     fairslice: 'Share a knife: player 1 slides the TOP end, player 2 the BOTTOM. Cut the treat into two EQUAL halves — by eye. A = ready. Closest to 50 : 50 wins the round.',
     beam: '← → to stay balanced on a windy beam or a bucking bull. The bull warns you (it hisses and dips its head) — lean against it. It gets wilder over time. Fall = out.',
@@ -21,6 +21,10 @@
     balloonjoust: 'Hold A to flap, let go to sink. Bump rivals from ABOVE to pop a balloon. Storm clouds zap, the fish bites. Most points.',
     masquerade: '1 vs 3. Maskers: blend in with the guests. Seeker: A unmasks a guest — catch ALL 3 maskers. A wrong pick sets one caught masker free!',
     timingmarathon: 'Four one-button events in a row: Lightning Rod, Perfect Pour, Metronome Monk and Bellringer. 4 / 3 / 2 / 1 points each.',
+    tide: 'Jump (A) up the ledges to beat the rising water. A ledge cracks when stood on and shatters a second later — keep moving!',
+    raft: '2v2 on one raft. HOLD A to paddle your side. Both paddle = fast and straight; one side alone turns the raft. Dodge rocks and logs!',
+    summit: 'Jump (A) to smash the ice above, then jump through the hole. Dark ice takes 2 hits, grey rock never breaks. Dodge the snow critters and birds. First to the flag!',
+    hoopduel: 'HOLD B, let go in the green to shoot (far or guarded = smaller green). Jump near the rim + B = DUNK. 8 s shot clock. Defence: B swipe, A jump-steal. First to 5.',
     paperroute: 'Steer your bike. A throws left, B throws right — hit the mailbox of a house with a lit 🏠 sign (+2). Grab bundles for papers. Dodge cones, dogs and cars.',
   };
   Object.entries(H).forEach(([id, s]) => { const g = MG.byId[id]; if (g) { if (!g.howLong) g.howLong = g.how; g.how = s; } });

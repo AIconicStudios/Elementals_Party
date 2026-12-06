@@ -110,14 +110,25 @@
   });
 
   // ====================================================================== MUD MOTO — hill-climb trial on muddy slopes: throttle, balance, don't flip
-  const MLEN = 7400, MCP = 700;
-  const mudZones = [[700, 900], [1500, 1650], [2300, 2520], [3100, 3250], [4300, 4520], [5200, 5450], [6300, 6520]];
+  const MLEN = 10400, MCP = 700;
+  const mudZones = [[700, 900], [1500, 1650], [2300, 2520], [3100, 3250], [4300, 4520], [5200, 5450], [6300, 6520], [7900, 8080], [8950, 9150], [9850, 10000]];
   const inMud = x => mudZones.some(([a, b]) => x > a && x < b);
-  const mGround = x => { if (x < 200) return 132; const u = x - 200, k = 1 + clamp((u - 3400) / 3000, 0, 0.5); return clamp(128 - k * 32 * Math.sin(u / 170) - k * 16 * Math.sin(u / 61 + 1.3) * Math.min(1, u / 600) - 6 * Math.sin(u / 29 + 0.4) * Math.min(1, u / 1500), 50, 162); };
+  // big climbs: [peak x, climb length, descent length, height] — you need a cool engine to make it over the top
+  const HILLS = [[1250, 250, 180, 62], [2050, 280, 200, 68], [2900, 300, 210, 74], [3800, 320, 220, 78], [4750, 330, 230, 82], [5650, 330, 230, 82], [6600, 350, 240, 86], [7500, 360, 240, 88], [8450, 370, 250, 90], [9400, 380, 250, 92]];
+  const hillAt = x => { for (const [c, up, dn, h] of HILLS) { if (x > c - up && x <= c) return { h: h * (0.5 - 0.5 * Math.cos(Math.PI * (x - c + up) / up)), up: true, c }; if (x > c && x < c + dn) return { h: h * (0.5 + 0.5 * Math.cos(Math.PI * (x - c) / dn)), up: false, c }; } return null; };
+  const hillW = x => { let w = 0; for (const [c, up, dn] of HILLS) { const a = c - up - 120, b = c + dn + 120; if (x > a && x < b) { const q = clamp(Math.min(x - a, b - x) / 120, 0, 1); w = Math.max(w, q * q * (3 - 2 * q)); } } return w; };
+  const mGroundRaw = x => { if (x < 200) return 132; const u = x - 200, k = 1 + clamp((u - 3400) / 3000, 0, 0.25), hl = hillAt(x), hw = hillW(x);
+    const base = 128 - (k * 32 * Math.sin(u / 170) + k * 16 * Math.sin(u / 61 + 1.3) * Math.min(1, u / 600)) * (1 - hw) - 6 * Math.sin(u / 29 + 0.4) * Math.min(1, u / 1500) * (1 - hw);
+    return clamp(base + 12 * hw - (hl ? hl.h : 0), 26, 162); };
+  // smooth the raw profile (two box blurs) so no bump is steeper than a bike can climb
+  let GT = null; const GS = 2, GN = Math.ceil((MLEN + 1600) / GS);
+  const buildG = () => { let a = new Float32Array(GN); for (let k = 0; k < GN; k++) a[k] = mGroundRaw(k * GS - 200); for (let pass = 0; pass < 2; pass++) { const b = new Float32Array(GN), R0 = 24; let sum = 0; for (let k = -R0; k <= R0; k++) sum += a[clamp(k, 0, GN - 1)]; for (let k = 0; k < GN; k++) { b[k] = sum / (2 * R0 + 1); sum += a[Math.min(GN - 1, k + R0 + 1)] - a[Math.max(0, k - R0)]; } a = b; } GT = a; };
+  const mGround = x => { if (!GT) buildG(); const f = (x + 200) / GS, k = clamp(Math.floor(f), 0, GN - 2), q = clamp(f - k, 0, 1); return GT[k] * (1 - q) + GT[k + 1] * q; };
+  const COOL = HILLS.map(([c, up]) => c - up - 260);
   const mSlope = x => (mGround(x + 2) - mGround(x - 2)) / 4;
   MG.def({
     id: 'mudmoto', name: 'Mud Moto', type: 'Race', controls: 'Hold A throttle + B brake + lean left/right', dur: 0,
-    rows: [['a', 'Hold to throttle'], ['b', 'Brake'], ['stick', 'Lean back (left) / forward (right) — balance the bike on the hills']],
+    rows: [['a', 'Hold to throttle (heats the engine)'], ['b', 'Brake'], ['stick', 'Lean back / forward to stay level']],
     how: 'A muddy hill-climb trial! Hold A to throttle, B to brake, and lean with left / right to keep your bike level on the steep bumps and jumps. Too much throttle up a hill and you\'ll wheelie over backwards; land nose-first and you crash. Mud patches are slippery: ease off. Hold the throttle too long and the engine OVERHEATS (watch the 🌡️ bar) — it cuts out for a few seconds, so let go now and then to cool it down. Crash and you restart from the last flag. First to the finish line wins!',
     wins: 'First to the finish.',
     init(m, S) { S.p = [0, 1, 2, 3].map(() => this.bike(120)); S.nfin = 0; },
@@ -125,9 +136,14 @@
     update(m, S, dt) {
       if (m.t > 150 || S.nfin >= 4 || (S.nfin && (S.after = (S.after || 0) + dt) > 15)) { m.finish(this.score(m, S)); return; }
       S.p.forEach((B, i) => { if (B.fin) return;
-        if (B.crash > 0) { B.crash -= dt; if (B.crash <= 0) { const nb = this.bike(B.cp); nb.cp = B.cp; nb.best = B.best; nb.heat = B.heat; nb.cool = B.cool; S.p[i] = nb; } return; }
+        if (B.crash > 0) { B.crash -= dt; if (B.crash <= 0) { const nb = this.bike(B.cp); nb.cp = B.cp; nb.best = B.best; nb.heat = B.heat; nb.cool = B.cool; nb.got = B.got; S.p[i] = nb; } return; }
         B.heat = B.heat || 0; B.cool = Math.max(0, (B.cool || 0) - dt);
-        if (m.held(i, 'a') && B.cool <= 0) { B.heat += dt / 3.5; if (B.heat >= 1) { B.heat = 1; B.cool = 2.5; MGH.pop('OVERHEAT!', 0, 0, '#fff', 1); if (!m.bot(i)) Sfx.bad(); } } else B.heat = Math.max(0, B.heat - dt / (B.cool > 0 ? 3 : 2.2));
+        // engine heat: climbing a hill on full throttle heats it 2-3x faster; coasting downhill cools it fast
+        const slp = B.ang === undefined ? 0 : -Math.sin(B.ang), climb = clamp(slp / 0.45, 0, 1), down = clamp(-slp / 0.3, 0, 1);
+        if (m.held(i, 'a') && B.cool <= 0) { B.heat += dt / 4.6 * (1 + climb * 1.25); if (B.heat >= 1) { B.heat = 1; B.cool = 2.6; B.stall = 2.6; if (!m.bot(i)) Sfx.bad(); } } else B.heat = Math.max(0, B.heat - dt / (B.cool > 0 ? 3 : 2.4) * (1 + down * 1.5));
+        B.stall = Math.max(0, (B.stall || 0) - dt);
+        // coolant cans before each climb
+        COOL.forEach((cx, k) => { B.got = B.got || []; if (!B.got[k] && Math.abs(B.R.x - cx) < 26) { B.got[k] = true; B.heat = 0; if (!m.bot(i)) Sfx.tone(900, 0.12, 'sine', 0.05, 500); } });
         const a = m.axis(i), thr = m.held(i, 'a') && B.cool <= 0, brk = m.held(i, 'b'), lean = Math.abs(a.x) > 0.25 ? Math.sign(a.x) : 0, n = 4, h = dt / n;
         for (let s = 0; s < n; s++) {
           [B.R, B.F].forEach(W => { W.vy += 1300 * h; W.x += W.vx * h; W.y += W.vy * h; });
@@ -153,6 +169,7 @@
       const mx = (B.R.x + B.F.x) / 2, want = Math.atan(mSlope(mx + 20)), err = B.ang - want, air = !(B.R.c || B.F.c);
       B.hes = (B.hes || 0) - dt; if (B.hes < -R.range(2, 6)) B.hes = R.range(0.1, 0.25) * (i + 1) * 0.6;
       if (B.heat > 0.82 - i * 0.04) B.letOff = R.range(0.6, 1.2); B.letOff = Math.max(0, (B.letOff || 0) - dt);
+      { const nh = HILLS.find(([c, up]) => c - up > mx && c - up - mx < 420); if (nh && B.heat > 0.25 + i * 0.05 && !hillAt(mx)) B.letOff = Math.max(B.letOff, 0.25); }
       v.a = B.letOff <= 0 && B.hes <= 0 && !(err < -0.45) && !(inMud(mx) && err < -0.3);
       if (err < -0.18) v.ax = 1; else if (err > 0.18) v.ax = -1;
       if (air && Math.abs(err) < 0.12) v.ax = 0;
@@ -169,7 +186,12 @@
         g.strokeStyle = '#4ab04a'; g.lineWidth = 4; g.beginPath(); for (let x = 0; x <= 1280; x += 8) { const wx = x + cam; if (inMud(wx)) { g.stroke(); g.beginPath(); continue; } g.lineTo(x, Y(mGround(wx))); } g.stroke();
         mudZones.forEach(([a, b]) => { if (b < cam || a > cam + 1280) return; g.strokeStyle = '#3a2410'; g.lineWidth = 8; g.beginPath(); for (let wx = a; wx <= b; wx += 8) g.lineTo(wx - cam, Y(mGround(wx)) + 1); g.stroke(); for (let wx = a + 10; wx < b; wx += 30) { g.fillStyle = '#3a2410'; g.beginPath(); g.arc(wx - cam, Y(mGround(wx)) - 2, 4, 0, 7); g.fill(); } });
         for (let cx = MCP + 120; cx < MLEN; cx += MCP) { const x = cx - cam; if (x < -20 || x > 1300) continue; g.fillStyle = '#5a3a1a'; g.fillRect(x, Y(mGround(cx)) - 40, 3, 40); g.fillStyle = B.cp >= cx ? '#ffe04a' : '#e8e8e8'; g.beginPath(); g.moveTo(x + 3, Y(mGround(cx)) - 40); g.lineTo(x + 20, Y(mGround(cx)) - 33); g.lineTo(x + 3, Y(mGround(cx)) - 26); g.fill(); }
+        HILLS.forEach(([c, up, dn, h]) => { const sx = c - up - 40 - cam; if (sx > -40 && sx < 1320) { const gy = Y(mGround(c - up - 40)); g.fillStyle = '#5a3a1a'; g.fillRect(sx - 2, gy - 34, 4, 34); g.fillStyle = '#ffd030'; g.beginPath(); g.moveTo(sx, gy - 56); g.lineTo(sx + 16, gy - 36); g.lineTo(sx - 16, gy - 36); g.closePath(); g.fill(); g.strokeStyle = '#3a2a1a'; g.lineWidth = 2; g.stroke(); MGH.text(g, '⛰', sx, gy - 39, 12, '#3a2a1a', 'center', 'bold'); }
+          const px = c - cam; if (px > -20 && px < 1300) { const gy = Y(mGround(c)); g.fillStyle = '#e8e8e8'; g.fillRect(px - 1, gy - 26, 2, 26); g.fillStyle = '#ff5a5a'; g.beginPath(); g.moveTo(px + 1, gy - 26); g.lineTo(px + 14, gy - 21); g.lineTo(px + 1, gy - 16); g.fill(); } });
+        COOL.forEach((cx, k) => { if ((B.got || [])[k]) return; const x = cx - cam; if (x < -20 || x > 1300) return; const gy = Y(mGround(cx)) - 16 + Math.sin(t * 4 + k) * 3; MGH.glow(g, x, gy, 20, 'rgba(120,220,255,0.45)'); g.fillStyle = '#3ab8ff'; MGH.rr(g, x - 8, gy - 11, 16, 22, 4); g.fill(); g.fillStyle = '#fff'; g.fillRect(x - 8, gy - 3, 16, 6); g.fillStyle = '#1a5a9a'; g.fillRect(x - 3, gy - 15, 6, 4); });
         { const x = MLEN - cam; if (x < 1300) for (let q = 0; q < 8; q++) for (let r = 0; r < 2; r++) { g.fillStyle = (q + r) % 2 ? '#111' : '#fff'; g.fillRect(x + r * 10, Y(mGround(MLEN)) - 90 + q * 10, 10, 10); } }
+        if (B.crash <= 0 && !B.fin && (B.heat || 0) > 0.7) { const sx = (B.R.x + B.F.x) / 2 - cam, sy = Y((B.R.y + B.F.y) / 2) - 20; for (let q = 0; q < 3; q++) { const ph = (t * 1.5 + q / 3) % 1; g.fillStyle = (B.cool || 0) > 0 ? `rgba(60,60,60,${0.6 * (1 - ph)})` : `rgba(220,220,220,${0.5 * (1 - ph)})`; g.beginPath(); g.arc(sx - 6 + q * 5 - ph * 14, sy - ph * 34, 4 + ph * 9, 0, 7); g.fill(); } }
+        if (B.crash <= 0 && (B.stall || 0) > 0) MGH.text(g, 'STALLED! cool down…', B.R.x - cam + 20, Y(Math.min(B.R.y, B.F.y)) - 56, 16, '#ff6a3a', 'center', 'bold');
         if (B.crash > 0) { MGH.text(g, 'CRASH!', B.R.x - cam + 20, Y(mGround(B.R.x)) - 50, 22, '#ff5a5a', 'center', 'bold'); }
         else { const rx = B.R.x - cam, ry = Y(B.R.y), fx = B.F.x - cam, fy = Y(B.F.y), dx = fx - rx, dy = fy - ry, d = Math.hypot(dx, dy) || 1, ux = dy / d, uy = -dx / d;
           const ang = Math.atan2(dy, dx), spin = B.R.x / 11, dk = Char.shade ? Char.shade(col, -0.35) : '#333';
