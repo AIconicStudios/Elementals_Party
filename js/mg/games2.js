@@ -135,17 +135,36 @@ MG.def({
     const A = S.a, T = A.tgt >= 0 ? S.b[A.tgt] : null;
     if (T) { g.save(); g.setLineDash([6, 10]); g.lineDashOffset = -m.t * 40; g.strokeStyle = `rgba(255,60,100,${A.wind > 0 ? 0.8 : 0.35})`; g.lineWidth = A.wind > 0 ? 4 : 2; g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(T.x, T.y); g.stroke(); g.restore(); MGH.emoji(g, '🎯', T.x, T.y - 62 + Math.sin(m.t * 8) * 3, 22); }
     S.b.forEach((b, i) => { MGH.shadow(g, b.x, b.y + b.r * 1.25, b.r, 0.3); if (b.frozen > 0) { g.fillStyle = 'rgba(180,230,255,0.55)'; g.beginPath(); g.moveTo(b.x - 34, b.y + 30); g.lineTo(b.x - 28, b.y - 40); g.lineTo(b.x, b.y - 52); g.lineTo(b.x + 30, b.y - 38); g.lineTo(b.x + 34, b.y + 30); g.closePath(); g.fill(); } MGH.drawBody(g, b, m.players[i], b.imm > 0 ? '✨' : '', b.frozen > 0 ? 'dizzy' : (i === A.tgt ? 'scared' : dist(b.x, b.y, A.x, A.y) < 220 ? 'nervous' : null)); });
-    // the Ankar: wobbling shadow-beast with tentacles and one eye
-    g.save(); g.translate(A.x, A.y);
-    const crouch = A.wind > 0 ? 1 - A.wind / 0.55 : 0, st = 1 + (A.dash > 0 ? 0.25 : 0) - crouch * 0.15;
-    MGH.glow(g, 0, 0, 90 + crouch * 40, A.wind > 0 || A.dash > 0 ? 'rgba(255,40,90,0.55)' : 'rgba(150,80,220,0.45)');
-    for (let k = 0; k < 6; k++) { const a = A.ang + Math.PI + (k - 2.5) * 0.35, l = 34 + Math.sin(m.t * 8 + k) * 8; g.strokeStyle = '#2a0f45'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(Math.cos(a) * 18, Math.sin(a) * 18); g.quadraticCurveTo(Math.cos(a + 0.4) * l, Math.sin(a + 0.4) * l, Math.cos(a) * (l + 16), Math.sin(a) * (l + 16)); g.stroke(); }
-    g.lineCap = 'butt'; g.scale(st, 1 / st);
-    g.fillStyle = '#3a1a5c'; g.beginPath(); for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 2, r = 36 + Math.sin(a * 4 + m.t * 6) * 4; g.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.75); } g.closePath(); g.fill();
-    g.fillStyle = '#f3e0ff'; g.beginPath(); g.ellipse(0, -2, 18, 14, 0, 0, 7); g.fill();
-    g.fillStyle = A.wind > 0 || A.dash > 0 ? '#ff2a5a' : '#8a3ad0'; g.beginPath(); g.arc(Math.cos(A.ang) * 6, -2 + Math.sin(A.ang) * 5, 8, 0, 7); g.fill();
-    g.fillStyle = '#12051f'; g.beginPath(); g.arc(Math.cos(A.ang) * 7, -2 + Math.sin(A.ang) * 6, 3.5, 0, 7); g.fill();
-    g.restore();
+    // the Ankar, as a cute chubby one-eyed blob: tiny horns, stubby waddling feet, little wiggly arms, a fangy grin
+    { const t = m.t, crouch = A.wind > 0 ? 1 - A.wind / 0.55 : 0, dashing = A.dash > 0, fx = Math.cos(A.ang) >= 0 ? 1 : -1, lx = Math.cos(A.ang), ly = Math.sin(A.ang);
+      const hop = dashing ? 0 : Math.abs(Math.sin(t * 7)) * 5 * (1 - crouch), sqx = 1 + crouch * 0.18 + (dashing ? 0.22 : 0) + Math.sin(t * 7) * 0.03, sqy = 1 - crouch * 0.2 - (dashing ? 0.12 : 0) - Math.sin(t * 7) * 0.03;
+      MGH.shadow(g, A.x, A.y + 34, 34 * sqx, 0.35);
+      MGH.glow(g, A.x, A.y, 80 + crouch * 30, A.wind > 0 || dashing ? 'rgba(255,90,140,0.4)' : 'rgba(170,110,255,0.32)');
+      if (dashing) { g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 3; for (let q = 0; q < 4; q++) { const o = (q - 1.5) * 14; g.beginPath(); g.moveTo(A.x - lx * 44 - ly * o, A.y - ly * 44 + lx * o); g.lineTo(A.x - lx * 80 - ly * o, A.y - ly * 80 + lx * o); g.stroke(); } }
+      g.save(); g.translate(A.x, A.y - hop); g.scale(fx, 1);
+      // feet
+      const st = Math.sin(t * 14) * (dashing ? 0 : 1);
+      g.fillStyle = '#4a2580'; [[-14, st], [14, -st]].forEach(([x, s2]) => { g.beginPath(); g.ellipse(x, 32 + hop - Math.max(0, s2) * 4, 11, 7, 0, 0, 7); g.fill(); });
+      g.scale(sqx, sqy);
+      // body
+      const bg = g.createRadialGradient(-10, -16, 6, 0, 0, 44); bg.addColorStop(0, '#b48cff'); bg.addColorStop(0.6, '#7a48d8'); bg.addColorStop(1, '#4a2590'); g.fillStyle = bg;
+      g.beginPath(); g.moveTo(-36, 18); g.bezierCurveTo(-42, -20, -24, -40, 0, -40); g.bezierCurveTo(24, -40, 42, -20, 36, 18); g.bezierCurveTo(30, 34, -30, 34, -36, 18); g.fill();
+      // horns
+      g.fillStyle = '#ffd8f0'; [[-16, -1], [16, 1]].forEach(([x, s2]) => { g.beginPath(); g.moveTo(x - 7, -36); g.quadraticCurveTo(x + s2 * 4, -56, x + s2 * 8, -54); g.quadraticCurveTo(x + 4, -44, x + 7, -36); g.fill(); });
+      // wiggly arms
+      g.strokeStyle = '#6a3ac0'; g.lineWidth = 7; g.lineCap = 'round'; [-1, 1].forEach(sd => { const w = Math.sin(t * 9 + sd) * 6 + (crouch ? -10 : 0); g.beginPath(); g.moveTo(sd * 32, 4); g.quadraticCurveTo(sd * 46, 2 + w, sd * 48, -10 + w); g.stroke(); }); g.lineCap = 'butt';
+      // the big shiny eye
+      const ew = 17 + crouch * 3; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(4, -12, ew, 15 + crouch * 2, 0, 0, 7); g.fill(); g.strokeStyle = '#3a1a6a'; g.lineWidth = 2.5; g.stroke();
+      const px = 4 + lx * fx * 6, py = -12 + ly * 4, ig = g.createRadialGradient(px, py, 1, px, py, 10); ig.addColorStop(0, A.wind > 0 || dashing ? '#ff6a8a' : '#c07aff'); ig.addColorStop(1, A.wind > 0 || dashing ? '#c0103a' : '#5a1aa8'); g.fillStyle = ig;
+      g.beginPath(); g.arc(px, py, 10, 0, 7); g.fill(); g.fillStyle = '#1a0630'; g.beginPath(); g.arc(px, py, A.wind > 0 ? 3 : 5, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(px - 4, py - 4, 3.2, 0, 7); g.fill(); g.beginPath(); g.arc(px + 3, py + 3, 1.4, 0, 7); g.fill();
+      // eyelid: sleepy-sly while it stalks, wide open when it pounces
+      if (!(A.wind > 0 || dashing)) { g.fillStyle = '#8a58e0'; g.beginPath(); g.ellipse(4, -12, ew + 1, 16, 0, Math.PI, 0); g.lineTo(ew + 5, -10 + Math.sin(t * 2) * 1.5); g.quadraticCurveTo(4, -16, -ew - 3, -10 + Math.sin(t * 2) * 1.5); g.fill(); }
+      // blush + fangy grin
+      g.fillStyle = 'rgba(255,120,180,0.55)'; g.beginPath(); g.ellipse(-20, 4, 6, 3.5, 0, 0, 7); g.ellipse(26, 4, 6, 3.5, 0, 0, 7); g.fill();
+      g.fillStyle = '#2a0a40'; g.beginPath(); if (A.wind > 0 || dashing) g.ellipse(4, 12, 9, 7, 0, 0, 7); else { g.moveTo(-6, 9); g.quadraticCurveTo(4, 17, 14, 9); g.quadraticCurveTo(4, 13, -6, 9); } g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-1, 10); g.lineTo(1.5, 15); g.lineTo(4, 10.5); g.fill(); g.beginPath(); g.moveTo(6, 10.5); g.lineTo(8.5, 15); g.lineTo(11, 10); g.fill();
+      g.restore(); }
     if (A.wind > 0) MGH.label(g, '!', A.x, A.y - 50, 30, '#ff6d8d');
   },
 });

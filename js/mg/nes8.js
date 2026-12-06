@@ -3,6 +3,19 @@
 (() => {
   const hero = (g, m, i, x, feet, r, mood, o = {}) => { const p = m.players[i]; Char.draw(g, x, feet - r * 1.15, r, p.el.id, p.color, Object.assign({ mood: MGH.persona(mood, p.el.id), seed: i * 1.7, noIdle: true }, o)); };
   const pulse = (m, i, k) => !m.prev[i][k];
+  // a seagull seen side-on, flying left: white body, grey wings with black tips that really flap, yellow beak, tucked feet
+  const SKYBIRD = (g, x, y, ph, sc) => { g.save(); g.translate(x, y); g.scale(sc, sc); const f = Math.sin(ph), up = f * 0.9;
+    const wing = (far) => { g.save(); g.translate(2, -2); g.rotate(-up * (far ? 0.8 : 1)); const wg = g.createLinearGradient(0, 0, 0, -22); wg.addColorStop(0, far ? '#9aa2ae' : '#c8d0da'); wg.addColorStop(1, far ? '#7a828e' : '#aab2bc'); g.fillStyle = wg;
+      g.beginPath(); g.moveTo(-8, 0); g.quadraticCurveTo(-2, -12, 10, -20); g.quadraticCurveTo(20, -24, 30, -20); g.quadraticCurveTo(18, -12, 12, -2); g.closePath(); g.fill();
+      g.fillStyle = '#1a1a22'; g.beginPath(); g.moveTo(22, -21.5); g.quadraticCurveTo(28, -23, 31, -20); g.quadraticCurveTo(24, -16, 19, -14); g.closePath(); g.fill(); g.restore(); };
+    wing(true);
+    g.fillStyle = '#9aa2ae'; g.beginPath(); g.moveTo(12, -2); g.lineTo(22, -5); g.lineTo(22, 3); g.closePath(); g.fill(); // tail
+    const bg = g.createLinearGradient(0, -8, 0, 8); bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#d8dde4'); g.fillStyle = bg; g.beginPath(); g.ellipse(2, 0, 14, 7, -0.05, 0, 7); g.fill();
+    g.beginPath(); g.arc(-11, -4, 6, 0, 7); g.fill();
+    g.fillStyle = '#f2b81e'; g.beginPath(); g.moveTo(-16, -5); g.lineTo(-24, -3.5); g.lineTo(-16, -1.5); g.fill(); g.fillStyle = '#d84a2a'; g.beginPath(); g.arc(-20, -2.6, 0.9, 0, 7); g.fill();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(-12.5, -5.5, 1.4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-12.9, -6, 0.5, 0, 7); g.fill();
+    g.strokeStyle = '#e8862a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(4, 6); g.lineTo(9, 8); g.stroke();
+    wing(false); g.restore(); };
   const ORD = ['1st', '2nd', '3rd', '4th'];
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   const stickDir = a => (Math.abs(a.x) < 0.4 && Math.abs(a.y) < 0.4 ? -1 : Math.abs(a.x) > Math.abs(a.y) ? (a.x > 0 ? 0 : 2) : (a.y > 0 ? 1 : 3));
@@ -166,14 +179,13 @@
         const pb = bAt(P.pad), px = pb.x + pb.w / 2 - cam; if (px > QW - 10) { MGH.text(g, `▶ ${Math.round((pb.x - P.x) / 10)}m`, QW - 60, 60, 16, '#ffe04a', 'center', 'bold'); }
         // birds
         for (const bd of birdsNear(cam + 200, t)) { const bx = bd.x - cam, by = bd.y; if (bx < -30 || bx > QW + 30) continue; const fl = Math.sin(t * 10 + bd.k) * 8;
-          g.fillStyle = '#2a2a3a'; g.beginPath(); g.ellipse(bx, by, 11, 6, 0, 0, 7); g.fill(); g.beginPath(); g.arc(bx - 10, by - 3, 5, 0, 7); g.fill(); g.fillStyle = '#ffb030'; g.beginPath(); g.moveTo(bx - 15, by - 4); g.lineTo(bx - 21, by - 2); g.lineTo(bx - 15, by); g.fill();
-          g.strokeStyle = '#2a2a3a'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(bx - 2, by - 2); g.quadraticCurveTo(bx + 4, by - 12 - fl, bx + 14, by - 6 - fl); g.moveTo(bx - 2, by + 1); g.quadraticCurveTo(bx + 6, by - 4 + fl * 0.5, bx + 16, by + fl * 0.6); g.stroke(); g.lineCap = 'butt'; g.fillStyle = '#fff'; g.beginPath(); g.arc(bx - 11, by - 4, 1.8, 0, 7); g.fill(); }
+          SKYBIRD(g, bx, by, t * 9 + bd.k, 1); }
         // plane
         const x = P.x - cam, y = P.y; g.save(); g.translate(x, y); g.rotate(P.stun > 0 ? t * 8 : P.tilt * 0.8);
         g.fillStyle = col; g.fillRect(-28, -6, 50, 14); g.fillStyle = Char.shade(col, -0.3); g.fillRect(-10, -18, 26, 5); g.fillRect(-10, 10, 26, 5); g.fillRect(-30, -14, 8, 10); g.strokeStyle = '#444'; g.lineWidth = 2; g.beginPath(); g.moveTo(-4, -14); g.lineTo(-4, 10); g.moveTo(12, -14); g.lineTo(12, 10); g.stroke();
         g.fillStyle = '#ccc'; g.fillRect(22, -12 + Math.sin(t * 60) * 10, 4, 24); g.restore();
         hero(g, m, i, x + 4, y - 2, 9, P.stun > 0 ? 'dizzy' : 'determined', { headOnly: true });
-        if (P.msgT > 0) MGH.text(g, P.msg, x, y - 34, 16, P.msg.includes('CRASH') || P.msg.includes('BONK') ? '#ff6a6a' : '#ffe680', 'center', 'bold');
+        if (P.msgT > 0) MGH.text(g, P.msg, clamp(x, 70, QW - 70), Math.max(y - 34, 50), 16, P.msg.includes('CRASH') || P.msg.includes('BONK') ? '#ff6a6a' : '#ffe680', 'center', 'bold');
         // speed / landing gauge
         const good = P.vx < 190 && Math.abs(P.vy) < 90; g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(QW - 130, QH - 30, 120, 20); MGH.text(g, `${good ? '🟢' : P.vx < 260 ? '🟡' : '🔴'} speed ${Math.round(P.vx)}`, QW - 70, QH - 15, 13, '#fff', 'center', 'bold');
         g.restore();

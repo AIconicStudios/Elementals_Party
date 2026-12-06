@@ -116,6 +116,7 @@
     noise(P, x, r) { P.en.forEach(E => { if (!E.alive || E.body || E.anim || E.k === 'drone' || Math.abs(E.x - x) > r) return; E.dir = Math.sign(x - E.x) || E.dir; E.inv = { x: clamp(x, E.a - 120, E.b + 120), t: 2.2 }; E.wait = 0; E.see = 0.6; }); },
     // ---------------------------------------------------------------- the world ticks
     tickEnemies(P, dt, t) {
+      P.en.forEach(E => { E.ox = E.x; });
       P.en.forEach(E => { if (!E.alive) return;
         if (E.anim === 'dart' || E.anim === 'crash') { E.ft += dt; if (E.anim === 'dart' && E.ft >= 0.7) { E.anim = null; E.body = true; } if (E.anim === 'crash' && E.ft >= 0.8) { E.alive = false; P.fx.push({ k: 'spark', x: E.x, y: SFY - 10, t: 0 }); } return; }
         if (E.anim) return; if (E.body) return;
@@ -124,6 +125,7 @@
         if (E.x < E.a - 2 || E.x > E.b + 2) { E.dir = E.x < E.a ? 1 : -1; E.x += E.dir * sp * dt; return; }
         if (E.wait > 0) { E.wait -= dt; if (E.wait <= 0) E.dir *= -1; return; }
         E.x += E.dir * sp * dt; if ((E.dir > 0 && E.x >= E.b) || (E.dir < 0 && E.x <= E.a)) { E.x = clamp(E.x, E.a, E.b); E.wait = E.k === 'dog' ? 0.8 : 1.6; } });
+      P.en.forEach(E => { E.mv = Math.abs(E.x - E.ox) > 0.01; }); // really moving this frame? (drives the walk cycle — no sliding)
       // a guard who spots a knocked-out body goes on alert
       P.en.forEach(E => { if (!E.alive || E.body || E.anim || E.k === 'drone' || E.k === 'dog' || E.alarm > 0) return;
         const B = P.en.find(Q => Q.body && !Q.found && (Q.x - E.x) * E.dir > 0 && Math.abs(Q.x - E.x) < 220); if (B) { B.found = true; E.alarm = 8; E.see = 1.5; E.inv = { x: B.x, t: 2 }; P.fx.push({ k: 'txt', x: E.x, y: SFY - 120, s: 'BODY FOUND', c: '#ffb030', t: 0 }); } });
@@ -568,13 +570,13 @@
           g.strokeStyle = '#3a4050'; g.lineWidth = 3; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x + s * 14, dy - 6); g.lineTo(x + s * 26, dy - 14); g.stroke(); g.fillStyle = 'rgba(200,210,230,0.6)'; g.beginPath(); g.ellipse(x + s * 26, dy - 16, 14 * Math.abs(Math.sin(t * 40 + s)), 3, 0, 0, 7); g.fill(); }
           g.restore(); this.mark(() => { if (seeing) this.tag(g, x, dy - 28, '?', '#ffb030'); }); return; }
         if (E.k === 'dog') { const q = E.anim === 'dart' ? clamp((E.ft - 0.12) / 0.58, 0, 1) : 0;
-          this.dog(g, x, SFY, E.dir, t + E.a, { walk: !E.wait && !A && !E.anim, fast: E.alarm > 0, alert: seeing || E.alarm > 0, sniff: !!E.inv, lie: q * q * (3 - 2 * q), stagger: E.anim === 'dart' ? E.ft : 0 }); g.restore();
+          this.dog(g, x, SFY, E.dir, t + E.a, { walk: E.mv && !A && !E.anim, fast: E.alarm > 0, alert: seeing || E.alarm > 0, sniff: !!E.inv, lie: q * q * (3 - 2 * q), stagger: E.anim === 'dart' ? E.ft : 0 }); g.restore();
           this.mark(() => { if (E.alarm > 0) this.tag(g, x, SFY - 64, '!', '#ff5a3a'); else if (seeing) this.tag(g, x, SFY - 64, '?', '#ffb030'); }); return; }
         // guard / heavy with a flashlight cone
         const big = E.k === 'heavy', GR = big ? 24 : 17.5, hx = x + E.dir * (big ? 28 : 22), hy = SFY - (big ? 40 : 31), rng = (big ? 280 : 250) * sw;
         if (!A && !E.anim) { const cg = g.createLinearGradient(hx, 0, x + E.dir * rng, 0); cg.addColorStop(0, lit ? (seeing ? 'rgba(255,170,120,0.42)' : 'rgba(255,250,200,0.32)') : 'rgba(180,200,255,0.14)'); cg.addColorStop(1, 'rgba(255,250,200,0.02)');
           g.fillStyle = cg; g.beginPath(); g.moveTo(hx + E.dir * 10, hy); g.lineTo(x + E.dir * rng, SFY - 50 - rng * 0.38 - 26); g.lineTo(x + E.dir * rng, SFY); g.closePath(); g.fill(); }
-        Char.npc(g, x, SFY - GR * 1.15, GR, big ? 'trooper' : 'security', { mood: E.anim === 'dart' ? 'sleepy' : A ? 'shock' : E.alarm > 0 ? 'angry' : E.wait > 0 || E.inv ? 'neutral' : 'determined', t: t + E.a * 0.01, walk: E.wait > 0 || A || E.anim || (E.inv && E.inv.t < 2.2 && Math.abs(E.inv.x - E.x) < 5) ? 0 : 1, look: { x: E.dir, y: 0 },
+        Char.npc(g, x, SFY - GR * 1.15, GR, big ? 'trooper' : 'security', { mood: E.anim === 'dart' ? 'sleepy' : A ? 'shock' : E.alarm > 0 ? 'angry' : E.wait > 0 || E.inv ? 'neutral' : 'determined', t: t + E.a * 0.01, walk: E.mv && !A && !E.anim ? 1 : 0, look: { x: E.dir, y: 0 },
           hands: { n: { x: -1.3, y: -0.55, d: 180, o: false, m: false }, f: { x: 0.8, y: 0.2, d: 80, o: false, m: false } },
           hold: (q, h) => { q.fillStyle = '#3a3e48'; q.beginPath(); q.roundRect(-h * 0.7, -h * 0.16, h * 0.9, h * 0.32, h * 0.08); q.fill(); q.fillStyle = '#5a5e6a'; q.beginPath(); q.roundRect(-h * 0.95, -h * 0.24, h * 0.34, h * 0.48, h * 0.08); q.fill(); q.fillStyle = '#fff8c0'; q.beginPath(); q.ellipse(-h * 0.97, 0, h * 0.06, h * 0.2, 0, 0, 7); q.fill(); } });
         g.restore();
