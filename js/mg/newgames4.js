@@ -80,35 +80,56 @@
     hud(m, S, i) { return `🐥 ${S.sc[m.teamOf(i)]} – ${S.sc[1 - m.teamOf(i)]}`; },
     draw(m, S, g) {
       const t = m.t;
-      GX.blit(g, GX.bake('blanket_bg', b => {
-        GX.vfill(b, 0, 40, 1280, 600, ['#8ad0ff', '#c8ecff', '#f4fbe8']);
-        // far hills and a farmhouse
-        b.fillStyle = '#a8d890'; b.beginPath(); b.moveTo(0, 520); for (let x = 0; x <= 1280; x += 20) b.lineTo(x, 470 - Math.sin(x / 190) * 40 - Math.sin(x / 70) * 8); b.lineTo(1280, 640); b.lineTo(0, 640); b.fill();
-        b.fillStyle = '#7ac070'; b.beginPath(); b.moveTo(0, 560); for (let x = 0; x <= 1280; x += 20) b.lineTo(x, 540 - Math.sin(x / 120 + 1) * 22); b.lineTo(1280, 640); b.lineTo(0, 640); b.fill();
-        for (let k = 0; k < 5; k++) { const x = 140 + k * 260; b.fillStyle = 'rgba(255,255,255,0.85)'; [[0, 0, 40], [34, 6, 30], [-32, 8, 28]].forEach(([dx, dy, r]) => { b.beginPath(); b.arc(x + dx, 90 + (k % 2) * 30 + dy, r, 0, TAU); b.fill(); }); }
-        // the big oak with the nest
-        const tx = BB.tree.x; GX.vfill(b, tx - 34, 160, 68, 480, ['#7a5230', '#4a2e18']); for (let y = 180; y < 640; y += 26) { b.strokeStyle = 'rgba(30,15,5,0.3)'; b.lineWidth = 2; b.beginPath(); b.moveTo(tx - 26, y); b.quadraticCurveTo(tx, y + 8, tx + 22, y + 2); b.stroke(); }
-        b.strokeStyle = '#5a3a20'; b.lineWidth = 18; b.beginPath(); b.moveTo(tx, 260); b.quadraticCurveTo(tx - 120, 190, tx - 230, 210); b.moveTo(tx, 240); b.quadraticCurveTo(tx + 130, 180, tx + 240, 200); b.stroke();
-        for (let k = 0; k < 34; k++) { const a = k / 34 * TAU, r = 150 + H.hash(k) * 70, x = tx + Math.cos(a) * r * 1.5, y = 160 + Math.sin(a) * r * 0.55; const gr = b.createRadialGradient(x - 10, y - 10, 4, x, y, 60); gr.addColorStop(0, '#6ac85a'); gr.addColorStop(1, '#2a7a2a'); b.fillStyle = gr; b.beginPath(); b.arc(x, y, 54 + H.hash(k * 3) * 20, 0, TAU); b.fill(); }
-        b.fillStyle = '#8a6a3a'; b.beginPath(); b.ellipse(tx, BB.tree.y + 24, 54, 18, 0, 0, TAU); b.fill(); b.strokeStyle = '#5a3a1a'; b.lineWidth = 2; for (let k = 0; k < 14; k++) { b.beginPath(); b.moveTo(tx - 50 + k * 7, BB.tree.y + 14); b.lineTo(tx - 44 + k * 7, BB.tree.y + 36); b.stroke(); }
-        // ground
-        GX.vfill(b, 0, BB.gy, 1280, 80, ['#6ab84a', '#3a7a2a']); for (let k = 0; k < 500; k++) { b.fillStyle = k % 2 ? 'rgba(20,60,10,0.3)' : 'rgba(180,240,120,0.3)'; b.fillRect(H.hash(k * 3) * 1280, BB.gy + H.hash(k * 7) * 80, 2, 6); }
+      GX.blit(g, GX.bake('blanket_bg2', b => {
+        GX.vfill(b, 0, 40, 1280, 600, ['#6ab8f0', '#a8dcff', '#e8f6ff']);
+        { const sg = b.createRadialGradient(1120, 110, 10, 1120, 110, 220); sg.addColorStop(0, 'rgba(255,250,210,0.95)'); sg.addColorStop(0.15, 'rgba(255,240,180,0.6)'); sg.addColorStop(1, 'rgba(255,240,180,0)'); b.fillStyle = sg; b.fillRect(880, 40, 400, 320); }
+        // soft shaded clouds
+        [[150, 100, 1], [420, 140, 0.8], [900, 90, 0.9], [1180, 220, 0.7]].forEach(([x, y, k]) => { [[0, 0, 44], [40, 8, 34], [-38, 10, 32], [16, -18, 30]].forEach(([dx, dy, r]) => { const cg = b.createRadialGradient(x + dx * k - 8, y + dy * k - 10, 4, x + dx * k, y + dy * k, r * k); cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, 'rgba(220,235,250,0.9)'); b.fillStyle = cg; b.beginPath(); b.arc(x + dx * k, y + dy * k, r * k, 0, TAU); b.fill(); }); });
+        // three layers of rolling hills
+        [[440, 60, 230, ['#a8d4a0', '#90c488']], [500, 34, 150, ['#86c070', '#6aa85a']], [560, 20, 100, ['#6ab05a', '#4e9442']]].forEach(([base, amp, per, cols], li) => { const hg = b.createLinearGradient(0, base - amp, 0, 640); hg.addColorStop(0, cols[0]); hg.addColorStop(1, cols[1]); b.fillStyle = hg; b.beginPath(); b.moveTo(0, 640); for (let x = 0; x <= 1280; x += 16) b.lineTo(x, base - Math.sin(x / per + li * 2) * amp - Math.sin(x / (per * 0.37) + li) * amp * 0.15); b.lineTo(1280, 640); b.fill(); });
+        // red barn on the left hill, windmill on the right
+        { const x = 230, y = 430; b.fillStyle = 'rgba(0,0,0,0.15)'; b.fillRect(x - 4, y + 64, 120, 6); b.fillStyle = '#b8342a'; b.fillRect(x, y, 110, 66); b.fillStyle = '#8a2420'; b.beginPath(); b.moveTo(x - 10, y + 2); b.lineTo(x + 55, y - 40); b.lineTo(x + 120, y + 2); b.fill(); b.fillStyle = '#7a1e1a'; b.fillRect(x + 40, y + 22, 30, 44); b.strokeStyle = '#f4f0e8'; b.lineWidth = 2; b.strokeRect(x + 40, y + 22, 30, 44); b.fillStyle = 'rgba(255,255,255,0.08)'; for (let k = 0; k < 9; k++) b.fillRect(x + 4 + k * 12, y + 2, 2, 62); b.lineWidth = 3; b.beginPath(); b.moveTo(x + 40, y + 22); b.lineTo(x + 70, y + 66); b.moveTo(x + 70, y + 22); b.lineTo(x + 40, y + 66); b.stroke(); b.fillStyle = '#f4f0e8'; b.fillRect(x + 48, y - 16, 14, 12); }
+        { const x = 1010, y = 400; b.fillStyle = '#e8e0d0'; b.beginPath(); b.moveTo(x - 14, y + 90); b.lineTo(x - 7, y); b.lineTo(x + 7, y); b.lineTo(x + 14, y + 90); b.fill(); b.strokeStyle = '#8a7a6a'; b.lineWidth = 5; for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + 0.4; b.beginPath(); b.moveTo(x, y); b.lineTo(x + Math.cos(a) * 46, y + Math.sin(a) * 46); b.stroke(); } b.fillStyle = '#5a4a3a'; b.beginPath(); b.arc(x, y, 5, 0, TAU); b.fill(); }
+        // the big oak: buttress roots, ridged bark, a full round canopy with light on top
+        const tx = BB.tree.x;
+        { const tg = b.createLinearGradient(tx - 40, 0, tx + 40, 0); tg.addColorStop(0, '#4a2e18'); tg.addColorStop(0.35, '#7a5230'); tg.addColorStop(0.7, '#6a4426'); tg.addColorStop(1, '#3a2210'); b.fillStyle = tg;
+          b.beginPath(); b.moveTo(tx - 34, 200); b.lineTo(tx - 38, 600); b.quadraticCurveTo(tx - 70, 636, tx - 96, 642); b.lineTo(tx + 96, 642); b.quadraticCurveTo(tx + 70, 636, tx + 38, 600); b.lineTo(tx + 34, 200); b.fill();
+          b.strokeStyle = 'rgba(30,15,5,0.35)'; b.lineWidth = 2; for (let k = 0; k < 7; k++) { const x = tx - 26 + k * 9; b.beginPath(); b.moveTo(x, 210); for (let y = 210; y < 620; y += 30) b.lineTo(x + Math.sin(y / 40 + k) * 3, y); b.stroke(); } }
+        b.strokeStyle = '#5a3a20'; b.lineCap = 'round'; b.lineWidth = 20; b.beginPath(); b.moveTo(tx, 300); b.quadraticCurveTo(tx - 120, 230, tx - 240, 240); b.moveTo(tx, 280); b.quadraticCurveTo(tx + 130, 220, tx + 250, 230); b.stroke();
+        for (let k = 0; k < 90; k++) { const a = H.hash(k * 5) * TAU, rr = Math.sqrt(H.hash(k * 11)), x = tx + Math.cos(a) * rr * 300, y = 175 + Math.sin(a) * rr * 120, r = 34 + H.hash(k * 3) * 26;
+          const lg = b.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.1, x, y, r); const lit = 0.5 - (y - 175) / 240; lg.addColorStop(0, lit > 0.4 ? '#8ad86a' : '#6ac050'); lg.addColorStop(0.7, '#3e9a38'); lg.addColorStop(1, '#246a24'); b.fillStyle = lg; b.beginPath(); b.arc(x, y, r, 0, TAU); b.fill(); }
+        for (let k = 0; k < 160; k++) { const a = H.hash(k * 7 + 1) * TAU, rr = Math.sqrt(H.hash(k * 13 + 2)), x = tx + Math.cos(a) * rr * 310, y = 175 + Math.sin(a) * rr * 125; b.fillStyle = y < 175 ? 'rgba(190,250,150,0.35)' : 'rgba(10,50,10,0.25)'; b.beginPath(); b.ellipse(x, y, 7, 4, a, 0, TAU); b.fill(); }
+        // the chicks' home nest, sitting in the canopy
+        b.fillStyle = '#8a6a3a'; b.beginPath(); b.ellipse(tx, BB.tree.y + 24, 56, 20, 0, 0, TAU); b.fill(); b.fillStyle = '#5a3a1a'; b.beginPath(); b.ellipse(tx, BB.tree.y + 16, 42, 9, 0, 0, TAU); b.fill(); b.strokeStyle = '#4a3018'; b.lineWidth = 2; for (let k = 0; k < 16; k++) { b.beginPath(); b.moveTo(tx - 52 + k * 7, BB.tree.y + 12); b.lineTo(tx - 46 + k * 7 + (k % 2 ? 4 : -4), BB.tree.y + 40); b.stroke(); }
+        // wooden fence and the meadow
+        b.fillStyle = '#c8a070'; for (let x = 0; x < 1280; x += 64) { b.fillRect(x + 6, 586, 10, 56); } b.fillRect(0, 598, 1280, 8); b.fillRect(0, 620, 1280, 8); b.fillStyle = 'rgba(0,0,0,0.12)'; b.fillRect(0, 606, 1280, 2); b.fillRect(0, 628, 1280, 2);
+        GX.vfill(b, 0, BB.gy, 1280, 80, ['#62b046', '#3a7a2a']);
+        for (let k = 0; k < 900; k++) { const x = H.hash(k * 3) * 1280, y = BB.gy + H.hash(k * 7) * 80; b.strokeStyle = k % 3 ? 'rgba(30,80,20,0.4)' : 'rgba(190,250,140,0.45)'; b.lineWidth = 1.5; b.beginPath(); b.moveTo(x, y + 6); b.lineTo(x + (H.hash(k) - 0.5) * 4, y - 2); b.stroke(); }
+        for (let k = 0; k < 40; k++) { const x = H.hash(k * 17) * 1280, y = BB.gy + 10 + H.hash(k * 19) * 60; b.fillStyle = ['#ffffff', '#ffe060', '#ff8ab0', '#b8a0ff'][k % 4]; for (let p = 0; p < 5; p++) { b.beginPath(); b.arc(x + Math.cos(p * 1.26) * 3, y + Math.sin(p * 1.26) * 3, 2.4, 0, TAU); b.fill(); } b.fillStyle = '#ffb020'; b.beginPath(); b.arc(x, y, 1.6, 0, TAU); b.fill(); }
       }));
-      // nests on posts at the sides
+      // nests on posts at the sides: woven twigs, straw and eggs
       BB.nest.forEach((N, tm) => { const c = MG.TEAMC[tm];
-        GX.vfill(g, N.x - 8, N.y + 10, 16, BB.gy - N.y - 10, ['#8a6a4a', '#5a3a20']);
-        g.fillStyle = '#7a5a30'; g.beginPath(); g.ellipse(N.x, N.y + 6, 60, 24, 0, 0, TAU); g.fill(); g.strokeStyle = '#4a3418'; g.lineWidth = 2; for (let k = 0; k < 18; k++) { g.beginPath(); g.moveTo(N.x - 56 + k * 6.5, N.y - 6); g.lineTo(N.x - 48 + k * 6.5, N.y + 24); g.stroke(); }
-        g.fillStyle = '#3a2410'; g.beginPath(); g.ellipse(N.x, N.y - 2, 44, 12, 0, 0, TAU); g.fill();
-        g.fillStyle = c; H.rr(g, N.x - 40, N.y - 82, 80, 34, 12); g.fill(); H.text(g, String(S.sc[tm]), N.x, N.y - 56, 24, '#fff', 'center', 'bold');
+        GX.vfill(g, N.x - 9, N.y + 10, 18, BB.gy - N.y - 10, ['#9a7a54', '#5a3a20']); g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(N.x + 3, N.y + 10, 6, BB.gy - N.y - 10);
+        const ng = g.createRadialGradient(N.x, N.y - 6, 10, N.x, N.y + 4, 64); ng.addColorStop(0, '#a8864a'); ng.addColorStop(1, '#6a4a22'); g.fillStyle = ng; g.beginPath(); g.ellipse(N.x, N.y + 6, 62, 26, 0, 0, TAU); g.fill();
+        g.strokeStyle = 'rgba(60,36,14,0.8)'; g.lineWidth = 2; for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI; g.beginPath(); g.moveTo(N.x - Math.cos(a) * 58, N.y + 10 + Math.sin(a) * 12); g.quadraticCurveTo(N.x - Math.cos(a + 0.4) * 50, N.y - 4, N.x - Math.cos(a + 0.8) * 58, N.y + 8); g.stroke(); }
+        g.fillStyle = '#3a2410'; g.beginPath(); g.ellipse(N.x, N.y - 2, 46, 12, 0, 0, TAU); g.fill(); g.strokeStyle = '#e8c870'; g.lineWidth = 1.2; for (let k = 0; k < 10; k++) { g.beginPath(); g.moveTo(N.x - 40 + k * 8, N.y - 4); g.lineTo(N.x - 34 + k * 8, N.y + 2); g.stroke(); }
+        g.fillStyle = c; H.rr(g, N.x - 40, N.y - 84, 80, 34, 12); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; g.stroke(); H.text(g, String(S.sc[tm]), N.x, N.y - 58, 24, '#fff', 'center', 'bold');
         for (let k = 0; k < Math.min(6, S.sc[tm]); k++) chickArt(g, N.x - 30 + k * 12, N.y - 6, 0.45, 0, false, t + k, false); });
       // chicks
       S.ch.forEach(C => { if (C.st === 'nest') return; const s = C.st === 'run' ? 0.8 : 1; GX.shadow ? GX.shadow(g, C.x, BB.gy + 6, 14, 0.25) : 0; chickArt(g, C.x, C.y + (C.st === 'run' ? -Math.abs(Math.sin(C.t * 18)) * 6 : 0), s, C.st === 'run' ? 0 : C.rot, C.gold, t, C.vy > 300); });
       // holders and their blankets
       [0, 1].forEach(tm => { const [A, B] = this.ends(S, tm), L = B.x - A.x, sag = 30 * (1 - (L - BB.minL) / (BB.maxL - BB.minL)), c = MG.TEAMC[tm], y0 = BB.hy;
         const pf = S.puff.find(p => p.tm === tm), dip = pf ? Math.sin(pf.t / 0.4 * Math.PI) * 16 : 0, dx = pf ? pf.x : (A.x + B.x) / 2;
-        const gr = g.createLinearGradient(0, y0 - 6, 0, y0 + sag + 20); gr.addColorStop(0, Char.shade(c, 0.35)); gr.addColorStop(1, Char.shade(c, -0.25)); g.fillStyle = gr;
-        g.beginPath(); g.moveTo(A.x + 16, y0); g.quadraticCurveTo(dx, y0 + sag * 2 + dip * 2, B.x - 16, y0); g.lineTo(B.x - 16, y0 + 10); g.quadraticCurveTo(dx, y0 + sag * 2 + dip * 2 + 10, A.x + 16, y0 + 10); g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(A.x + 16, y0 + 4); g.quadraticCurveTo(dx, y0 + sag * 2 + dip * 2 + 4, B.x - 16, y0 + 4); g.stroke(); g.setLineDash([]);
+        // a patchwork quilt held at both ends: curved top face with a checked pattern, a darker front edge and stitching
+        const x0 = A.x + 16, x1 = B.x - 16, cy = y0 + sag * 2 + dip * 2, top = (u, off) => { const tt = u, a1 = (1 - tt) * (1 - tt), b1 = 2 * (1 - tt) * tt, c1 = tt * tt; return [a1 * x0 + b1 * dx + c1 * x1, a1 * (y0 + off) + b1 * (cy + off) + c1 * (y0 + off)]; };
+        g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse((x0 + x1) / 2, BB.gy + 4, (x1 - x0) / 2 + 10, 7, 0, 0, TAU); g.fill();
+        g.save(); g.beginPath(); for (let k = 0; k <= 16; k++) { const [x, y] = top(k / 16, -8); k ? g.lineTo(x, y) : g.moveTo(x, y); } for (let k = 16; k >= 0; k--) { const [x, y] = top(k / 16, 6); g.lineTo(x, y); } g.closePath(); g.clip();
+        g.fillStyle = Char.shade(c, 0.25); g.fillRect(x0 - 10, y0 - 20, x1 - x0 + 20, sag * 2 + 60);
+        for (let k = 0; k < 16; k++) { const [xa, ya] = top(k / 16, -8), [xb] = top((k + 1) / 16, -8); g.fillStyle = k % 2 ? Char.shade(c, -0.05) : '#fff6e8'; g.fillRect(xa, ya - 2, xb - xa + 0.5, 7); g.fillStyle = k % 2 ? '#fff6e8' : Char.shade(c, -0.05); g.fillRect(xa, ya + 5, xb - xa + 0.5, 9); }
+        g.restore();
+        g.fillStyle = Char.shade(c, -0.35); g.beginPath(); for (let k = 0; k <= 16; k++) { const [x, y] = top(k / 16, 6); k ? g.lineTo(x, y) : g.moveTo(x, y); } for (let k = 16; k >= 0; k--) { const [x, y] = top(k / 16, 13); g.lineTo(x, y); } g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); for (let k = 0; k <= 16; k++) { const [x, y] = top(k / 16, -5); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.setLineDash([]);
+        g.fillStyle = Char.shade(c, -0.2); [[x0, y0], [x1, y0]].forEach(([x, y]) => { for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(x + (x === x0 ? -4 : 4), y + 12 + k * 4, 3, 5, 0, 0, TAU); g.fill(); } });
         [A, B].forEach((P, k) => { const i = S.p.indexOf(P), hx = k ? -1 : 1;
           H.av(g, m, i, P.x, BB.gy - 4, 22, P.flick > 0 ? 'determined' : 'happy', { walk: Math.abs(P.vx) > 30 ? 1 : 0, look: { x: hx, y: -0.4 }, hands: { n: { x: -1.25, y: -0.3, d: 180, o: false, m: true }, f: { x: -0.95, y: -0.1, d: 175, o: false, m: false } } }); }); });
       g.fillStyle = 'rgba(20,40,20,0.7)'; H.rr(g, 590, 52, 100, 36, 12); g.fill(); H.text(g, `⏱ ${Math.ceil(Math.max(0, 70 - t))}`, 640, 77, 19, '#fff', 'center', 'bold');
@@ -117,11 +138,20 @@
 
   // ====================================================================== SOFA MOVERS (2 vs 2) — each of you carries one end of a sofa through the house
   const SM = { L: 150, hh: 310 };
-  const SM_WALLS = [ // local coords inside a 1280 x 310 strip: [x, y, w, h] — four walls with doors that zig-zag, then two pieces of furniture
-    [300, 0, 26, 180], [560, 130, 26, 180], [820, 0, 26, 180], [1060, 130, 26, 180],
-    [176, 18, 110, 70], [1120, 196, 80, 96],
+  const SM_WALLS = [ // local coords inside a 1280 x 310 strip: [x, y, w, h] — four walls with doors, then furniture
+    [300, 0, 26, 190], [466, 100, 26, 210], [800, 0, 26, 170], [1060, 140, 26, 170],
+    [600, 120, 90, 70], [700, 240, 60, 70], [900, 0, 100, 50],
   ];
-  const SM_WAY = [[150, 245], [443, 245], [443, 66], [703, 66], [703, 245], [953, 245], [953, 66], [1180, 66], [1320, 90]];
+  // the route is found once by a search over (centre x, centre y, angle): the bots follow it, players have to work it out
+  let SM_PATH = null;
+  const smPath = hits => { if (SM_PATH) return SM_PATH;
+    const ST = 8, NX = 170, NY = 39, NA = 13, ang = k => (-90 + k * 15) * Math.PI / 180, id = (i, j, k) => (i * NY + j) * NA + k, prev = new Int32Array(NX * NY * NA).fill(-2);
+    const ok = (i, j, k) => { const cx = i * ST, cy = j * ST, a = ang(k), dx = Math.cos(a) * SM.L / 2, dy = Math.sin(a) * SM.L / 2; return !hits(cx - dx, cy - dy, cx + dx, cy + dy); };
+    const st = [Math.round(150 / ST), Math.round(245 / ST), 6], q = [st]; prev[id(...st)] = -1; let goal = null, qi = 0;
+    while (qi < q.length) { const [i, j, k] = q[qi++]; if (i * ST - Math.abs(Math.cos(ang(k))) * SM.L / 2 > 1188) { goal = [i, j, k]; break; }
+      for (const [di, dj, dk] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const n = [i + di, j + dj, k + dk]; if (n[0] < 0 || n[0] >= NX || n[1] < 0 || n[1] >= NY || n[2] < 0 || n[2] >= NA) continue; const nid = id(...n); if (prev[nid] !== -2) continue; if (ok(...n)) { prev[nid] = id(i, j, k); q.push(n); } else prev[nid] = -3; } }
+    const path = []; let c = goal ? id(...goal) : -1; while (c >= 0) { const k = c % NA, j = Math.floor(c / NA) % NY, i = Math.floor(c / NA / NY); path.unshift({ x: i * ST, y: j * ST, a: ang(k) }); c = prev[c]; }
+    return (SM_PATH = path); };
   const sofaArt = (g, ax, ay, bx, by, col, cracks, t) => {
     const cx = (ax + bx) / 2, cy = (ay + by) / 2, a = Math.atan2(by - ay, bx - ax), L = Math.hypot(bx - ax, by - ay);
     g.save(); g.translate(cx, cy); g.rotate(a);
@@ -136,14 +166,14 @@
   MG.def({
     id: 'sofamovers', name: 'Sofa Movers', type: 'Team', mode: '2v2', controls: 'Move', dur: 80,
     rows: [['pad', 'Move YOUR end of the sofa — your teammate moves the other end']],
-    how: '2v2. Each of you carries one end of a sofa. Move together to steer it through the house and out to the truck. Bumping walls scuffs it and slows you!',
+    how: '2v2. Each of you holds one end of a sofa. Tilt and turn it through narrow rooms, doors and furniture to the truck. Plan the turns together — bumps slow you!',
     wins: 'The team that delivers the most sofas.',
     init(m, S) {
       S.sc = [0, 0]; S.prog = [0, 0];
       S.t = [0, 1].map(tm => this.newSofa(tm));
       S.p = [0, 1, 2, 3].map(i => { const tm = m.teamOf(i), mates = [0, 1, 2, 3].filter(j => m.teamOf(j) === tm); return { tm, end: mates.indexOf(i) }; });
     },
-    newSofa(tm) { return { a: { x: 75, y: 245 }, b: { x: 75 + SM.L, y: 245 }, bump: 0, cracks: 0, done: 0, wp: 1 }; },
+    newSofa(tm) { return { a: { x: 75, y: 245 }, b: { x: 75 + SM.L, y: 245 }, bump: 0, cracks: 0, done: 0, wp: 0 }; },
     oy: tm => 60 + tm * 330,
     hits(ax, ay, bx, by) { for (let k = 0; k <= 10; k++) { const x = ax + (bx - ax) * k / 10, y = ay + (by - ay) * k / 10; if (y < 14 || y > SM.hh - 14 || x < 10) return true; for (const [wx, wy, ww, wh] of SM_WALLS) if (x > wx - 14 && x < wx + ww + 14 && y > wy - 14 && y < wy + wh + 14) return true; } return false; },
     update(m, S, dt) {
@@ -151,26 +181,31 @@
         const T = S.t[tm]; T.bump = Math.max(0, T.bump - dt);
         if (T.done > 0) { T.done -= dt; if (T.done <= 0) S.t[tm] = this.newSofa(tm); return; }
         const holders = S.p.map((P, i) => ({ P, i })).filter(o => o.P.tm === tm), sp = T.bump > 0 ? 70 : 170;
-        const na = { x: T.a.x, y: T.a.y }, nb = { x: T.b.x, y: T.b.y };
-        holders.forEach(({ P, i }) => { const a = m.axis(i), E = P.end ? nb : na; E.x += a.x * sp * dt; E.y += a.y * sp * dt; });
-        // keep the sofa rigid: move both ends along their joining line to restore its length
-        const dx = nb.x - na.x, dy = nb.y - na.y, d = Math.hypot(dx, dy) || 1, o = (d - SM.L) / 2, ux = dx / d, uy = dy / d;
-        na.x += ux * o; na.y += uy * o; nb.x -= ux * o; nb.y -= uy * o;
-        if (this.hits(na.x, na.y, nb.x, nb.y)) { if (T.bump <= 0 && (Math.abs(na.x - T.a.x) + Math.abs(nb.x - T.b.x) + Math.abs(na.y - T.a.y) + Math.abs(nb.y - T.b.y)) > 0.5) { T.bump = 0.6; T.cracks = Math.min(3, T.cracks + 1); Sfx.thud(); H.shake(2); } }
-        else { T.a = na; T.b = nb; }
+        // each holder pushes their end; the sofa stays rigid. A blocked move slides along the wall instead of sticking
+        const mv = holders.map(({ P, i }) => { const a = m.axis(i); return { e: P.end, x: a.x * sp * dt, y: a.y * sp * dt }; });
+        const tryMove = (fx, fy) => { const na = { x: T.a.x, y: T.a.y }, nb = { x: T.b.x, y: T.b.y };
+          mv.forEach(M => { const E = M.e ? nb : na; E.x += M.x * fx; E.y += M.y * fy; });
+          const dx = nb.x - na.x, dy = nb.y - na.y, d = Math.hypot(dx, dy) || 1, o = (d - SM.L) / 2, ux = dx / d, uy = dy / d;
+          na.x += ux * o; na.y += uy * o; nb.x -= ux * o; nb.y -= uy * o; return this.hits(na.x, na.y, nb.x, nb.y) ? null : [na, nb]; };
+        const moving = mv.some(M => Math.abs(M.x) + Math.abs(M.y) > 0.01);
+        if (moving) { const r = tryMove(1, 1);
+          if (r) { T.a = r[0]; T.b = r[1]; }
+          else { if (T.bump <= 0) { T.bump = 0.5; T.cracks = Math.min(3, T.cracks + 1); Sfx.thud(); H.shake(2); }
+            const alt = tryMove(1, 0) || tryMove(0, 1) || tryMove(0.5, 0.5); if (alt) { T.a = alt[0]; T.b = alt[1]; } } }
         if (Math.min(T.a.x, T.b.x) > 1180) { S.sc[tm]++; T.done = 1.2; Sfx.coin(); Sfx.crowd && Sfx.crowd('cheer'); H.pop('+1 🛋️', 1180, this.oy(tm) + 120, MG.TEAMC[tm], 30); }
-        const cx = (T.a.x + T.b.x) / 2; while (T.wp < SM_WAY.length - 1 && cx > SM_WAY[T.wp][0] - 20 && Math.abs((T.a.y + T.b.y) / 2 - SM_WAY[T.wp][1]) < 60) T.wp++;
       });
     },
     bot(m, S, i, dt) {
       const P = S.p[i], v = m.vin[i], T = S.t[P.tm]; v.ax = v.ay = 0; if (T.done > 0) return;
-      const W = SM_WAY[T.wp], cx = (T.a.x + T.b.x) / 2, cy = (T.a.y + T.b.y) / 2;
-      // aim the sofa level, moving its middle toward the next waypoint; each end chases its share
-      const dx = W[0] - cx, dy = W[1] - cy, dd = Math.hypot(dx, dy) || 1, step = Math.min(dd, 60);
-      const tcx = cx + dx / dd * step, tcy = cy + dy / dd * step, E = P.end ? T.b : T.a, tx = tcx + (P.end ? 1 : -1) * SM.L / 2, ty = tcy;
-      const ex = tx - E.x, ey = ty - E.y, e = Math.hypot(ex, ey);
-      if (e > 3) { v.ax = ex / Math.max(e, 30); v.ay = ey / Math.max(e, 30); }
-      if (T.bump > 0.3) { v.ay += R.range(-0.6, 0.6); }
+      const path = smPath(this.hits.bind(this)), cx = (T.a.x + T.b.x) / 2, cy = (T.a.y + T.b.y) / 2, ca = Math.atan2(T.b.y - T.a.y, T.b.x - T.a.x);
+      // where along the planned route is the sofa now? (look a little ahead of the last known spot)
+      let best = T.wp, bd = 1e9; for (let k = T.wp; k < Math.min(path.length, T.wp + 40); k++) { const p = path[k], d = Math.hypot(p.x - cx, p.y - cy) + Math.abs(p.a - ca) * 60; if (d < bd) { bd = d; best = k; } }
+      if (i === S.p.findIndex(Q => Q.tm === P.tm)) T.wp = best;
+      if (T.lastWp !== best) { T.lastWp = best; T.stuck = 0; } else T.stuck = (T.stuck || 0) + dt / 2;
+      const W = path[Math.min(path.length - 1, best + 2)], E = P.end ? T.b : T.a, sgn = P.end ? 1 : -1;
+      const tx = W.x + sgn * Math.cos(W.a) * SM.L / 2, ty = W.y + sgn * Math.sin(W.a) * SM.L / 2, ex = tx - E.x, ey = ty - E.y, e = Math.hypot(ex, ey);
+      const slow = 0.62 + ((i * 7) % 4) * 0.09; if (e > 2) { v.ax = ex / Math.max(e, 24) * slow; v.ay = ey / Math.max(e, 24) * slow; }
+      if (T.stuck > 1) { v.ax += Math.sin(m.t * 7 + i) * 0.7; v.ay += Math.cos(m.t * 5 + i * 2) * 0.7; if (T.stuck > 2.5) { T.wp = Math.max(0, T.wp - 6); T.stuck = 0; } }
     },
     score(m, S) { return [0, 1, 2, 3].map(i => S.sc[m.teamOf(i)] * 10 + Math.floor(((S.t[m.teamOf(i)].a.x + S.t[m.teamOf(i)].b.x) / 2) / 128)); },
     fmt(s) { return `${Math.floor(s / 10)} sofa${Math.floor(s / 10) === 1 ? '' : 's'}`; },
@@ -185,12 +220,21 @@
             b.strokeStyle = 'rgba(110,60,20,0.18)'; b.lineWidth = 1; for (let k = 0; k < 3; k++) { const gy = y + 5 + k * 7 + H.hash(x + k) * 3; b.beginPath(); b.moveTo(x + 4, gy); b.bezierCurveTo(x + 90, gy - 2, x + 200, gy + 3, x + 294, gy); b.stroke(); }
             b.fillStyle = 'rgba(70,40,15,0.5)'; b.fillRect(x, y + 25, 300, 1); b.fillRect(x + 298, y, 2, 26); b.fillStyle = 'rgba(60,40,30,0.45)'; [[x + 8, y + 6], [x + 8, y + 19], [x + 290, y + 6], [x + 290, y + 19]].forEach(([nx, ny]) => b.fillRect(nx, ny, 2, 2)); } }
           // rugs
-          [[100, 170, 160, 110, '#a84a5a'], [620, 150, 160, 120, '#4a6aa8'], [870, 30, 150, 90, '#5a9a5a']].forEach(([x, y, w, h, col]) => { b.fillStyle = col; H.rr(b, x, y, w, h, 10); b.fill(); b.strokeStyle = 'rgba(255,240,200,0.6)'; b.lineWidth = 3; H.rr(b, x + 8, y + 8, w - 16, h - 16, 6); b.stroke(); });
+          [[90, 170, 170, 110, '#a84a5a'], [560, 90, 180, 130, '#4a6aa8'], [860, 180, 170, 100, '#5a9a5a']].forEach(([x, y, w, h, col]) => { b.fillStyle = col; H.rr(b, x, y, w, h, 10); b.fill(); b.strokeStyle = 'rgba(255,240,200,0.6)'; b.lineWidth = 3; H.rr(b, x + 8, y + 8, w - 16, h - 16, 6); b.stroke(); });
           // walls with skirting
           SM_WALLS.slice(0, 4).forEach(([x, y, w, h]) => { GX.vfill(b, x, y, w, h, ['#f0e6d8', '#c8b8a8']); b.fillStyle = '#8a6a4a'; b.fillRect(x, y + (y ? 0 : h - 6), w, 6); });
           // furniture blocks
-          SM_WALLS.slice(4).forEach(([x, y, w, h], k) => { const col = ['#6a4a2a', '#3a6a8a'][k]; b.fillStyle = 'rgba(0,0,0,0.25)'; H.rr(b, x + 4, y + 4, w, h, 8); b.fill(); b.fillStyle = col; H.rr(b, x, y, w, h, 8); b.fill(); b.fillStyle = 'rgba(255,255,255,0.18)'; H.rr(b, x + 4, y + 4, w - 8, 10, 4); b.fill();
-            if (k === 1) { b.fillStyle = '#5ab84a'; b.beginPath(); b.arc(x + w / 2, y + h / 2, 22, 0, TAU); b.fill(); } else { b.fillStyle = '#ffe8a0'; b.beginPath(); b.arc(x + 20, y + 20, 12, 0, TAU); b.fill(); b.fillStyle = '#a8c8e8'; H.rr(b, x + 44, y + 14, 50, 36, 4); b.fill(); } });
+          SM_WALLS.slice(4).forEach(([x, y, w, h], k) => { b.fillStyle = 'rgba(0,0,0,0.25)'; H.rr(b, x + 5, y + 5, w, h, 6); b.fill();
+            if (k === 0) { // dining table with four chairs
+              b.fillStyle = '#6a4424'; [[x - 12, y + 10], [x - 12, y + h - 30], [x + w - 8, y + 10], [x + w - 8, y + h - 30]].forEach(([cx, cy]) => { H.rr(b, cx, cy, 20, 20, 4); b.fill(); });
+              const tg = b.createLinearGradient(x, y, x + w, y + h); tg.addColorStop(0, '#b07a44'); tg.addColorStop(1, '#7a4a24'); b.fillStyle = tg; H.rr(b, x, y, w, h, 8); b.fill(); b.strokeStyle = 'rgba(60,30,10,0.4)'; b.lineWidth = 1; for (let yy = y + 10; yy < y + h; yy += 12) { b.beginPath(); b.moveTo(x + 6, yy); b.lineTo(x + w - 6, yy); b.stroke(); }
+              b.fillStyle = '#f4f0e8'; b.beginPath(); b.arc(x + w / 2, y + h / 2, 12, 0, TAU); b.fill(); b.fillStyle = '#e85a5a'; b.beginPath(); b.arc(x + w / 2, y + h / 2, 6, 0, TAU); b.fill(); }
+            else if (k === 1) { // cabinet with a plant on top
+              GX.vfill(b, x, y, w, h, ['#5a7a9a', '#3a5a7a']); b.strokeStyle = 'rgba(0,0,0,0.3)'; b.lineWidth = 2; b.strokeRect(x + 4, y + 4, w - 8, h - 8); b.beginPath(); b.moveTo(x + w / 2, y + 4); b.lineTo(x + w / 2, y + h - 4); b.stroke();
+              b.fillStyle = '#c86a3a'; b.beginPath(); b.arc(x + w / 2, y + h / 2, 13, 0, TAU); b.fill(); for (let q = 0; q < 6; q++) { b.fillStyle = q % 2 ? '#4aa83a' : '#6ac84a'; b.beginPath(); b.ellipse(x + w / 2 + Math.cos(q) * 10, y + h / 2 + Math.sin(q) * 10, 9, 5, q, 0, TAU); b.fill(); } }
+            else { // bookcase against the wall
+              b.fillStyle = '#5a3a20'; b.fillRect(x, y, w, h); for (let q = 0; q < 12; q++) { b.fillStyle = ['#c84a3a', '#3a6ac8', '#e8b030', '#4a9a4a', '#8a4ac8'][q % 5]; b.fillRect(x + 4 + q * 7.8, y + 14 + (q % 3) * 2, 6, h - 22 - (q % 3) * 2); } b.fillStyle = 'rgba(255,255,255,0.15)'; b.fillRect(x, y, w, 4); }
+          });
           // outer wall + the open door to the street
           b.strokeStyle = '#3a2a20'; b.lineWidth = 10; b.strokeRect(5, 5, 1270, SM.hh - 10); b.fillStyle = '#c8c8d0'; b.fillRect(1180, 60, 100, 180); b.fillStyle = '#5a5a68'; for (let y = 70; y < 240; y += 24) b.fillRect(1186, y, 88, 3);
         }), 0, oy, 1280, SM.hh, 0, 0, 1280, SM.hh);
@@ -200,8 +244,6 @@
         g.fillStyle = c; g.fillRect(1208, oy + 130, 66, 30); H.text(g, '🛋️', 1241, oy + 152, 18, '#fff', 'center');
         g.fillStyle = '#3a3a44'; [oy + 74, oy + 200].forEach(y => { g.fillRect(1202, y, 8, 22); g.fillRect(1272, y, 8, 22); });
         g.fillStyle = '#8a8a98'; g.fillRect(1192, oy + 82, 18, 140); g.strokeStyle = '#5a5a68'; g.lineWidth = 1.5; for (let y = oy + 90; y < oy + 220; y += 12) { g.beginPath(); g.moveTo(1194, y); g.lineTo(1208, y); g.stroke(); }
-        // the route arrows
-        for (let k = T.wp; k < Math.min(SM_WAY.length, T.wp + 2); k++) { const [x, y] = SM_WAY[k], a = (Math.sin(t * 4) + 1) * 0.25 + 0.3; g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(x, oy + y, 8, 0, TAU); g.fill(); }
         if (T.done <= 0 || T.done > 0.6) { sofaArt(g, T.a.x, oy + T.a.y, T.b.x, oy + T.b.y, c, T.cracks, t);
           // the two movers, one at each end, facing the sofa
           S.p.forEach((P, i) => { if (P.tm !== tm) return; const E = P.end ? T.b : T.a, O = P.end ? T.a : T.b, ux = (E.x - O.x) / SM.L, uy = (E.y - O.y) / SM.L, x = E.x + ux * 16, y = oy + E.y + uy * 16;
@@ -212,68 +254,78 @@
     },
   });
 
-  // ====================================================================== CRATE CRANE (1 vs 3) — the crane drops crates; the climbers use them to reach the flag
-  const CC = { cols: 18, cell: 60, x0: 100, gy: 660, goal: 7 };
+  // ====================================================================== CRATE CRANE (1 vs 3) — the crane drops crates on the runners; the runners dodge and jump the piles
+  const CC = { cols: 18, cell: 60, x0: 100, gy: 660, dur: 60, maxH: 3, life: 11, fallG: 1700, jump: 760, grav: 2100 };
   const colX = c => CC.x0 + c * CC.cell + CC.cell / 2;
   MG.def({
-    id: 'cratecrane', name: 'Crate Crane', type: 'Climb', mode: '1v3', controls: 'Left/Right + A', dur: 70,
-    rows: [['lr', 'Crane: move the trolley · Climbers: walk'], ['a', 'Crane: drop a crate · Climbers: jump']],
-    how: '1 vs 3. The crane drops crates (A) — squash a climber to stun them! Climbers jump up the crate piles: 2 climbers at the flag height = climbers win.',
-    wins: 'Climbers win if two of them reach the flag line; otherwise the crane wins.',
+    id: 'cratecrane', name: 'Crate Crane', type: 'Dodge', mode: '1v3', controls: 'Left/Right + A', dur: CC.dur,
+    rows: [['lr', 'Crane: move the trolley · Runners: run'], ['a', 'Crane: drop a crate · Runners: jump']],
+    how: '1 vs 3. The crane drops crates (A) — hit a runner and they\'re out. Hit all 3 before time runs out to win! Runners: watch the shadows, dodge, jump the piles.',
+    wins: 'Crane: hit all three runners. Runners: anyone still standing at the end wins.',
     init(m, S) {
-      S.h = Array(CC.cols).fill(0); S.h[0] = 1; S.h[CC.cols - 1] = 1; S.fall = []; S.done = 0;
+      S.col = Array.from({ length: CC.cols }, () => []); S.fall = []; S.dust = []; S.done = 0;
       S.op = [0, 1, 2, 3].find(i => m.teamOf(i) === 0); if (S.op === undefined) S.op = 0;
-      S.crane = { x: 640, cd: 0.6, idle: 0, next: Math.random() < 0.3 ? 2 : 1 };
-      S.p = [0, 1, 2, 3].map(i => ({ x: 300 + i * 200, y: CC.gy, vy: 0, on: true, stun: 0, top: false, face: 1, best: 0 }));
+      S.crane = { x: 640, cd: 1.2 };
+      S.p = [0, 1, 2, 3].map((_, i) => ({ x: 260 + i * 260, y: CC.gy, vy: 0, on: true, coyote: 0, buf: 0, face: 1, out: 0, outAt: 0, react: 0.12 + i * 0.07 }));
+      S.hits = 0;
     },
-    groundAt(S, x) { const c = clamp(Math.floor((x - CC.x0) / CC.cell), 0, CC.cols - 1); return CC.gy - S.h[c] * CC.cell; },
+    h(S, c) { return c < 0 || c >= CC.cols ? 99 : S.col[c].length; },
+    groundAt(S, x) { return CC.gy - this.h(S, Math.floor((x - CC.x0) / CC.cell)) * CC.cell; },
+    // the surface under a runner of half-width 12: the highest stack their feet overlap
+    floorUnder(S, x) { return Math.min(this.groundAt(S, x - 12), this.groundAt(S, x + 12)); },
     update(m, S, dt) {
       const Cr = S.crane, op = S.op, a = m.axis(op);
-      Cr.x = clamp(Cr.x + a.x * 380 * dt, CC.x0 + CC.cell / 2, CC.x0 + CC.cols * CC.cell - CC.cell / 2); Cr.cd -= dt; Cr.idle += dt;
-      const drop = m.pressed(op, 'a') || Cr.idle > 2.4;
-      if (drop && Cr.cd <= 0) { const c = clamp(Math.floor((Cr.x - CC.x0) / CC.cell), 0, CC.cols - 1 - (Cr.next - 1));
-        for (let k = 0; k < Cr.next; k++) S.fall.push({ c: c + k, y: 120, vy: 0 }); Cr.cd = 1.0; Cr.idle = 0; Cr.next = Math.random() < 0.3 ? 2 : 1; Sfx.whoosh(false); }
-      S.fall.forEach(F => { F.vy += 1500 * dt; F.y += F.vy * dt; const land = CC.gy - (S.h[F.c] + 1) * CC.cell + CC.cell / 2;
-        // a falling crate squashes a climber under it
-        S.p.forEach((P, i) => { if (i === op || P.stun > 0 || P.top) return; if (Math.abs(P.x - colX(F.c)) < CC.cell * 0.6 && F.y + CC.cell / 2 > P.y - 50 && F.y < P.y) { P.stun = 1.6; P.vy = -300; P.x += (P.x < colX(F.c) ? -1 : 1) * CC.cell * 1.1; Sfx.punch && Sfx.punch(); H.burst(P.x, P.y - 30, ['#ffe680', '#fff'], 10, { speed: 160 }); } });
-        if (F.y >= land) { F.done = true; S.h[F.c] = Math.min(9, S.h[F.c] + 1); Sfx.thud(); H.burst(colX(F.c), land + CC.cell / 2, ['#c8a070', '#8a6a40'], 8, { speed: 100 }); } });
+      if (!S.done) { Cr.x = clamp(Cr.x + a.x * 430 * dt, colX(0), colX(CC.cols - 1)); Cr.cd -= dt;
+        if (m.pressed(op, 'a') && Cr.cd <= 0) { const c = clamp(Math.floor((Cr.x - CC.x0) / CC.cell), 0, CC.cols - 1); S.fall.push({ c, y: 182, vy: 0 }); Cr.cd = 0.75; Sfx.whoosh(false); } }
+      // old crates crumble so the yard never fills up
+      S.col.forEach((C, c) => { for (let k = C.length - 1; k >= 0; k--) if (m.t - C[k] > CC.life) { C.splice(k, 1); S.dust.push({ x: colX(c), y: CC.gy - (k + 0.5) * CC.cell, t: 0 }); Sfx.tone(160, 0.08, 'triangle', 0.03, -60); } });
+      S.fall.forEach(F => { F.vy += CC.fallG * dt; F.y += F.vy * dt; const land = CC.gy - (S.col[F.c].length + 0.5) * CC.cell, fx = colX(F.c);
+        S.p.forEach((P, i) => { if (i === op || P.out) return;
+          if (Math.abs(P.x - fx) < CC.cell / 2 + 10 && F.y + CC.cell / 2 > P.y - 54 && F.y - CC.cell / 2 < P.y - 4) { P.out = 1; P.outAt = m.t; P.vy = -380; P.vx = P.x < fx ? -160 : 160; S.hits++; Sfx.punch && Sfx.punch(); H.shake(5); H.burst(P.x, P.y - 40, ['#ffe680', '#fff', m.players[i].color], 16, { speed: 220 }); H.pop('OUT!', P.x, P.y - 90, '#ff5a5a', 30); } });
+        if (F.y >= land) { F.done = true; if (S.col[F.c].length < CC.maxH) S.col[F.c].push(m.t); else S.dust.push({ x: fx, y: land, t: 0 }); Sfx.thud(); H.burst(fx, land + CC.cell / 2, ['#c8a070', '#8a6a40'], 8, { speed: 100 }); } });
       S.fall = S.fall.filter(F => !F.done);
+      S.dust.forEach(d => { d.t += dt; }); S.dust = S.dust.filter(d => d.t < 0.6);
       S.p.forEach((P, i) => { if (i === op) return;
-        P.stun = Math.max(0, P.stun - dt);
-        const ax = P.stun > 0 || P.top ? 0 : m.axis(i).x; if (Math.abs(ax) > 0.2) P.face = Math.sign(ax);
-        // walking: a crate stack higher than your feet blocks you
-        const nx = clamp(P.x + ax * 230 * dt, CC.x0 + 14, CC.x0 + CC.cols * CC.cell - 14), probe = nx + Math.sign(ax) * 14;
-        if (this.groundAt(S, probe) >= P.y - 4) P.x = nx;
-        if (m.pressed(i, 'a') && P.on && P.stun <= 0 && !P.top) { P.vy = -590; P.on = false; if (!m.bot(i)) Sfx.tone(600, 0.06, 'sine', 0.04, 300); }
-        P.vy += 2000 * dt; P.y += P.vy * dt; const gy = this.groundAt(S, P.x);
-        if (P.y >= gy) { P.y = gy; P.vy = 0; P.on = true; } else P.on = false;
-        // standing inside a stack that just grew: pop up on top of it
-        if (P.y > gy) P.y = gy;
-        const lvl = Math.round((CC.gy - P.y) / CC.cell); P.best = Math.max(P.best, lvl);
-        if (lvl >= CC.goal && !P.top && P.on) { P.top = true; Sfx.star && Sfx.star(); H.burst(P.x, P.y - 40, ['#ffe680', '#fff', m.players[i].color], 20, { speed: 220 }); }
+        if (P.out) { P.vy += CC.grav * dt; P.y = Math.min(CC.gy, P.y + P.vy * dt); P.x = clamp(P.x + (P.vx || 0) * dt, CC.x0, CC.x0 + CC.cols * CC.cell); if (P.y >= CC.gy) P.vx = 0; return; }
+        const ax = S.done ? 0 : m.axis(i).x; if (Math.abs(ax) > 0.2) P.face = Math.sign(ax);
+        // run: a pile taller than your knees blocks you (jump it!)
+        const nx = clamp(P.x + ax * 270 * dt, CC.x0 + 14, CC.x0 + CC.cols * CC.cell - 14);
+        if (this.floorUnder(S, nx) >= P.y - 10) P.x = nx;
+        // jumping with a little forgiveness: a press just before landing, or just after running off an edge, still counts
+        P.buf = m.pressed(i, 'a') ? 0.13 : Math.max(0, P.buf - dt); P.coyote = P.on ? 0.09 : Math.max(0, P.coyote - dt);
+        if (P.buf > 0 && P.coyote > 0 && !S.done) { P.vy = -CC.jump; P.on = false; P.coyote = 0; P.buf = 0; if (!m.bot(i)) Sfx.tone(600, 0.06, 'sine', 0.04, 300); }
+        if (P.vy < 0 && !m.held(i, 'a')) P.vy += CC.grav * dt * 0.9; // let go early for a short hop
+        P.vy += CC.grav * dt; P.y += P.vy * dt; const fl = this.floorUnder(S, P.x);
+        if (P.y >= fl) { if (!P.on && P.vy > 300) Sfx.tone(180, 0.04, 'sine', 0.03); P.y = fl; P.vy = 0; P.on = true; } else P.on = false;
       });
-      if (!S.done && S.p.filter((P, i) => i !== op && P.top).length >= 2) { S.done = m.t; Sfx.crowd('cheer'); }
-      if (S.done && m.t - S.done > 1.5) m.finish(this.score(m, S));
+      const alive = S.p.filter((P, i) => i !== op && !P.out).length;
+      if (!S.done && (alive === 0 || m.t >= CC.dur)) { S.done = m.t; Sfx.crowd('cheer'); }
+      if (S.done && m.t - S.done > 1.8) m.finish(this.score(m, S));
     },
     bot(m, S, i, dt) {
       const v = m.vin[i]; v.a = false; v.ax = 0;
-      if (i === S.op) { // crane: hover over the climber who is highest, sometimes build a wall in front of them
-        const cl = S.p.map((P, j) => ({ P, j })).filter(o => o.j !== S.op && !o.P.top).sort((a, b) => a.P.y - b.P.y)[0]; if (!cl) return;
-        S.crane.plan = S.crane.plan || { t: 0 }; S.crane.plan.t -= dt;
-        if (S.crane.plan.t <= 0) { S.crane.plan.t = R.range(0.8, 1.4); if (Math.random() < 0.55) S.crane.plan.x = cl.P.x + cl.P.face * 20; else { let fx = CC.x0 + 30, fd = -1; for (let c = 0; c < CC.cols; c++) { const x = colX(c), d = Math.min(...S.p.filter((P, j) => j !== S.op).map(P => Math.abs(P.x - x))); if (d > fd) { fd = d; fx = x; } } S.crane.plan.x = fx; } }
-        const d = S.crane.plan.x - S.crane.x; v.ax = Math.abs(d) < 8 ? 0 : clamp(d / 60, -1, 1); if (Math.abs(d) < 14 && S.crane.cd <= 0 && Math.random() < 0.3) v.a = true; return;
+      if (i === S.op) { // crane: pick a runner, aim where they will be when the crate arrives
+        const live = S.p.map((P, j) => ({ P, j })).filter(o => o.j !== S.op && !o.P.out); if (!live.length) return;
+        const Cr = S.crane; Cr.tgtT = (Cr.tgtT || 0) - dt; if (Cr.tgtT <= 0 || !live.some(o => o.j === Cr.tgt)) { Cr.tgt = R.pick(live).j; Cr.tgtT = R.range(2, 4); }
+        const P = S.p[Cr.tgt], fallT = Math.sqrt(2 * Math.max(40, P.y - 60 - 182) / CC.fallG), lead = (m.vin[Cr.tgt].ax || 0) * 270 * fallT * R.range(0.5, 1.1);
+        const want = P.x + lead, d = want - Cr.x; v.ax = Math.abs(d) < 6 ? 0 : clamp(d / 50, -1, 1);
+        if (Math.abs(d) < 22 && Cr.cd <= 0 && Math.random() < 0.25) v.a = true; return;
       }
-      const P = S.p[i]; if (P.top || P.stun > 0) return;
-      // pick the reachable column that is highest near you, step toward it, jump up one or two levels
-      const myC = clamp(Math.floor((P.x - CC.x0) / CC.cell), 0, CC.cols - 1), myH = Math.round((CC.gy - P.y) / CC.cell);
-      let best = myC, bs = -1e9; for (let c = 0; c < CC.cols; c++) { const s = S.h[c] * 3 - Math.abs(c - myC) * 0.6 - (S.fall.some(F => Math.abs(F.c - c) < 1) ? 4 : 0); if (s > bs) { bs = s; best = c; } }
-      const dir = Math.sign(best - myC); if (!dir) { const nb = [myC - 1, myC + 1].filter(c => c >= 0 && c < CC.cols && S.h[c] > myH).sort((a, b) => S.h[a] - S.h[b])[0]; if (nb !== undefined) { v.ax = Math.sign(nb - myC); if (S.h[nb] - myH <= 1 && P.on) v.a = true; } return; }
-      v.ax = dir * (0.8 + i * 0.05); const nx = myC + dir; if (nx >= 0 && nx < CC.cols && S.h[nx] > myH && S.h[nx] - myH <= 1 && P.on) { const edge = Math.abs(P.x - (CC.x0 + (dir > 0 ? (myC + 1) : myC) * CC.cell)); if (edge < 40) v.a = true; }
-      if (S.fall.some(F => F.c === myC && F.y < P.y - 60)) v.ax = dir || (Math.random() < 0.5 ? -1 : 1);
+      const P = S.p[i]; if (P.out) return;
+      // runner: see the danger a moment late (human reaction), then step out of its column, jumping piles in the way
+      P.seen = (P.seen || 0) + dt; const Cr = S.crane;
+      const threats = S.fall.filter(F => F.y < P.y - 20).map(F => colX(F.c)); if (Cr.cd < 0.25) threats.push(Cr.x);
+      const near = threats.filter(x => Math.abs(x - P.x) < CC.cell * 1.1);
+      if (near.length) { if (P.seen > P.react) { const away = near.reduce((s, x) => s + Math.sign(P.x - x || 1), 0) || P.face, edge = P.x < CC.x0 + 90 ? 1 : P.x > CC.x0 + CC.cols * CC.cell - 90 ? -1 : 0; P.dir = edge || Math.sign(away); } }
+      else { P.seen = 0; P.wander = (P.wander || 0) - dt; if (P.wander <= 0) { P.wander = R.range(0.8, 2); P.dir = R.pick([-1, 0, 1]); } }
+      v.ax = (P.dir || 0) * (0.8 + i * 0.05);
+      if (P.x < CC.x0 + 30) v.ax = 1; if (P.x > CC.x0 + CC.cols * CC.cell - 30) v.ax = -1;
+      const ahead = this.floorUnder(S, P.x + Math.sign(v.ax) * 30); if (v.ax && ahead < P.y - 10 && P.on) v.a = true;
+      if (P.vy < 0) v.a = true; // hold for full height
     },
-    score(m, S) { const n = S.p.filter((P, i) => i !== S.op && P.top).length, best = Math.max(...S.p.filter((P, i) => i !== S.op).map(P => P.best)); return [0, 1, 2, 3].map(i => i === S.op ? (n >= 2 ? 0 : 2) : (n >= 2 ? 3 : n + best / 10)); },
-    fmt(s) { return s >= 3 ? 'reached the top!' : s === 2 ? 'crane wins' : s === 0 ? 'climbers got up' : `${Math.round((s % 1) * 10)} high`; },
-    hud(m, S, i) { return i === S.op ? `🏗️ ${S.p.filter((P, j) => j !== S.op && P.top).length}/2 up` : `🧗 ${S.p.filter((P, j) => j !== S.op && P.top).length}/2 up`; },
+    score(m, S) { const T = S.done || m.t; return [0, 1, 2, 3].map(i => i === S.op ? (S.hits >= 3 ? 10 : S.hits * 3) : (!S.p[i].out ? 10 : Math.round((S.p[i].outAt / CC.dur) * 8))); },
+    fmt(s) { return `${s} pts`; },
+    hud(m, S, i) { return i === S.op ? `🎯 ${S.hits}/3 hit` : S.p[i].out ? '💫 out' : `🏃 ${3 - S.hits} left`; },
     draw(m, S, g) {
       const t = m.t;
       GX.blit(g, GX.bake('crane_bg', b => {
@@ -286,29 +338,32 @@
         // the jib along the top
         b.fillStyle = '#e8b020'; b.fillRect(20, 84, 1240, 14); b.strokeStyle = '#c89010'; b.lineWidth = 2; for (let x = 20; x < 1260; x += 30) { b.beginPath(); b.moveTo(x, 84); b.lineTo(x + 15, 98); b.lineTo(x + 30, 84); b.stroke(); }
       }));
-      // flag line
-      const fy = CC.gy - CC.goal * CC.cell; g.strokeStyle = 'rgba(255,255,255,0.7)'; g.setLineDash([12, 10]); g.lineWidth = 3; g.beginPath(); g.moveTo(CC.x0, fy); g.lineTo(CC.x0 + CC.cols * CC.cell, fy); g.stroke(); g.setLineDash([]);
-      for (const x of [CC.x0 - 20, CC.x0 + CC.cols * CC.cell + 20]) { g.fillStyle = '#5a4a3a'; g.fillRect(x - 2, fy - 60, 4, 60); g.fillStyle = '#ff5a5a'; g.beginPath(); g.moveTo(x + 2, fy - 60); g.lineTo(x + 36 + Math.sin(t * 6) * 4, fy - 48); g.lineTo(x + 2, fy - 36); g.fill(); }
-      // crate stacks
-      const crate = (x, y) => { const gr = g.createLinearGradient(x, y, x, y + CC.cell); gr.addColorStop(0, '#d8a868'); gr.addColorStop(1, '#a87038'); g.fillStyle = gr; g.fillRect(x + 2, y + 2, CC.cell - 4, CC.cell - 4);
+      // crate piles (they crack before they crumble)
+      const crate = (x, y, age) => { const gr = g.createLinearGradient(x, y, x, y + CC.cell); gr.addColorStop(0, '#d8a868'); gr.addColorStop(1, '#a87038'); g.fillStyle = gr; g.fillRect(x + 2, y + 2, CC.cell - 4, CC.cell - 4);
         g.strokeStyle = '#6a4420'; g.lineWidth = 3; g.strokeRect(x + 3, y + 3, CC.cell - 6, CC.cell - 6); g.beginPath(); g.moveTo(x + 5, y + 5); g.lineTo(x + CC.cell - 5, y + CC.cell - 5); g.stroke();
-        g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(x + 6, y + 6, CC.cell - 12, 5); };
-      S.h.forEach((h, c) => { for (let k = 0; k < h; k++) crate(CC.x0 + c * CC.cell, CC.gy - (k + 1) * CC.cell); });
-      S.fall.forEach(F => { const x = CC.x0 + F.c * CC.cell; g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(x + 6, CC.gy - S.h[F.c] * CC.cell - 6, CC.cell - 12, 6); crate(x, F.y - CC.cell / 2); });
-      // the trolley, cable and hook with the next crate(s)
-      const Cr = S.crane, hx = Cr.x; g.fillStyle = '#3a3a44'; H.rr(g, hx - 30, 90, 60, 22, 5); g.fill(); g.strokeStyle = '#2a2a30'; g.lineWidth = 2; g.beginPath(); g.moveTo(hx - 6, 112); g.lineTo(hx - 6, 150); g.moveTo(hx + 6, 112); g.lineTo(hx + 6, 150); g.stroke();
-      if (Cr.cd <= 0.3) for (let k = 0; k < Cr.next; k++) crate(hx - CC.cell / 2 + k * CC.cell - (Cr.next - 1) * CC.cell / 2, 152);
-      g.strokeStyle = 'rgba(255,80,80,0.5)'; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(hx, 214); g.lineTo(hx, CC.gy); g.stroke(); g.setLineDash([]);
+        g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(x + 6, y + 6, CC.cell - 12, 5);
+        if (age > CC.life - 3) { const k = (age - (CC.life - 3)) / 3; g.strokeStyle = `rgba(50,25,5,${0.4 + k * 0.5})`; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 14, y + 4); g.lineTo(x + 22, y + 20 + k * 10); g.lineTo(x + 16, y + 34); g.moveTo(x + 44, y + CC.cell - 4); g.lineTo(x + 38, y + 40 - k * 8); g.lineTo(x + 46, y + 28); g.stroke(); } };
+      S.col.forEach((C, c) => C.forEach((born, k) => crate(CC.x0 + c * CC.cell, CC.gy - (k + 1) * CC.cell, t - born)));
+      S.dust.forEach(d => { for (let k = 0; k < 5; k++) { g.fillStyle = `rgba(200,170,120,${0.6 - d.t})`; g.beginPath(); g.arc(d.x + Math.cos(k * 1.3) * d.t * 70, d.y + Math.sin(k * 1.3) * d.t * 30, 8 + d.t * 14, 0, TAU); g.fill(); } });
+      // falling crates throw a shadow that grows as they come down
+      S.fall.forEach(F => { const x = CC.x0 + F.c * CC.cell, ly = CC.gy - S.col[F.c].length * CC.cell, k = clamp((F.y - 182) / Math.max(1, ly - 182), 0, 1);
+        g.fillStyle = `rgba(0,0,0,${0.15 + k * 0.3})`; g.beginPath(); g.ellipse(x + CC.cell / 2, ly - 2, CC.cell * (0.25 + k * 0.3), 6, 0, 0, TAU); g.fill(); crate(x, F.y - CC.cell / 2, 0); });
+      // the trolley, cable and the crate on the hook
+      const Cr = S.crane, hx = Cr.x, ready = Cr.cd <= 0; g.fillStyle = '#3a3a44'; H.rr(g, hx - 30, 90, 60, 22, 5); g.fill(); g.fillStyle = '#5a5a66'; [hx - 18, hx + 18].forEach(x => { g.beginPath(); g.arc(x, 90, 6, 0, TAU); g.fill(); });
+      const drop = ready ? 0 : Math.min(1, (0.75 - Cr.cd) / 0.75); g.strokeStyle = '#2a2a30'; g.lineWidth = 2; g.beginPath(); g.moveTo(hx - 6, 112); g.lineTo(hx - 6, 112 + 38 * drop + (ready ? 38 : 0)); g.moveTo(hx + 6, 112); g.lineTo(hx + 6, 112 + 38 * drop + (ready ? 38 : 0)); g.stroke();
+      if (ready) crate(hx - CC.cell / 2, 152, 0);
+      { const c = clamp(Math.floor((hx - CC.x0) / CC.cell), 0, CC.cols - 1), ly = CC.gy - S.col[c].length * CC.cell; g.strokeStyle = ready ? 'rgba(255,80,80,0.55)' : 'rgba(255,255,255,0.25)'; g.setLineDash([4, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(colX(c), 214); g.lineTo(colX(c), ly); g.stroke(); g.setLineDash([]);
+        g.strokeStyle = ready ? 'rgba(255,80,80,0.8)' : 'rgba(255,255,255,0.3)'; g.lineWidth = 2; g.beginPath(); g.ellipse(colX(c), ly - 2, 24, 6, 0, 0, TAU); g.stroke(); }
       // the crane operator in the cab, top-left
       g.fillStyle = '#e8b020'; H.rr(g, 14, 104, 92, 70, 10); g.fill(); g.fillStyle = '#bfe0ff'; H.rr(g, 24, 112, 72, 40, 6); g.fill(); H.av(g, m, S.op, 60, 160, 15, 'determined', { look: { x: (hx - 60) / 600, y: 0.5 }, noFeet: true });
       H.text(g, m.players[S.op].name, 60, 194, 14, m.players[S.op].color, 'center', 'bold');
-      // climbers
-      S.p.forEach((P, i) => { if (i === S.op) return; GX.shadow && GX.shadow(g, P.x, this.groundAt(S, P.x) + 4, 18, 0.25);
-        H.av(g, m, i, P.x, P.y - 2, 20, P.top ? 'cheer' : P.stun > 0 ? 'dizzy' : 'determined', { walk: P.on && Math.abs(m.vin[i].ax || 0) > 0.2 ? 1 : 0, look: { x: P.face, y: -0.3 } });
-        if (P.stun > 0) for (let k = 0; k < 3; k++) { const a = t * 7 + k * 2.1; H.star(g, P.x + Math.cos(a) * 18, P.y - 70 + Math.sin(a) * 5, 5, '#ffe680'); }
-        if (P.top) H.text(g, '🚩', P.x, P.y - 80, 22, '#fff', 'center'); });
-      const up = S.p.filter((P, j) => j !== S.op && P.top).length;
-      g.fillStyle = 'rgba(30,20,10,0.75)'; H.rr(g, 470, 46, 340, 34, 12); g.fill(); H.text(g, `🧗 ${up}/2 at the flag   ⏱ ${Math.ceil(Math.max(0, 70 - t))}`, 640, 70, 18, '#fff', 'center', 'bold');
+      // runners: knocked-out runners tumble over (rotated, never squashed) and lie dizzy
+      S.p.forEach((P, i) => { if (i === S.op) return; GX.shadow && GX.shadow(g, P.x, this.floorUnder(S, P.x) + 4, 18, P.out ? 0.15 : 0.25);
+        if (P.out) { const k = clamp((t - P.outAt) / 0.5, 0, 1); g.save(); g.globalAlpha = 0.85; g.translate(P.x, P.y - 22); g.rotate((P.vx < 0 ? -1 : 1) * k * Math.PI / 2); H.av(g, m, i, 0, -6 * (1 - k), 20, 'dizzy', { look: { x: 0, y: 0 } }); g.restore();
+          for (let k2 = 0; k2 < 3; k2++) { const a = t * 7 + k2 * 2.1; H.star(g, P.x + Math.cos(a) * 20, P.y - 46 + Math.sin(a) * 5, 5, '#ffe680'); } return; }
+        H.av(g, m, i, P.x, P.y - 2, 20, S.done ? 'cheer' : S.fall.some(F => Math.abs(colX(F.c) - P.x) < 80) ? 'scared' : 'determined', { walk: P.on && Math.abs(m.vin[i].ax || 0) > 0.2 ? 1 : 0, look: { x: P.face, y: -0.4 } }); });
+      g.fillStyle = 'rgba(30,20,10,0.75)'; H.rr(g, 470, 46, 340, 34, 12); g.fill(); H.text(g, `🎯 ${S.hits}/3 hit   ⏱ ${Math.ceil(Math.max(0, CC.dur - t))}`, 640, 70, 18, '#fff', 'center', 'bold');
+      if (S.done) H.text(g, S.hits >= 3 ? 'CRANE WINS!' : 'RUNNERS SURVIVE!', 640, 330, 54, S.hits >= 3 ? '#ffd040' : '#7ae87a', 'center', 'bold');
     },
   });
 

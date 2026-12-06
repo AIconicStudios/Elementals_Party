@@ -150,11 +150,11 @@
         const k = S.pl.findIndex(Pl => { const q = plotXY(Pl.k); return Math.abs(P.x - q.x) < PW / 2 - 6 && Math.abs(P.y - q.y) < PH / 2 - 4; }), Pl = S.pl[k];
         P.on = Pl || null;
         if (Pl && m.pressed(i, 'a') && Pl.g > 0.25) { const q = plotXY(Pl.k), ripe = Pl.g >= 0.85 && Pl.g < 1.35, rotten = Pl.g >= 1.6;
-          let v = rotten ? 0 : ripe ? (Pl.gold ? 8 : 3) : 1; if (Pl.peck > 0.5 && v > 1) v -= 1; P.pts += v; P.act = 0.3;
+          let v = rotten ? 0 : ripe ? (Pl.gold ? 8 : 3) : 1; if (Pl.peck > 0.5 && v > 1) v -= 1; P.pts += v; P.act = 0.3; P.wat = false;
           H.pop(v ? `+${v}` : 'rotten!', q.x, q.y - 60, v >= 3 ? '#ffb040' : '#c8c0a0', v >= 3 ? 30 : 20); if (v >= 3) Sfx.coin(); else Sfx.click();
           H.burst(q.x, q.y - 20, ['#ff9a30', '#ffd080', '#6a9a3a'], 12, { speed: 140 });
           if (Pl.crow) { Pl.crow.st = 'out'; Pl.crow.dir = 1; } Object.assign(Pl, { g: 0, wet: 0, gold: Math.random() < 0.1, crow: null, peck: 0 }); }
-        if (Pl && m.pressed(i, 'b') && P.can >= 0.2 && Pl.g < 1) { P.can -= 0.2; Pl.wet = 6; P.act = 0.5; if (!m.bot(i)) Sfx.tone(400, 0.15, 'sine', 0.04, 200); }
+        if (Pl && m.pressed(i, 'b') && P.can >= 0.2 && Pl.g < 1) { P.can -= 0.2; Pl.wet = 6; P.act = 0.5; P.wat = true; if (!m.bot(i)) Sfx.tone(400, 0.15, 'sine', 0.04, 200); }
       });
     },
     bot(m, S, i, dt) {
@@ -212,9 +212,20 @@
       // farmers
       [0, 1, 2, 3].sort((a, b) => S.p[a].y - S.p[b].y).forEach(i => { const P = S.p[i], walk = Math.hypot(P.vx, P.vy) > 30 ? 1 : 0;
         if (P.on) { const q = plotXY(P.on.k); g.strokeStyle = m.players[i].color; g.lineWidth = 3; g.setLineDash([8, 6]); H.rr(g, q.x - PW / 2 + 6, q.y - PH / 2 + 6, PW - 12, PH - 12, 18); g.stroke(); g.setLineDash([]); }
-        H.av(g, m, i, P.x, P.y, 22, P.act > 0 ? 'cheer' : 'happy', { walk, look: { x: P.face, y: 0.2 } });
-        // watering can
-        const cx = P.x + P.face * 24, cy = P.y - 26; g.save(); g.translate(cx, cy); g.scale(P.face, 1); g.rotate(P.act > 0.2 ? 0.6 : 0); g.fillStyle = '#5a9ad8'; H.rr(g, -8, -10, 18, 16, 4); g.fill(); g.strokeStyle = '#5a9ad8'; g.lineWidth = 3; g.beginPath(); g.moveTo(10, -4); g.lineTo(20, -12); g.stroke(); g.restore();
+        // the watering can hangs from the near glove; it tips forward to pour while watering
+        const pour = P.act > 0.2 && P.wat;
+        H.av(g, m, i, P.x, P.y, 22, P.act > 0 ? 'cheer' : 'happy', { walk, look: { x: P.face, y: 0.2 }, holdPose: pour ? 'carry' : 'side', hold: (q, h) => {
+          q.rotate(pour ? -0.75 : 0);
+          const s = h / 22; q.scale(s, s);
+          // handle arching over the glove, body hanging below it, spout reaching forward (-x)
+          q.strokeStyle = '#3a6aa8'; q.lineWidth = 3.5; q.beginPath(); q.arc(0, 4, 9, Math.PI * 1.05, Math.PI * 1.95); q.stroke();
+          const bg = q.createLinearGradient(-12, 0, 14, 0); bg.addColorStop(0, '#8ac4f4'); bg.addColorStop(0.5, '#5a9ad8'); bg.addColorStop(1, '#3a6aa8');
+          q.fillStyle = bg; H.rr(q, -12, 4, 24, 22, 5); q.fill(); q.fillStyle = 'rgba(255,255,255,0.35)'; q.fillRect(-9, 7, 4, 15);
+          q.strokeStyle = '#4a82c0'; q.lineWidth = 4; q.lineCap = 'round'; q.beginPath(); q.moveTo(-11, 20); q.lineTo(-26, 6); q.stroke();
+          q.fillStyle = '#3a6aa8'; q.beginPath(); q.ellipse(-27, 5, 3.5, 5, -0.8, 0, TAU); q.fill();
+          q.fillStyle = 'rgba(120,200,255,0.9)'; q.fillRect(-11, 4 + 22 * (1 - P.can), 22, 2);
+        } });
+        if (pour) { const hd = 22 * 1.6 * 0.7, sx = P.x + P.face * hd * 1.9, sy = P.y - hd * 0.35; for (let k = 0; k < 5; k++) { const ph = (t * 3 + k / 5) % 1; g.fillStyle = `rgba(120,190,255,${0.9 - ph * 0.7})`; g.beginPath(); g.arc(sx + P.face * ph * 10 + (k - 2) * 2, sy + ph * 46, 2.4, 0, TAU); g.fill(); } }
         g.fillStyle = 'rgba(0,0,0,0.5)'; H.rr(g, P.x - 20, P.y + 8, 40, 7, 3); g.fill(); g.fillStyle = '#6ac0ff'; H.rr(g, P.x - 19, P.y + 9, 38 * P.can, 5, 2); g.fill(); });
       S.p.forEach((P, i) => { const x = 140 + i * 160 + (i >= 2 ? 360 : 0); g.fillStyle = 'rgba(40,24,10,0.75)'; H.rr(g, x - 70, 52, 140, 36, 12); g.fill(); g.strokeStyle = m.players[i].color; g.lineWidth = 2; g.stroke(); H.text(g, `${m.players[i].name.slice(0, 7)} ${P.pts}`, x, 77, 17, m.players[i].color, 'center', 'bold'); });
       g.fillStyle = 'rgba(40,24,10,0.75)'; H.rr(g, 590, 52, 100, 36, 12); g.fill(); H.text(g, `⏱ ${Math.ceil(Math.max(0, 60 - t))}`, 640, 77, 19, '#fff', 'center', 'bold');
@@ -312,86 +323,104 @@
     },
   });
 
-  // ====================================================================== DOMINO RUN — set up the longest chain, then watch it fall
-  const DR = { x0: 150, x1: 1190, lane: 150, top: 80, min: 14, max: 36, rugMax: 26, supply: 50, build: 32 };
+  // ====================================================================== DOMINO RUN — build your chain to the bell, then knock it over when YOU choose
+  // a domino only knocks the next one if the gap is shorter than its own height (38); on the thick rugs it must be much closer.
+  // Nobody tells you when a gap is too wide — judge it by eye, then push (Y). The first chains to ring the bell earn the most.
+  const DR = { x0: 150, x1: 1150, lane: 150, top: 80, min: 14, max: 36, rugMax: 22, supply: 42, build: 45, bell: [10, 6, 3, 1] };
   MG.def({
-    id: 'dominorun', name: 'Domino Run', type: 'Skill', controls: 'Left/Right + A', dur: 0,
-    rows: [['lr', 'Walk along your lane'], ['a', 'Place a domino']],
-    how: 'Walk and press A to place dominoes. Too far apart (or wider than the rug allows) and the chain stops there! When time runs out, they all fall.',
-    wins: 'Most dominoes toppled in an unbroken chain from the start.',
+    id: 'dominorun', name: 'Domino Run', type: 'Skill', controls: 'Left/Right + A, B, Y', dur: 0,
+    rows: [['lr', 'Walk along your bench'], ['a', 'Place a domino (the outline shows where)'], ['b', 'Pick the nearest domino back up'], ['y', 'PUSH: knock your chain over now']],
+    how: 'Line dominoes up to the bell. Each must stand closer than its own height to the next — much closer on rugs. No warnings! Push (Y) when ready: first bells score most.',
+    wins: 'Dominoes toppled + bell bonus (10, 6, 3, 1 in the order the bells ring).',
     init(m, S) {
-      const rnd = seeded(Math.floor(Math.random() * 1e9)); S.rugs = [0, 1].map(k => { const x = 320 + k * 420 + rnd() * 120; return { x, w: 130 + rnd() * 60 }; });
-      S.p = [0, 1, 2, 3].map(() => ({ x: DR.x0 - 30, vx: 0, d: [], face: 1, cd: 0, fall: 0, broke: -1, done: false }));
-      S.ph = 'build'; S.pt = 0; S.ft = 0;
+      const rnd = seeded(Math.floor(Math.random() * 1e9));
+      S.rugs = [0, 1].map(k => { const x = 300 + k * 430 + rnd() * 140; return { x, w: 120 + rnd() * 70 }; });
+      S.p = [0, 1, 2, 3].map(() => ({ x: DR.x0 + 10, vx: 0, d: [], face: 1, cd: 0, st: 'build', fi: 0, ft: 0, res: 0 }));
+      S.pt = 0; S.ph = 'build'; S.rang = 0;
     },
     maxGap(S, x) { return S.rugs.some(r => x > r.x && x < r.x + r.w) ? DR.rugMax : DR.max; },
-    chain(S, P) { const d = P.d.slice().sort((a, b) => a.x - b.x); let n = 0, last = DR.x0 - 12; for (const q of d) { if (q.x - last > this.maxGap(S, q.x) || q.x - last < DR.min - 0.01 && n > 0 && q.x - last < 6) break; n++; last = q.x; } return { n, d }; },
+    // walk the chain from the start block; it stops at the first gap that is too wide
+    chain(S, P) { const d = P.d.slice().sort((a, b) => a.x - b.x); let n = 0, last = DR.x0 - 12; for (const q of d) { if (q.x - last > this.maxGap(S, q.x)) break; n++; last = q.x; } return { n, d, bell: n > 0 && DR.x1 + 8 - last <= DR.max }; },
+    push(S, P) { const c = this.chain(S, P); P.st = 'fall'; P.res = c.n; P.sorted = c.d; P.reach = c.bell; P.fi = 0; P.ft = 0.3; Sfx.whoosh && Sfx.whoosh(false); },
     update(m, S, dt) {
       S.pt += dt;
-      if (S.ph === 'build') {
-        S.p.forEach((P, i) => { P.cd -= dt;
-          const a = m.axis(i); P.vx += (a.x * 160 - P.vx) * Math.min(1, dt * 9); P.x = clamp(P.x + P.vx * dt, DR.x0 - 40, DR.x1 + 10); if (Math.abs(P.vx) > 10) P.face = Math.sign(P.vx);
-          const hx = P.x + P.face * 18;
-          if (m.pressed(i, 'a') && P.cd <= 0 && P.d.length < DR.supply && hx > DR.x0 - 14 && hx < DR.x1 + 6) {
-            if (P.d.some(q => Math.abs(q.x - hx) < DR.min)) { if (!m.bot(i)) Sfx.tone(200, 0.05, 'square', 0.03); }
-            else { P.d.push({ x: hx, a: 0, w: 0 }); P.cd = 0.12; if (!m.bot(i)) Sfx.tone(1200 + R.range(-60, 60), 0.03, 'triangle', 0.04); } }
-        });
-        if (S.pt >= DR.build || S.p.every(P => P.d.length >= DR.supply)) { S.ph = 'fall'; S.pt = 0; S.p.forEach(P => { const c = this.chain(S, P); P.res = c.n; P.sorted = c.d; P.fi = 0; P.fx = DR.x0 - 30; }); Sfx.whistle && Sfx.whistle(); }
-        return;
-      }
-      if (S.ph === 'fall') {
-        let all = true;
-        S.p.forEach((P, i) => { const D = P.sorted; P.ft = (P.ft || 0) + dt;
-          while (P.fi < P.res && P.ft > 0.075) { P.ft -= 0.075; D[P.fi].a = 0.01; P.fi++; if (i === 0 || P.fi % 2) Sfx.tone(900 + (P.fi % 5) * 60, 0.025, 'square', 0.02); }
-          D.forEach(q => { if (q.a > 0 && q.a < 1.25) q.a = Math.min(1.25, q.a + dt * 9); });
-          if (P.fi < P.res) all = false; else if (!P.done) { P.done = true; if (P.res > 0 && P.res === D.length && D.length >= 20) { P.bonus = 5; } if (P.res < D.length) { const q = D[P.res]; q.broke = true; } }
-        });
-        if (all && S.pt > 1.2) { S.ph = 'end'; S.pt = 0; Sfx.crowd('cheer'); }
-        return;
-      }
-      if (S.ph === 'end' && S.pt > 2.6) m.finish(this.score(m, S));
+      if (S.ph === 'end') { if (S.pt > 2.6) m.finish(this.score(m, S)); return; }
+      const timeUp = S.pt >= DR.build;
+      S.p.forEach((P, i) => {
+        if (P.st === 'build') { P.cd -= dt;
+          const a = m.axis(i); P.vx += (a.x * 170 - P.vx) * Math.min(1, dt * 9); P.x = clamp(P.x + P.vx * dt, DR.x0 - 30, DR.x1 + 20); if (Math.abs(P.vx) > 10) P.face = Math.sign(P.vx);
+          const hx = P.x + P.face * 14;
+          if (m.pressed(i, 'a') && P.cd <= 0 && hx > DR.x0 - 10 && hx < DR.x1 + 6) {
+            if (P.d.length >= DR.supply || P.d.some(q => Math.abs(q.x - hx) < DR.min)) { if (!m.bot(i)) Sfx.tone(200, 0.05, 'square', 0.03); }
+            else { P.d.push({ x: hx, a: 0 }); P.cd = 0.12; if (!m.bot(i)) Sfx.tone(1200 + R.range(-60, 60), 0.03, 'triangle', 0.04); } }
+          if (m.pressed(i, 'b') && P.d.length) { let k = -1, bd = 22; P.d.forEach((q, j) => { const dd = Math.abs(q.x - hx); if (dd < bd) { bd = dd; k = j; } }); if (k >= 0) { P.d.splice(k, 1); if (!m.bot(i)) Sfx.tone(700, 0.04, 'triangle', 0.04, -300); } }
+          if ((m.pressed(i, 'y') && P.d.length) || timeUp) this.push(S, P);
+        } else if (P.st === 'fall') { const D = P.sorted; P.ft -= dt;
+          while (P.fi < P.res && P.ft <= 0) { P.ft += 0.07; D[P.fi].a = 0.01; P.fi++; if (!m.bot(i) || P.fi % 3 === 0) Sfx.tone(900 + (P.fi % 5) * 60, 0.025, 'square', 0.02); }
+          if (P.fi >= P.res && P.ft <= -0.3) { P.st = 'done';
+            if (P.reach) { P.bonus = DR.bell[S.rang] || 0; P.place = ++S.rang; Sfx.tone(1568, 0.4, 'sine', 0.06); Sfx.tone(2093, 0.5, 'sine', 0.04); H.pop(`🔔 +${P.bonus}`, DR.x1 + 24, DR.top + i * DR.lane + 50, '#ffd040', 30); }
+            else if (P.res < D.length) { D[P.res].broke = true; Sfx.bad && Sfx.bad(); } } }
+        if (P.sorted) P.sorted.forEach(q => { if (q.a > 0 && q.a < 1.25) q.a = Math.min(1.25, q.a + dt * 9); });
+      });
+      if (S.p.every(P => P.st === 'done')) { S.ph = 'end'; S.pt = 0; Sfx.crowd('cheer'); }
     },
     bot(m, S, i, dt) {
-      const P = S.p[i], v = m.vin[i]; v.a = false; v.ax = 0; if (S.ph !== 'build') return;
-      const last = P.d.length ? Math.max(...P.d.map(q => q.x)) : DR.x0 - 12, hx = P.x + 18;
-      P.gap = P.gap || R.range(0.72, 0.86);
-      P.nz = P.nz != null && P.nzFor === P.d.length ? P.nz : (P.nzFor = P.d.length, i === 3 ? R.range(-2, 3) : R.range(-2, 2)); const g0 = DR.max * P.gap + P.nz, want = last + (this.maxGap(S, last + g0) < DR.max ? DR.rugMax * P.gap : g0);
-      v.ax = hx < want - 4 ? 0.55 + i * 0.08 : hx > want + 6 ? -0.4 : 0.1;
+      const P = S.p[i], v = m.vin[i]; v.a = v.b = v.y = false; v.ax = 0; if (P.st !== 'build') return;
+      const last = P.d.length ? Math.max(...P.d.map(q => q.x)) : DR.x0 - 12, hx = P.x + P.face * 14;
+      // bots eyeball the spacing: mostly safe, sometimes a little greedy
+      if (P.nzFor !== P.d.length) { P.nzFor = P.d.length; P.nz = R.range(0.8, i === 3 ? 1.02 : 0.97); }
+      const want = Math.min(last + this.maxGap(S, last + DR.max * P.nz) * P.nz, last + this.maxGap(S, last + 4) * P.nz);
+      if (DR.x1 + 8 - last <= DR.max * 0.9 || P.d.length >= DR.supply) { P.waitY = (P.waitY || 0) + dt; if (P.waitY > 0.3 + i * 0.25) v.y = true; return; }
+      if (P.face < 0) { v.ax = 0.3; return; } // turn back to face the bell
+      v.ax = hx < want - 4 ? (want - hx > 30 ? 0.6 + i * 0.07 : 0.25) : hx > want + 3 ? -0.05 : 0; // creep back slowly so you keep facing forward
       if (Math.abs(hx - want) < 4 && P.cd <= 0 && Math.random() < 0.6) v.a = true;
-      if (P.d.length >= DR.supply || hx > DR.x1) v.ax = 0;
     },
-    score(m, S) { return S.p.map(P => (P.res != null ? P.res : this.chain(S, P).n) + (P.bonus || 0)); },
-    fmt(s) { return `${s} toppled`; },
-    hud(m, S, i) { const P = S.p[i]; return `🁢 ${P.d.length}/${DR.supply}`; },
+    score(m, S) { return S.p.map(P => (P.st === 'build' ? this.chain(S, P).n : P.res) + (P.bonus || 0)); },
+    fmt(s) { return `${s} pts`; },
+    hud(m, S, i) { const P = S.p[i]; return `🁢 ${DR.supply - P.d.length} left`; },
     draw(m, S, g) {
       const t = m.t;
-      GX.blit(g, GX.bake('domino_bg', b => {
-        GX.vfill(b, 0, 40, 1280, 680, ['#f4e6cc', '#e8d4b0']);
-        for (let y = 40; y < 720; y += 22) { b.fillStyle = 'rgba(160,110,60,0.12)'; b.fillRect(0, y, 1280, 2); }
-        for (let k = 0; k < 4; k++) { const y = DR.top + k * DR.lane; b.fillStyle = 'rgba(120,70,30,0.15)'; H.rr(b, 20, y + 6, 1240, DR.lane - 16, 18); b.fill(); const gr = b.createLinearGradient(0, y + 80, 0, y + 120); gr.addColorStop(0, '#c88a52'); gr.addColorStop(1, '#a86a3a'); b.fillStyle = gr; b.fillRect(DR.x0 - 40, y + 100, DR.x1 - DR.x0 + 80, 18); }
+      GX.blit(g, GX.bake('domino_bg2', b => {
+        // a warm games room: wallpaper stripes, wainscot, plank floor
+        GX.vfill(b, 0, 40, 1280, 680, ['#f4e2c4', '#e6caa0']);
+        for (let x = 0; x < 1280; x += 40) { b.fillStyle = 'rgba(180,120,70,0.08)'; b.fillRect(x, 40, 18, 680); }
+        for (let k = 0; k < 4; k++) { const y = DR.top + k * DR.lane, gy = y + 108;
+          b.fillStyle = 'rgba(90,50,20,0.12)'; b.fillRect(0, gy + 28, 1280, 14);
+          // the bench: top board (where dominoes stand), front apron, legs
+          b.fillStyle = 'rgba(0,0,0,0.18)'; b.fillRect(DR.x0 - 40, gy + 30, DR.x1 - DR.x0 + 96, 8);
+          b.fillStyle = '#7a4a26'; [DR.x0 - 30, (DR.x0 + DR.x1) / 2, DR.x1 + 40].forEach(x => b.fillRect(x, gy + 20, 10, 20)); }
       }));
       S.p.forEach((P, i) => {
-        const y = DR.top + i * DR.lane, gy = y + 100, col = m.players[i].color;
-        S.rugs.forEach(r => { g.fillStyle = 'rgba(120,60,160,0.55)'; g.fillRect(r.x, gy - 4, r.w, 8); g.fillStyle = 'rgba(255,220,120,0.6)'; for (let x = r.x + 4; x < r.x + r.w - 4; x += 12) g.fillRect(x, gy - 1, 6, 2); });
-        // start block + finish bell
+        const y = DR.top + i * DR.lane, gy = y + 108, col = m.players[i].color;
+        // the builder stands BEHIND the bench: drawn first, the bench top and apron hide their legs
+        const bx = P.st === 'build' ? P.x : clamp(P.sorted && P.fi < P.res ? P.sorted[Math.max(0, P.fi - 1)].x : P.x, DR.x0, DR.x1);
+        H.av(g, m, i, bx, gy - 16, 23, P.st === 'build' ? 'determined' : P.st === 'fall' ? 'nervous' : P.reach ? 'cheer' : 'sad', { walk: P.st === 'build' && Math.abs(P.vx) > 15 ? 1 : 0, look: { x: P.face * 0.6, y: 0.7 }, noShadow: true });
+        const tg = g.createLinearGradient(0, gy, 0, gy + 22); tg.addColorStop(0, '#d89a5e'); tg.addColorStop(0.25, '#b8763e'); tg.addColorStop(1, '#8a5428');
+        g.fillStyle = tg; g.fillRect(DR.x0 - 44, gy, DR.x1 - DR.x0 + 104, 22); g.fillStyle = 'rgba(255,230,190,0.5)'; g.fillRect(DR.x0 - 44, gy, DR.x1 - DR.x0 + 104, 2);
+        g.strokeStyle = 'rgba(80,40,15,0.25)'; g.lineWidth = 1; for (let x = DR.x0 - 20; x < DR.x1 + 60; x += 160) { g.beginPath(); g.moveTo(x, gy + 6); g.bezierCurveTo(x + 40, gy + 4, x + 90, gy + 9, x + 150, gy + 6); g.stroke(); }
+        // rugs laid on the bench top
+        S.rugs.forEach(r => { g.fillStyle = '#6a3a9a'; g.fillRect(r.x, gy - 4, r.w, 6); g.fillStyle = 'rgba(255,220,120,0.7)'; for (let x = r.x + 4; x < r.x + r.w - 4; x += 10) g.fillRect(x, gy - 3, 5, 2); g.fillStyle = '#4a2a7a'; for (let x = r.x; x < r.x + r.w; x += 4) g.fillRect(x, gy + 2, 2, 4); });
+        // start block + bell
         g.fillStyle = '#5a3a2a'; H.rr(g, DR.x0 - 40, gy - 34, 26, 34, 4); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(DR.x0 - 27, gy - 40, 7, 0, TAU); g.fill();
-        g.fillStyle = '#d8a830'; g.beginPath(); g.moveTo(DR.x1 + 24, gy - 46); g.quadraticCurveTo(DR.x1 + 40, gy - 46, DR.x1 + 40, gy - 22); g.lineTo(DR.x1 + 8, gy - 22); g.quadraticCurveTo(DR.x1 + 8, gy - 46, DR.x1 + 24, gy - 46); g.fill();
+        const ring = P.st === 'done' && P.reach ? Math.sin(t * 30) * 0.3 * Math.max(0, 1 - (S.pt % 3)) : 0;
+        g.fillStyle = '#6a4a2a'; g.fillRect(DR.x1 + 22, gy - 70, 4, 70); g.save(); g.translate(DR.x1 + 24, gy - 66); g.rotate(ring);
+        const bg = g.createLinearGradient(-16, 0, 16, 0); bg.addColorStop(0, '#f8d860'); bg.addColorStop(1, '#b8881a'); g.fillStyle = bg;
+        g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(16, 0, 16, 26); g.lineTo(-16, 26); g.quadraticCurveTo(-16, 0, 0, 0); g.fill(); g.fillStyle = '#7a5a10'; g.beginPath(); g.arc(0, 28, 4, 0, TAU); g.fill(); g.restore();
         // dominoes
-        const D = S.ph === 'build' ? P.d : P.sorted;
-        D.forEach((q, k) => { g.save(); g.translate(q.x, gy); g.rotate(Math.min(1.25, q.a)); g.fillStyle = q.broke ? '#ff7a6a' : '#fdfaf2'; g.strokeStyle = '#3a2a2a'; g.lineWidth = 2; H.rr(g, -5, -38, 10, 38, 2); g.fill(); g.stroke();
-          g.fillStyle = col; g.fillRect(-4, -20, 8, 2); g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(0, -29, 1.8, 0, TAU); g.arc(0, -10, 1.8, 0, TAU); g.fill(); g.restore(); });
-        // gap warnings while building
-        if (S.ph === 'build') { const sd = P.d.slice().sort((a, b) => a.x - b.x); let last = DR.x0 - 12; for (const q of sd) { if (q.x - last > this.maxGap(S, q.x)) { g.strokeStyle = 'rgba(230,60,60,0.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(last + 6, gy - 50); g.lineTo(q.x - 6, gy - 50); g.stroke(); H.text(g, '✂', (last + q.x) / 2, gy - 54, 16, '#e83a3a', 'center', 'bold'); } last = q.x; } }
-        if (S.ph !== 'build' && P.res < (P.sorted || []).length && P.done) { const q = P.sorted[P.res]; H.text(g, 'BREAK!', q.x, gy - 50, 16, '#e83a3a', 'center', 'bold'); }
-        // builder
-        if (S.ph === 'build') { H.av(g, m, i, P.x, gy, 18, 'determined', { walk: Math.abs(P.vx) > 15 ? 1 : 0, look: { x: P.face, y: 0.4 } }); const hx = P.x + P.face * 18; g.strokeStyle = col; g.globalAlpha = 0.6; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(hx, gy - 44); g.lineTo(hx, gy); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-        else H.av(g, m, i, DR.x0 - 90, gy, 18, P.done ? (P.res >= 25 ? 'cheer' : 'happy') : 'nervous', { look: { x: 1, y: 0 } });
+        const D = P.st === 'build' ? P.d : P.sorted;
+        D.forEach(q => { g.save(); g.translate(q.x, gy); g.rotate(Math.min(1.25, q.a)); g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(-4, -36, 12, 36);
+          const dg = g.createLinearGradient(-5, 0, 5, 0); dg.addColorStop(0, q.broke ? '#ff9a8a' : '#ffffff'); dg.addColorStop(1, q.broke ? '#e86a5a' : '#e6e0d0'); g.fillStyle = dg; g.strokeStyle = '#3a2a2a'; g.lineWidth = 1.6; H.rr(g, -5, -38, 10, 38, 2); g.fill(); g.stroke();
+          g.fillStyle = col; g.fillRect(-4, -20, 8, 2); g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(0, -29, 1.7, 0, TAU); g.arc(0, -10, 1.7, 0, TAU); g.fill(); g.restore(); });
+        // the ghost outline of the next domino (no hints about gaps — that's for you to judge)
+        if (P.st === 'build' && P.d.length < DR.supply) { const hx = P.x + P.face * 14, bad = P.d.some(q => Math.abs(q.x - hx) < DR.min); g.save(); g.globalAlpha = 0.5 + 0.2 * Math.sin(t * 6); g.strokeStyle = bad ? '#c83a3a' : col; g.lineWidth = 2; g.setLineDash([4, 3]); H.rr(g, hx - 5, gy - 38, 10, 38, 2); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(hx - 5, gy - 2, 10, 2); g.restore(); }
+        if (P.st === 'done' && !P.reach && P.res < (P.sorted || []).length) { const q = P.sorted[P.res]; H.text(g, 'stopped!', q.x, gy - 48, 15, '#c83a3a', 'center', 'bold'); }
         // info
-        g.fillStyle = 'rgba(60,30,10,0.7)'; H.rr(g, 24, y + 14, 112, 26, 10); g.fill(); H.text(g, m.players[i].name.slice(0, 9), 80, y + 32, 14, col, 'center', 'bold');
-        H.text(g, S.ph === 'build' ? `🁢 ${DR.supply - P.d.length} left` : `${P.fi || 0} fallen${P.bonus && P.done ? ' +5🔔' : ''}`, 1180, y + 32, 16, '#5a3a2a', 'right', 'bold');
+        g.fillStyle = 'rgba(60,30,10,0.75)'; H.rr(g, 14, y + 12, 120, 26, 10); g.fill(); H.text(g, m.players[i].name.slice(0, 9), 74, y + 30, 14, col, 'center', 'bold');
+        const info = P.st === 'build' ? `🁢 ${DR.supply - P.d.length} left` : P.st === 'fall' ? `${P.fi} falling…` : `${P.res} toppled${P.reach ? ` · 🔔 ${['', '1st', '2nd', '3rd', '4th'][P.place]} +${P.bonus}` : ''}`;
+        g.fillStyle = 'rgba(255,248,235,0.85)'; H.rr(g, 142, y + 12, 250, 26, 10); g.fill(); H.text(g, info, 154, y + 30, 15, '#5a3a2a', 'left', 'bold');
       });
-      if (S.ph === 'build') { g.fillStyle = 'rgba(60,30,10,0.8)'; H.rr(g, 560, 46, 160, 30, 12); g.fill(); H.text(g, `⏱ ${Math.ceil(Math.max(0, DR.build - S.pt))}`, 640, 68, 18, '#fff', 'center', 'bold'); H.text(g, 'Purple rug: place closer!', 400, 66, 14, '#6a3aa0', 'center', 'bold'); }
-      else { g.fillStyle = 'rgba(60,30,10,0.8)'; H.rr(g, 540, 46, 200, 30, 12); g.fill(); H.text(g, 'TIMBER!', 640, 68, 18, '#ffe680', 'center', 'bold'); }
+      g.fillStyle = 'rgba(60,30,10,0.85)'; H.rr(g, 560, 44, 160, 30, 12); g.fill();
+      H.text(g, S.ph === 'build' ? `⏱ ${Math.ceil(Math.max(0, DR.build - S.pt))}` : 'TIMBER!', 640, 66, 18, S.ph === 'build' ? '#fff' : '#ffe680', 'center', 'bold');
     },
   });
 })();
