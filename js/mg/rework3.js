@@ -65,4 +65,45 @@
     };
     D.init = (function (init0) { return function (m, S) { init0.call(this, m, S); S.c.forEach(c => { c.y = Math.min(c.y, 560); }); }; })(D.init);
   }
+  // ---------------------------------------------------------------- Moon Hop: out in deep space, astronauts in helmet bubbles
+  const MH = def('moonhop');
+  if (MH) {
+    // a space helmet: glass bubble around the head with a rim and shine
+    const helmet = (g, x, y, r) => { g.save(); const gg = g.createRadialGradient(x - r * 0.4, y - r * 0.5, r * 0.2, x, y, r * 1.45); gg.addColorStop(0, 'rgba(255,255,255,0.28)'); gg.addColorStop(0.7, 'rgba(180,220,255,0.12)'); gg.addColorStop(1, 'rgba(150,200,255,0.35)'); g.fillStyle = gg;
+      g.beginPath(); g.arc(x, y, r * 1.42, 0, 7); g.fill(); g.strokeStyle = 'rgba(220,240,255,0.85)'; g.lineWidth = 2.5; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(x - r * 0.62, y - r * 0.72, r * 0.32, r * 0.16, -0.6, 0, 7); g.fill(); g.beginPath(); g.arc(x + r * 0.75, y - r * 0.35, r * 0.08, 0, 7); g.fill();
+      g.fillStyle = '#c8d0dc'; MGH.rr(g, x - r * 1.0, y + r * 1.12, r * 2.0, r * 0.38, r * 0.18); g.fill(); g.fillStyle = '#8a94a4'; g.fillRect(x - r * 0.9, y + r * 1.3, r * 1.8, r * 0.08); g.restore(); };
+    MH.draw = function (m, S, g) {
+      const c = S.cam, t = m.t;
+      GX.blit(g, GX.bake('moonhop_space', q => {
+        q.fillStyle = '#05030f'; q.fillRect(0, 0, 1280, 720);
+        [[260, 200, 420, 'rgba(120,40,180,0.35)'], [980, 480, 480, 'rgba(30,90,200,0.32)'], [640, 120, 300, 'rgba(200,60,140,0.22)'], [180, 620, 340, 'rgba(40,160,200,0.2)']].forEach(([x, y, r, cl]) => { const ng = q.createRadialGradient(x, y, 0, x, y, r); ng.addColorStop(0, cl); ng.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = ng; q.fillRect(x - r, y - r, r * 2, r * 2); });
+        for (let k = 0; k < 420; k++) { const x = (k * 547.3) % 1280, y = (k * 311.7) % 720, b = (k * 13) % 7; q.fillStyle = `rgba(255,255,255,${0.25 + b * 0.1})`; q.fillRect(x, y, b > 5 ? 2 : 1, b > 5 ? 2 : 1); }
+        // ringed planet and the blue home world
+        const pg = q.createRadialGradient(150, 160, 10, 180, 190, 90); pg.addColorStop(0, '#ffd8a0'); pg.addColorStop(1, '#a8582a'); q.fillStyle = pg; q.beginPath(); q.arc(180, 190, 80, 0, 7); q.fill();
+        q.strokeStyle = 'rgba(255,220,170,0.7)'; q.lineWidth = 6; q.beginPath(); q.ellipse(180, 190, 150, 30, -0.35, 0, 7); q.stroke();
+        const eg = q.createRadialGradient(1040, 120, 10, 1060, 140, 70); eg.addColorStop(0, '#9ad8ff'); eg.addColorStop(1, '#1a4aa8'); q.fillStyle = eg; q.beginPath(); q.arc(1060, 140, 60, 0, 7); q.fill();
+        q.fillStyle = 'rgba(110,200,110,0.8)'; q.beginPath(); q.ellipse(1045, 125, 20, 12, 0.4, 0, 7); q.ellipse(1078, 160, 16, 10, -0.3, 0, 7); q.fill();
+        q.strokeStyle = 'rgba(150,210,255,0.5)'; q.lineWidth = 6; q.beginPath(); q.arc(1060, 140, 64, 0, 7); q.stroke();
+      }));
+      // a passing comet
+      const cq = (t * 0.07) % 1, cx = 1400 - cq * 1700, cy = 60 + cq * 260; const cgr = g.createLinearGradient(cx, cy, cx + 160, cy - 30); cgr.addColorStop(0, 'rgba(255,255,255,0.9)'); cgr.addColorStop(1, 'rgba(150,200,255,0)'); g.strokeStyle = cgr; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 160, cy - 30); g.stroke();
+      // floating moon-rock platforms with craters
+      S.rocks.forEach(r => { const y = r.y - c; if (y < -40 || y > 760 || r.gone) return; const sh = r.t > 0 ? Math.sin(t * 50) * 3 : 0, x0 = r.x - r.w / 2 + sh, h = r.solid ? 80 : 22;
+        const rg = g.createLinearGradient(0, y, 0, y + h); rg.addColorStop(0, r.crumble ? '#b8a4c8' : '#d4d4de'); rg.addColorStop(1, r.crumble ? '#5a4a6a' : '#6a6a7a'); g.fillStyle = rg;
+        g.beginPath(); g.moveTo(x0 + 6, y); g.lineTo(x0 + r.w - 6, y); g.quadraticCurveTo(x0 + r.w + 2, y + h * 0.4, x0 + r.w - 14, y + h); g.lineTo(x0 + 14, y + h); g.quadraticCurveTo(x0 - 2, y + h * 0.4, x0 + 6, y); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0 + 8, y + 1, r.w - 16, 3);
+        for (let k = 0; k < Math.floor(r.w / 40); k++) { const cx2 = x0 + 18 + k * 40 + ((r.x * 7 + k * 13) % 14), cy2 = y + 10 + (k % 2) * 4; g.fillStyle = 'rgba(60,60,80,0.35)'; g.beginPath(); g.ellipse(cx2, cy2, 7, 3, 0, 0, 7); g.fill(); }
+        if (r.crumble) { g.strokeStyle = '#3a2a4a'; g.lineWidth = 2; g.beginPath(); g.moveTo(r.x - 20 + sh, y + 2); g.lineTo(r.x + sh, y + 14); g.lineTo(r.x + 20 + sh, y + 4); g.stroke(); } });
+      // rising alien goo
+      const gy = S.goo - c; g.fillStyle = MGH.grad(g, gy, gy + 300, ['#9cff6a', '#2a8a3a']); g.beginPath(); g.moveTo(0, 720); for (let x = 0; x <= 1280; x += 40) g.lineTo(x, gy + Math.sin(x * 0.02 + t * 3) * 8); g.lineTo(1280, 720); g.fill(); MGH.glow(g, 640, gy, 500, 'rgba(120,255,120,0.25)');
+      for (let k = 0; k < 10; k++) { const bq = (t * 0.6 + k * 0.17) % 1, bx = (k * 137) % 1280; g.fillStyle = `rgba(200,255,180,${0.7 * (1 - bq)})`; g.beginPath(); g.arc(bx, gy + 20 + (1 - bq) * 80, 5 + k % 3, 0, 7); g.fill(); }
+      // astronauts
+      S.p.forEach((P, i) => { if (P.out) return; const p = m.players[i], x = P.x, y = P.y - c - 34, r = 26;
+        g.fillStyle = '#d8dce4'; MGH.rr(g, x - r * 0.95 - (P.vx >= 0 ? 6 : -6), y + r * 0.5, r * 0.55, r * 0.9, 5); g.fill(); // oxygen pack
+        if (!P.gr) { g.fillStyle = 'rgba(150,220,255,0.6)'; g.beginPath(); g.moveTo(x - 8, y + r * 1.4); g.lineTo(x, y + r * 1.4 + 18 + Math.random() * 8); g.lineTo(x + 8, y + r * 1.4); g.fill(); }
+        Char.draw(g, x, y, r, p.el.id, p.color, { mood: MGH.persona(S.goo - P.y < 120 ? 'scared' : P.gr ? 'happy' : 'cheer', p.el.id), seed: i * 1.7, look: { x: P.vx / 200, y: 0 } });
+        helmet(g, x, y - r * 0.18, r * 0.72); });
+    };
+  }
 })();

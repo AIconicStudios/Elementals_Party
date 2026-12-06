@@ -6,19 +6,24 @@ MG.def({
   id: 'gaze', name: "Ankar's Gaze", type: 'Timing', controls: '1 button', dur: 40, mouseA: true,
   how: "Hold to run toward the finish. The Ankar's eye opens at random moments — if you are moving when it opens, you are thrown back to the start. Release to freeze.",
   wins: 'First to the finish, else furthest along.',
-  init(m, S) { S.pos = [0, 0, 0, 0]; S.fin = [0, 0, 0, 0]; S.eye = 'closed'; S.et = R.range(1.5, 3); S.react = [0, 0, 0, 0]; S.flash = [0, 0, 0, 0]; },
+  init(m, S) { S.pos = [0, 0, 0, 0]; S.fin = [0, 0, 0, 0]; S.eye = 'closed'; S.et = R.range(1.5, 3); S.react = [0, 0, 0, 0]; S.resume = [0, 0, 0, 0]; S.flash = [0, 0, 0, 0]; S.haha = 0; S.zzz = 0; },
   update(m, S, dt) {
     S.et -= dt;
     if (S.et <= 0) {
       // mild tricks: the warning twitch is sometimes a bit shorter or longer, and now and then the eye
       // only twitches and dozes off again. It never opens without a twitch first.
-      if (S.eye === 'closed') { const r = Math.random(); S.eye = 'tell'; S.et = r < 0.25 ? 0.36 : r < 0.5 ? 0.75 : 0.5; S.fake = m.t > 4 && Math.random() < 0.18; }
-      else if (S.eye === 'tell' && S.fake) { S.eye = 'closed'; S.et = R.range(0.7, 1.6); S.zzz = 1.4; }
+      // tricks: a FEINT (the eye cracks half open, then shuts with a chuckle — no danger, but everyone who froze lost time),
+      // a doze-off twitch, and a QUICK RE-OPEN right after it closes (a short twitch, then open again)
+      if (S.eye === 'closed') { const r = Math.random(); S.eye = 'tell'; S.et = S.quick ? 0.4 : r < 0.25 ? 0.36 : r < 0.5 ? 0.75 : 0.5; S.quick = false; const f = m.t > 3 ? Math.random() : 1; S.fake = f < 0.16 ? 'doze' : f < 0.4 ? 'feint' : null; }
+      else if (S.eye === 'tell' && S.fake === 'doze') { S.eye = 'closed'; S.et = R.range(0.7, 1.6); S.zzz = 1.4; }
+      else if (S.eye === 'tell' && S.fake === 'feint') { S.eye = 'feint'; S.et = R.range(0.55, 0.9); Sfx.tone(210, 0.18, 'triangle', 0.05); }
+      else if (S.eye === 'feint') { S.eye = 'closed'; S.et = R.range(0.6, 1.4); S.haha = 1.2; Sfx.tone(320, 0.08, 'square', 0.04); Sfx.tone(260, 0.08, 'square', 0.04, 0, 0.1); }
       else if (S.eye === 'tell') { S.eye = 'open'; S.et = R.range(1, 2.2); S.grace = 0.1; Sfx.tone(160, 0.3, 'sawtooth', 0.05); }
-      else { S.eye = 'closed'; S.et = R.range(0.8, 3.2); }
+      else { S.eye = 'closed'; S.quick = m.t > 6 && Math.random() < 0.22; S.et = S.quick ? R.range(0.35, 0.6) : R.range(0.8, 3.2); }
     }
     if (S.grace > 0) S.grace -= dt;
     if (S.zzz > 0) S.zzz -= dt;
+    if (S.haha > 0) S.haha -= dt;
     for (let i = 0; i < 4; i++) {
       if (S.fin[i]) continue;
       const run = m.held(i, 'a');
@@ -35,8 +40,8 @@ MG.def({
   },
   bot(m, S, i, dt) {
     const v = m.vin[i];
-    if (S.eye === 'closed') { S.react[i] = R.range(0.12, 0.48); v.a = true; }
-    else { S.react[i] -= dt; if (S.react[i] <= 0) v.a = false; }
+    if (S.eye === 'closed') { S.react[i] = R.range(0.12, 0.48); if (S.resume[i] > 0) S.resume[i] -= dt; else v.a = true; }
+    else { S.resume[i] = R.range(0.1, 0.5); S.react[i] -= dt; if (S.react[i] <= 0) v.a = false; }
     if (S.eye === 'open') v.a = false;
   },
   score(m, S) { return S.pos.map((p, i) => S.fin[i] ? 5000 - S.fin[i] : p); },
@@ -64,7 +69,7 @@ MG.def({
   },
   draw(m, S, g) {
     GX.blit(g, this.bake());
-    const open = S.eye === 'open' ? 1 : S.eye === 'tell' ? 0.18 + 0.12 * Math.abs(Math.sin(m.t * 38)) : 0, t = m.t, hx = 1132, hy = 150 + Math.sin(t * 1.2) * 3;
+    const open = S.eye === 'open' ? 1 : S.eye === 'feint' ? 0.5 + 0.08 * Math.sin(m.t * 20) : S.eye === 'tell' ? 0.18 + 0.12 * Math.abs(Math.sin(m.t * 38)) : 0, t = m.t, hx = 1132, hy = 150 + Math.sin(t * 1.2) * 3;
     const shake = S.eye === 'tell' ? Math.sin(t * 70) * 2.5 : 0, hot = S.eye === 'open';
     // braziers along the hall
     for (const x of [60, 620]) { g.fillStyle = '#3a2a2a'; g.fillRect(x - 10, 196, 20, 30); g.fillStyle = '#5a4030'; MGH.rr(g, x - 18, 186, 36, 12, 4); g.fill(); MGH.glow(g, x, 176, 90, hot ? 'rgba(255,60,80,0.35)' : 'rgba(255,150,70,0.4)'); MGH.flame(g, x, 186, 0.55, t, x); }
@@ -104,6 +109,7 @@ MG.def({
     g.strokeStyle = '#1a1220'; g.lineWidth = 4; g.beginPath(); g.ellipse(0, 0, 70, Math.max(1, 42 * open), 0, 0, 7); g.stroke();
     if (open < 0.05) { g.strokeStyle = rc; g.lineWidth = 2; g.beginPath(); g.moveTo(-64, 0); g.lineTo(64, 0); g.stroke(); }
     if (S.zzz > 0) { g.globalAlpha = Math.min(1, S.zzz); MGH.text(g, 'z z z', 80, -70 - (1.4 - S.zzz) * 30, 28, '#d8c8ff', 'center', 'bold'); g.globalAlpha = 1; }
+    if (S.haha > 0) { g.globalAlpha = Math.min(1, S.haha); MGH.text(g, 'heh heh…', -150, -60 - (1.2 - S.haha) * 30, 26, '#e0b0ff', 'center', 'bold'); g.globalAlpha = 1; }
     g.restore();
     // dust shaken loose when it stirs
     if (S.eye === 'tell') for (let k = 0; k < 10; k++) { const q = (t * 1.6 + k * 0.1) % 1; g.fillStyle = `rgba(200,180,160,${0.6 * (1 - q)})`; g.fillRect(hx - 100 + k * 22, hy - 120 + q * 260, 3, 3); }
@@ -118,10 +124,9 @@ MG.def({
       if (run && Math.random() < 0.3) MGH.burst(Math.min(x, 1100) - 16, y - 12, 'rgba(220,200,170,0.7)', 2, { speed: 60, life: 0.35 });
       if (S.flash[i] > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,40,80,${S.flash[i] * 0.6})`; g.fillRect(96, y - 60, 1012, 70); g.restore(); }
       MGH.av(g, m, i, Math.min(x, 1100), y - 26, 22, mood, { walk: run ? 1 : 0, look: { x: 1, y: 0 }, hands: frozen ? { n: { x: -0.4, y: -0.2, d: 180, o: false, m: false }, f: { x: 0.4, y: -0.2, d: 0, o: false, m: false } } : undefined });
-      if (frozen) { g.strokeStyle = 'rgba(200,220,255,0.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(Math.min(x, 1100), y - 40, 26, 36, 0, 0, 7); g.stroke(); }
       MGH.text(g, p.name, 90, y + 12, 18, p.color, 'right', 'bold');
     }
-    MGH.label(g, hot ? '👁️ THE EYE IS OPEN — FREEZE!' : (S.eye === 'tell' ? 'The stone eyelid trembles…' : 'Hold to run'), 560, 120, 30, hot ? '#ff6d8d' : '#eee');
+    MGH.label(g, hot ? '👁️ THE EYE IS OPEN — FREEZE!' : S.eye === 'feint' ? '…is it opening?' : (S.eye === 'tell' ? 'The stone eyelid trembles…' : 'Hold to run'), 560, 120, 30, hot ? '#ff6d8d' : '#eee');
   },
 });
 

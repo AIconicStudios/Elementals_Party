@@ -223,7 +223,7 @@ MG.def({
         if (u.k === 'life') { b.hp = Math.min(5, b.hp + 1); MGH.pop('+♥', b.x, b.y - 50, '#ff8aa8'); }
         if (u.k === 'slow') { S.slow = { by: i, t: 5 }; MGH.pop('⏳ SLOW-TIME', b.x, b.y - 50, '#c8a8ff'); Sfx.tone(600, 0.8, 'sine', 0.06, -450); }
       }
-      if (m.pressed(i, 'a') && b.cd <= 0) { b.cd = 0.8; S.balls.push({ x: b.x + b.face.x * 30, y: b.y + b.face.y * 30, vx: b.face.x * 420, vy: b.face.y * 420, o: i, bounce: 1 }); Sfx.tone(420, 0.06, 'square', 0.04); }
+      if (m.pressed(i, 'a') && b.cd <= 0) { b.cd = 0.8; const sp = 220 + 300 * Math.min(1, m.t / 32); S.balls.push({ x: b.x + b.face.x * 30, y: b.y + b.face.y * 30, vx: b.face.x * sp, vy: b.face.y * sp, o: i, bounce: 1 }); Sfx.tone(420, 0.06, 'square', 0.04); }
     });
     MGH.collide(S.b, 0.5);
     for (const f of S.balls) {
@@ -267,7 +267,7 @@ MG.def({
   fmt(s) { return s >= 100 ? `alive, ${Math.round(s - 100)}♥` : `out at ${s.toFixed(1)}s`; },
   hud(m, S, i) { return S.b[i].alive ? '♥'.repeat(S.b[i].hp) : 'out'; },
   draw(m, S, g) {
-    GX.blit(g, BG3.lava()); BG3.braziers(g, m.t);
+    this.floor(g, m.t);
     if (S.slow) { g.fillStyle = 'rgba(150,110,255,0.12)'; g.fillRect(0, 40, 1280, 680); MGH.label(g, `⏳ ${m.players[S.slow.by].name} slowed time!`, 640, 90, 24, '#d8c8ff'); }
     for (const u of S.pu) { const bob = Math.sin(u.t * 4) * 5, k = Math.min(1, u.t * 3); MGH.glow(g, u.x, u.y, 50, { shield: 'rgba(120,200,255,0.6)', life: 'rgba(255,100,140,0.6)', slow: 'rgba(170,130,255,0.6)' }[u.k]); g.globalAlpha = u.t > 7.5 && Math.sin(u.t * 20) > 0 ? 0.4 : 1; MGH.emoji(g, { shield: '🛡️', life: '❤️', slow: '⏳' }[u.k], u.x, u.y + bob, 36 * k); g.globalAlpha = 1; }
     S.b.forEach((b, i) => {
@@ -276,7 +276,29 @@ MG.def({
       if (b.shield > 0) { g.globalAlpha = b.shield < 1.5 && Math.sin(m.t * 20) > 0 ? 0.3 : 0.7; g.strokeStyle = '#9fe0ff'; g.lineWidth = 4; g.beginPath(); g.arc(b.x, b.y, b.r + 22, 0, 7); g.stroke(); g.fillStyle = 'rgba(120,200,255,0.15)'; g.fill(); g.globalAlpha = 1; }
       MGH.drawBody(g, b, m.players[i], '❤️'.repeat(b.hp), b.inv > 0 ? 'hurt' : (b.cd > 0.6 ? 'angry' : 'determined'));
     });
-    for (const f of S.balls) MGH.fireball(g, f.x, f.y, 11, m.t, f.vx, f.vy, ['#fff2b0', m.players[f.o].color, '#ff3d1f']);
+    for (const f of S.balls) { const sp = Math.hypot(f.vx, f.vy), r = 12 + (sp - 220) / 300 * 4; MGH.glow(g, f.x, f.y, r * 3, 'rgba(255,140,60,0.35)'); MGH.fireball(g, f.x, f.y, r, m.t, f.vx, f.vy, ['#fff2b0', m.players[f.o].color, '#ff3d1f']); }
+    const heat = Math.min(1, m.t / 32); g.fillStyle = 'rgba(20,6,2,0.6)'; MGH.rr(g, 530, 70, 220, 26, 13); g.fill(); g.fillStyle = '#ff7a2a'; MGH.rr(g, 534, 74, 212 * Math.max(0.05, heat), 18, 9); g.fill(); MGH.text(g, '🔥 fireball speed', 640, 88, 13, '#fff', 'center', 'bold');
+  },
+  // volcanic arena: a smooth basalt disc floor ringed by a glowing lava moat (no scribbles)
+  floor(g, t) {
+    GX.blit(g, GX.bake('fb_floor2', q => {
+      const lg = q.createLinearGradient(0, 0, 0, 720); lg.addColorStop(0, '#ff8a20'); lg.addColorStop(0.5, '#e8401a'); lg.addColorStop(1, '#a82010'); q.fillStyle = lg; q.fillRect(0, 0, 1280, 720);
+      for (let k = 0; k < 70; k++) { const x = (k * 197) % 1280, y = (k * 131) % 720; const rg = q.createRadialGradient(x, y, 2, x, y, 40 + (k % 5) * 10); rg.addColorStop(0, 'rgba(255,230,120,0.55)'); rg.addColorStop(1, 'rgba(255,230,120,0)'); q.fillStyle = rg; q.fillRect(x - 90, y - 90, 180, 180); }
+      q.save(); q.shadowColor = 'rgba(255,120,30,0.9)'; q.shadowBlur = 40; q.fillStyle = '#2a2026'; MGH.rr(q, 22, 52, 1236, 662, 60); q.fill(); q.restore();
+      const fg = q.createRadialGradient(640, 380, 60, 640, 380, 720); fg.addColorStop(0, '#5a4a52'); fg.addColorStop(0.7, '#3a2e36'); fg.addColorStop(1, '#241a20'); q.fillStyle = fg; MGH.rr(q, 34, 64, 1212, 638, 52); q.fill();
+      // big smooth basalt slabs with soft bevels
+      q.save(); MGH.rr(q, 34, 64, 1212, 638, 52); q.clip();
+      for (let y = 64, row = 0; y < 710; y += 106, row++) for (let x = 34 - (row % 2) * 76; x < 1250; x += 152) {
+        q.fillStyle = 'rgba(255,255,255,0.045)'; MGH.rr(q, x + 4, y + 4, 144, 98, 14); q.fill();
+        q.strokeStyle = 'rgba(10,4,8,0.55)'; q.lineWidth = 4; MGH.rr(q, x + 2, y + 2, 148, 102, 14); q.stroke();
+        q.strokeStyle = 'rgba(255,255,255,0.07)'; q.lineWidth = 2; q.beginPath(); q.moveTo(x + 14, y + 6); q.lineTo(x + 136, y + 6); q.stroke(); }
+      const vg = q.createRadialGradient(640, 380, 300, 640, 380, 760); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.45)'); q.fillStyle = vg; q.fillRect(0, 0, 1280, 720); q.restore();
+      q.strokeStyle = '#ffb040'; q.lineWidth = 3; MGH.rr(q, 34, 64, 1212, 638, 52); q.stroke();
+    }));
+    // lava shimmer + rising embers on the rim
+    g.save(); g.globalAlpha = 0.25 + 0.1 * Math.sin(t * 2); g.strokeStyle = '#ffe080'; g.lineWidth = 8; MGH.rr(g, 26, 56, 1228, 654, 58); g.stroke(); g.restore();
+    for (let k = 0; k < 18; k++) { const q = (t * 0.35 + k * 0.137) % 1, x = (k * 263) % 1280, y = k % 2 ? 50 - q * 10 + (k % 3) * 660 : 720 - q * 40; g.fillStyle = `rgba(255,${180 + k * 3},80,${1 - q})`; g.beginPath(); g.arc(x + Math.sin(t * 2 + k) * 8, y, 2.5, 0, 7); g.fill(); }
+    BG3.braziers(g, t);
   },
 });
 

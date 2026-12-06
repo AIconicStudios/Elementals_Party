@@ -152,11 +152,11 @@ MG.def({
 
 // ======================================================================== MASQUERADE (1 vs 3: one Seeker hunts three players hiding in the crowd)
 MG.def({
-  id: 'masquerade', name: 'Masquerade', type: 'Stealth', mode: '1v3', controls: 'Move + A', dur: 60,
-  MARK: 2,
+  id: 'masquerade', name: 'Masquerade', type: 'Stealth', mode: '1v3', controls: 'Move + A', dur: 75,
+  MARK: 3,
   rows: [['stick', 'Maskers: walk & blend in · Seeker: walk the hall'], ['a', 'Seeker: unmask the guest next to you']],
   how: 'A masked ball, one against three. The THREE MASKERS hide among the guests, all wearing the same mask — move to find yourself, then stroll slowly and calmly like everyone else (running, zig-zagging or stopping dead gives you away). The SEEKER walks the hall with a lantern and presses A next to a guest to unmask them: a real player is +1, an innocent guest is −1 (and a short embarrassed pause). Unmasked players are OUT and watch from the balcony. The Seeker needs 2 points before the music stops — so catch two of the three with no mistakes, or all three with one. Maskers who are never caught win!',
-  wins: 'Seeker: reach 2 points in 60 s. Maskers: still hidden when the music stops (or the Seeker can no longer make it).',
+  wins: 'Seeker: unmask all 3 maskers before time runs out. Maskers: anyone still hidden when the music stops.',
   init(m, S) {
     S.seek = m.teams ? m.players.findIndex((p, i) => m.teams[i] === 0) : 0; if (S.seek < 0) S.seek = 0;
     S.all = []; for (let k = 0; k < 26; k++) S.all.push(Object.assign(MGH.body(R.range(120, 1160), R.range(200, 660), 20), { npc: true, wp: null, glow: 0, i: -1, pause: 0 }));
@@ -180,11 +180,14 @@ MG.def({
     if (m.pressed(S.seek, 'a') && S.cd <= 0 && S.oops <= 0) { S.cd = 0.6;
       const t = S.all.filter(o => dist(o.x, o.y, Q.x, Q.y) < 64).sort((a, b) => dist(a.x, a.y, Q.x, Q.y) - dist(b.x, b.y, Q.x, Q.y))[0];
       if (t) { Q.face = { x: Math.sign(t.x - Q.x) || 1, y: 0 };
-        if (t.npc) { S.pts--; S.wrong++; S.oops = 1.1; t.glow = 1.2; t.pause = 1.2; MGH.pop('−1  just a guest!', t.x, t.y - 50, '#ff8a8a', 20); Sfx.bad(); }
+        if (t.npc) { S.wrong++; S.oops = 1.1; t.glow = 1.2; t.pause = 1.2; Sfx.bad();
+          // a wrong guess sets the last caught masker free: they slip back into the crowd somewhere new
+          if (S.caught.length) { const fi = S.caught.pop(), F = S.p[fi]; this.scatter(S, F); F.glow = 0; S.all.push(F); S.all = R.shuffle(S.all); S.pts = S.caught.length; S.found = S.caught.length;
+            MGH.pop(`Just a guest! ${m.players[fi].name} slips free!`, t.x, t.y - 50, '#ff8a8a', 20); }
+          else MGH.pop('Just a guest!', t.x, t.y - 50, '#ff8a8a', 20); }
         else { S.pts++; S.found++; MGH.pop(`+1  ${m.players[t.i].name}!`, t.x, t.y - 50, m.players[t.i].color, 22); Sfx.coin(); MGH.burst(t.x, t.y, [m.players[t.i].color, '#fff', '#ffd34d'], 22, { speed: 240 });
           S.puffs.push({ x: t.x, y: t.y, t: 0 }); S.caught.push(t.i); S.all = S.all.filter(o => o !== t); R.shuffle(S.all.filter(o => o.npc)).slice(0, 3).forEach(o => this.scatter(S, o)); }
-        if (S.pts >= this.MARK) { S.win = 0; m.finish(this.score(m, S)); }
-        else if (S.pts + (3 - S.caught.length) < this.MARK) { S.win = 1; MGH.pop('The Seeker can\'t make it now!', 640, 160, '#e8c8ff', 24); m.finish(this.score(m, S)); } } }
+        if (S.caught.length >= this.MARK) { S.win = 0; m.finish(this.score(m, S)); } } }
   },
   bot(m, S, i) {
     const P = S.p[i], v = m.vin[i]; v.a = false;
@@ -197,9 +200,9 @@ MG.def({
     P.pz = (P.pz || 0) - 1 / 60; if (!P.wp || dist(P.wp.x, P.wp.y, P.x, P.y) < 20) { if (Math.random() < 0.3) P.pz = R.range(0.6, 2); P.wp = { x: R.range(100, 1180), y: R.range(190, 670) }; }
     const dx = P.wp.x - P.x, dy = P.wp.y - P.y, l = Math.hypot(dx, dy) || 1, go = P.pz > 0 ? 0 : 0.6; v.ax = dx / l * go; v.ay = dy / l * go;
   },
-  score(m, S) { const sw = S.win === 0 || S.pts >= this.MARK; return m.players.map((p, i) => i === S.seek ? (sw ? 2 : 0) : S.caught.includes(i) ? (sw ? 0 : 1) : (sw ? 1 : 2)); },
+  score(m, S) { const sw = S.win === 0 || S.caught.length >= this.MARK; return m.players.map((p, i) => i === S.seek ? (sw ? 2 : 0) : S.caught.includes(i) ? (sw ? 0 : 1) : (sw ? 1 : 2)); },
   fmt(s) { return ['—', 'survived', 'won'][s] || '—'; },
-  hud(m, S, i) { return i === S.seek ? `🔦 ${S.pts}/${this.MARK}` : '🎭 hiding'; },
+  hud(m, S, i) { return i === S.seek ? `🔦 ${S.caught.length}/${this.MARK}` : S.caught.includes(i) ? '🙈 caught' : '🎭 hiding'; },
   draw(m, S, g) {
     g.fillStyle = MGH.grad(g, 0, 720, ['#2a0a2a', '#4a1a3a']); g.fillRect(0, 0, 1280, 720);
     for (let x = 80; x < 1200; x += 80) for (let y = 170; y < 690; y += 80) { g.fillStyle = ((x + y) / 80) % 2 ? '#3a1a3a' : '#e8d8c8'; g.globalAlpha = 0.35; g.fillRect(x, y, 80, 80); } g.globalAlpha = 1;
@@ -231,7 +234,7 @@ MG.def({
     S.puffs.forEach(f => { const q = f.t / 0.8; for (let k = 0; k < 12; k++) { const an = k * 0.52, d = 10 + q * 46; g.fillStyle = ['#ff6a9a', '#ffd34d', '#6ad8ff', '#a8ff7a'][k % 4]; g.globalAlpha = 1 - q; g.fillRect(f.x + Math.cos(an) * d, f.y - 10 + Math.sin(an) * d * 0.7 + q * 20, 5, 5); } g.globalAlpha = 1; g.fillStyle = `rgba(255,255,255,${0.5 * (1 - q)})`; g.beginPath(); g.arc(f.x, f.y - 10, 20 + q * 20, 0, 7); g.fill(); });
     // scoreboard
     g.fillStyle = 'rgba(14,6,24,0.8)'; MGH.rr(g, 340, 46, 600, 46, 16); g.fill();
-    MGH.text(g, `🔦 ${sp.name}: ${S.pts} / ${this.MARK}   ·   ❌ ${S.wrong} wrong   ·   ⏱ ${Math.max(0, Math.ceil(60 - m.t))}s`, 640, 77, 20, '#ffe680', 'center', 'bold');
+    MGH.text(g, `🔦 ${sp.name}: caught ${S.caught.length} / ${this.MARK}   ·   ❌ ${S.wrong} wrong   ·   ⏱ ${Math.max(0, Math.ceil(this.dur - m.t))}s`, 640, 77, 20, '#ffe680', 'center', 'bold');
     const hid = m.players.map((p, i) => i).filter(i => i !== S.seek && !S.caught.includes(i)); MGH.text(g, `🎭 hiding: ${hid.map(i => m.players[i].name).join(' · ') || '—'}`, 640, 120, 15, '#e8c8ff', 'center', 'bold');
     // unmasked players watch from the balcony
     S.caught.forEach((i, k) => { const p = m.players[i], x = 1030 + k * 70, y = 150; g.fillStyle = 'rgba(14,6,24,0.75)'; MGH.rr(g, x - 30, y - 34, 60, 62, 12); g.fill(); Char.draw(g, x, y - 4, 17, p.el.id, p.color, { mood: 'sad', headOnly: true, portrait: true, t: m.t, seed: i }); MGH.text(g, 'OUT', x, y + 24, 11, '#ff9a9a', 'center', 'bold'); });

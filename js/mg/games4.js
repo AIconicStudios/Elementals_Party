@@ -64,8 +64,10 @@ MG.def({
   wins: 'Last one on the beam.',
   init(m, S) {
     S.bull = Math.random() < 0.5; S.gusts = [];
-    if (S.bull) { for (let t = 1.6; t < 46;) { const k = R.pick(['buck', 'rear', 'left', 'right', 'spin', 'buck', 'rear']), d = k === 'spin' ? R.range(1.2, 1.8) : R.range(0.45, 0.8), a = 1.25 + t * 0.035;
-        S.gusts.push({ t, k, f: k === 'buck' || k === 'right' ? a : k === 'spin' ? a * 0.8 : -a, d }); t += d + R.range(0.35, 1.1) * Math.max(0.45, 1 - t / 60); } }
+    // the bull starts gentle (slow bucks and rears with long rests) and gets wilder: lurches from 8 s, spins from 20 s
+    if (S.bull) { for (let t = 2; t < 46;) { const pool = t < 8 ? ['buck', 'rear'] : t < 20 ? ['buck', 'rear', 'left', 'right'] : ['buck', 'rear', 'left', 'right', 'spin', 'buck', 'rear'];
+        const k = R.pick(pool), d = k === 'spin' ? R.range(1.3, 1.8) : R.range(0.55, 0.85) - Math.min(0.2, t / 200), a = 0.7 + Math.min(1, t / 40) * 0.9;
+        S.gusts.push({ t, k, f: k === 'buck' || k === 'right' ? a : k === 'spin' ? a * 0.8 : -a, d }); t += d + R.range(1.0, 1.8) * Math.max(0.35, 1 - t / 45); } }
     else for (let t = 1; t < 46; t += R.range(1.2, 3)) S.gusts.push({ t, f: R.range(-1, 1) * (0.9 + t * 0.03), d: R.range(0.5, 1.2) });
     S.p = [0, 1, 2, 3].map(() => ({ a: R.range(-0.03, 0.03), w: 0, alive: true, outT: 0, lag: [] }));
   },
@@ -84,10 +86,11 @@ MG.def({
     S.p.forEach((p, i) => {
       if (!p.alive) return;
       const ctrl = m.axis(i).x;
-      p.w += (Math.sin(p.a) * 3.2 + gf * 1.6 + ctrl * 4.2) * dt;
-      p.w *= (1 - 1.2 * dt);
+      // snappier, less floaty steering: stronger lean response and more damping
+      p.w += (Math.sin(p.a) * 3.0 + gf * 1.6 + ctrl * 5.2) * dt;
+      p.w *= (1 - 2.1 * dt);
       p.a += p.w * dt;
-      if (Math.abs(p.a) > 0.95) { MGH.burst(i * 320 + 160 + Math.sign(p.a) * 120, S.bull ? 620 : 500, S.bull ? ['#c8a070', '#fff'] : [m.players[i].color, '#fff'], 24, { speed: 280, grav: 600 }); MGH.shake(6); p.alive = false; p.outT = m.t; p.fd = Math.sign(p.a); if (!m.bot(i)) Sfx.bad(); }
+      if (Math.abs(p.a) > (S.bull ? 1.05 : 0.95)) { MGH.burst(i * 320 + 160 + Math.sign(p.a) * 120, S.bull ? 620 : 500, S.bull ? ['#c8a070', '#fff'] : [m.players[i].color, '#fff'], 24, { speed: 280, grav: 600 }); MGH.shake(6); p.alive = false; p.outT = m.t; p.fd = Math.sign(p.a); if (!m.bot(i)) Sfx.bad(); }
     });
     if (S.p.filter(p => p.alive).length <= 1) m.finish(this.score(m, S));
   },
@@ -103,7 +106,11 @@ MG.def({
   fmt(s) { return s >= 999 ? 'Still standing' : `fell at ${s.toFixed(1)}s`; },
   hud(m, S, i) { return S.p[i].alive ? 'balanced' : 'fell'; },
   draw(m, S, g) {
-    if (S.bull) return this.drawBull(m, S, g);
+    if (S.bull) { this.drawBull(m, S, g); const nx = S.gusts.find(q => q.t > m.t && q.t - m.t < 0.7);
+      // a lean hint over each rider just before the bull moves (an arrow pointing the way to lean)
+      if (nx) S.p.forEach((p, i) => { if (!p.alive) return; const x = i * 320 + 160, y = 150, a = Math.min(1, (0.7 - (nx.t - m.t)) / 0.25), d = nx.k === 'spin' ? 0 : -Math.sign(nx.f);
+        g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(20,10,0,0.6)'; MGH.rr(g, x - 56, y - 22, 112, 40, 20); g.fill(); MGH.text(g, d > 0 ? 'LEAN ▶' : d < 0 ? '◀ LEAN' : '⟲ HOLD', x, y + 6, 20, '#ffe680', 'center', 'bold'); g.restore(); });
+      return; }
     MGH.scene(g, 'sky', m.t);
     const gf = this.gust(S, m.t);
     // canyon far below

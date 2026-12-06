@@ -356,17 +356,21 @@ MG.def({
 MG.def({
   id: 'tagsumo', name: 'Tag-Team Sumo', type: 'Arena', mode: '2v2', controls: 'Move + button', dur: 60,
   rows: [['stick', 'Shove around'], ['a', 'Charge (hold, let go to slam)']],
-  how: 'Two teams on a round straw ring. Push the other team out! Hold A to plant your feet and charge a slam, let go to rocket forward. A knocked-out wrestler comes back after a few seconds — every knock-out scores a point for the other team.',
+  how: 'Push the other team out of the ring! Hold A to wind up a slam and let go to rocket forward — but winding up makes you light, a hit cancels it, and after 1.4 s it fires by itself. The ring shrinks near the end. A knocked-out wrestler comes back after a few seconds — every knock-out scores a point for the other team.',
   wins: 'Team with the most knock-outs.',
   CX: 640, CY: 400, RR: 270,
-  init(m, S) { S.ko = [0, 0]; const k = [0, 0]; S.b = m.players.map((p, i) => { const tm = m.teamOf(i), j = k[tm]++; return Object.assign(MGH.body(this.CX + (tm ? 120 : -120), this.CY + (j ? 80 : -80), 30), { tm, ch: 0, dash: 0, out: 0, fall: 0 }); }); },
+  init(m, S) { this.RR = 270; S.ko = [0, 0]; const k = [0, 0]; S.b = m.players.map((p, i) => { const tm = m.teamOf(i), j = k[tm]++; return Object.assign(MGH.body(this.CX + (tm ? 120 : -120), this.CY + (j ? 80 : -80), 30), { tm, ch: 0, dash: 0, out: 0, fall: 0 }); }); },
   update(m, S, dt) {
+    this.RR = 270 - Math.max(0, m.t - 35) * 3; // the ring tightens in the last 25 seconds
     S.b.forEach((b, i) => {
       if (b.out > 0) { b.out -= dt; b.fall += dt; if (b.out <= 0) { b.x = this.CX + (b.tm ? 120 : -120); b.y = this.CY + R.range(-80, 80); b.vx = b.vy = 0; b.fall = 0; b.inv = 1; } return; }
       b.dash -= dt; b.inv = (b.inv || 0) - dt;
       const a = m.axis(i);
-      if (m.held(i, 'a')) { b.ch = Math.min(1, b.ch + dt / 0.8); MGH.steer(b, a.x * 0.2, a.y * 0.2, dt, 1000, 80, 8); }
-      else { if (b.ch > 0.15) { b.dash = 0.25; const l = Math.hypot(a.x, a.y) > 0.3 ? a : b.face; const n = Math.hypot(l.x, l.y) || 1; b.vx = l.x / n * (480 + 600 * b.ch); b.vy = l.y / n * (480 + 600 * b.ch); Sfx.whoosh(true); } b.ch = 0; if (b.dash <= 0) MGH.steer(b, a.x, a.y, dt, 1500, 250, 4); }
+      // charging is a gamble now: you're light and wobbly while you wind up, and after 1.4 s the slam fires by itself
+      b.stun = Math.max(0, (b.stun || 0) - dt);
+      if (b.stun > 0) { b.ch = 0; MGH.steer(b, 0, 0, dt, 800, 60, 6); }
+      else if (m.held(i, 'a') && !b.auto) { b.ch = Math.min(1, b.ch + dt / 0.8); b.hold = (b.hold || 0) + dt; MGH.steer(b, a.x * 0.2, a.y * 0.2, dt, 1000, 80, 8); if (b.hold > 1.4) b.auto = true; }
+      else { if (!m.held(i, 'a')) b.auto = false; b.hold = 0; if (b.ch > 0.15) { b.dash = 0.25; const l = Math.hypot(a.x, a.y) > 0.3 ? a : b.face; const n = Math.hypot(l.x, l.y) || 1; b.vx = l.x / n * (480 + 600 * b.ch); b.vy = l.y / n * (480 + 600 * b.ch); Sfx.whoosh(true); } b.ch = 0; if (b.dash <= 0) MGH.steer(b, a.x, a.y, dt, 1500, 250, 4); }
       b.x += b.vx * dt; b.y += b.vy * dt; if (b.dash <= 0) { b.vx *= Math.exp(-2 * dt); b.vy *= Math.exp(-2 * dt); }
       if (dist(b.x, b.y, this.CX, this.CY) > this.RR + 10) { b.out = 2.5; S.ko[1 - b.tm]++; Sfx.thud(); MGH.burst(b.x, b.y, ['#e8d090', '#fff'], 16, { speed: 220 }); }
     });
@@ -375,7 +379,9 @@ MG.def({
       const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, mn = A.r + B.r; if (d >= mn) continue;
       const nx = dx / d, ny = dy / d, o = (mn - d) / 2; A.x -= nx * o; A.y -= ny * o; B.x += nx * o; B.y += ny * o;
       const rel = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny; if (rel >= 0) continue;
-      const mA = (A.ch > 0 ? 1.3 : 1) * (A.dash > 0 ? 2.2 : 1) * (A.inv > 0 ? 3 : 1), mB = (B.ch > 0 ? 1.3 : 1) * (B.dash > 0 ? 2.2 : 1) * (B.inv > 0 ? 3 : 1), j = -rel * 1.9;
+      const mA = (A.ch > 0 ? 0.7 : 1) * (A.dash > 0 ? 2.2 : 1) * (A.inv > 0 ? 3 : 1), mB = (B.ch > 0 ? 0.7 : 1) * (B.dash > 0 ? 2.2 : 1) * (B.inv > 0 ? 3 : 1), j = -rel * 1.9;
+      // a slam into someone who is winding up knocks them off balance
+      if (A.dash > 0 && B.ch > 0) { B.ch = 0; B.stun = 0.5; } if (B.dash > 0 && A.ch > 0) { A.ch = 0; A.stun = 0.5; }
       A.vx -= nx * j * mB / (mA + mB) * 2; A.vy -= ny * j * mB / (mA + mB) * 2; B.vx += nx * j * mA / (mA + mB) * 2; B.vy += ny * j * mA / (mA + mB) * 2;
       if (-rel > 300) { Sfx.thud(); MGH.burst((A.x + B.x) / 2, (A.y + B.y) / 2, ['#fff', '#ffe680'], 6, { speed: 150 }); }
     }

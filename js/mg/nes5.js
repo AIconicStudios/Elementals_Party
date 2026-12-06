@@ -221,7 +221,11 @@
           g.fillStyle = '#fff8c0'; g.fillRect(hx + 8, y - 8, 12, 12); g.fillRect(hx + 28, y - 8, 12, 12); g.fillStyle = '#6a3a1a'; g.fillRect(hx + 18, y + 10, 12, 16);
           const mx = left ? 52 : LW - 52, my = y + 30; g.fillStyle = '#5a3a1a'; g.fillRect(mx - 2, my, 4, 14);
           if (h.sub) { if (!h.done) MGH.glow(g, mx, my - 4, 22, `rgba(255,230,120,${0.45 + 0.25 * Math.sin(t * 6)})`); g.fillStyle = h.done ? '#6ad86a' : '#e84a4a'; } else g.fillStyle = '#8a8a96';
-          MGH.rr(g, mx - 9, my - 10, 18, 12, 5); g.fill(); if (h.sub && !h.done) { g.fillStyle = '#ffe04a'; g.fillRect(mx + (left ? 8 : -12), my - 16, 4, 8); } if (h.done) MGH.text(g, '✓', mx, my - 14, 14, '#fff', 'center', 'bold'); });
+          MGH.rr(g, mx - 9, my - 10, 18, 12, 5); g.fill(); if (h.sub && !h.done) { g.fillStyle = '#ffe04a'; g.fillRect(mx + (left ? 8 : -12), my - 16, 4, 8); } if (h.done) MGH.text(g, '✓', mx, my - 14, 14, '#fff', 'center', 'bold');
+          // make the targets unmistakable: subscribers get a glowing outline and a bobbing 📰 sign; other houses are greyed out
+          if (h.sub && !h.done) { const b = Math.sin(t * 5 + h.y) * 4; g.strokeStyle = `rgba(255,220,60,${0.7 + 0.3 * Math.sin(t * 6)})`; g.lineWidth = 3; g.strokeRect(hx - 2, y - 22, 52, 50);
+            g.fillStyle = '#ffe04a'; MGH.rr(g, hx + 8, y - 72 + b, 32, 24, 7); g.fill(); g.fillStyle = '#ffe04a'; g.beginPath(); g.moveTo(hx + 18, y - 49 + b); g.lineTo(hx + 24, y - 41 + b); g.lineTo(hx + 30, y - 49 + b); g.fill(); MGH.text(g, '📰', hx + 24, y - 54 + b, 15, '#000', 'center'); }
+          else if (!h.sub) { g.fillStyle = 'rgba(60,70,60,0.45)'; g.fillRect(hx - 4, y - 44, 56, 72); } });
         W.bundles.forEach(b => { if (b.got) return; const y = sy(b.y); if (y < 0 || y > 760) return; g.fillStyle = '#f0f0e8'; g.fillRect(b.x - 12, y - 8, 24, 16); g.fillStyle = '#e84a4a'; g.fillRect(b.x - 12, y - 1, 24, 3); MGH.text(g, '📰', b.x, y - 10, 14, '#fff', 'center'); });
         W.obs.forEach(o => { const y = sy(o.y), x = this.obsX(o, t); if (y < -40 || y > 760) return;
           if (o.k === 'cone') { g.fillStyle = '#ff7a2a'; g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x + 9, y + 6); g.lineTo(x - 9, y + 6); g.fill(); g.fillStyle = '#fff'; g.fillRect(x - 6, y - 6, 12, 3); }
@@ -272,46 +276,49 @@
     how: 'Each round everyone gets the SAME letter, with a picture of who it is for. Walk up and down the busy street, find that exact person and press A next to them to deliver it. Press B for a quick dash along the street. First to deliver scores 5, then 3, then 2, then 1. Careful: lots of people look alike — check the headwrap colour, hat, top, trousers, trim, gloves and face (moustache or goggles). Give it to the wrong person and you are stuck apologising for a moment. 4 rounds, and every round the lookalikes get closer. Most points wins!',
     wins: 'Most points after 4 rounds.',
     init(m, S) { S.pts = [0, 0, 0, 0]; S.round = 0; this.newRound(m, S); },
+    // every player gets their OWN letter and their OWN street (same difficulty for all), so nobody sees anyone else's find
+    ROUNDT: 40,
     newRound(m, S) {
       const r = S.round, near = [3, 6, 9, 12][r], d = [3, 2, 1, 1][r];
-      S.target = randLook(); S.folk = []; S.ph = 'show'; S.pt = 0; S.order = 0;
-      const looks = [S.target]; for (let k = 0; k < near; k++) looks.push(nearLook(S.target, d + (r === 3 ? 0 : R.int(0, 1))));
-      while (looks.length < 24) { const L = randLook(); if (!sameLook(L, S.target)) looks.push(L); }
-      R.shuffle(looks).forEach((L, k) => S.folk.push({ L, x: 300 + k * ((MW - 600) / 23) + R.range(-60, 60), home: 0, vx: 0, wait: R.range(0, 3), face: R.pick([-1, 1]), nope: 0, happy: 0, target: sameLook(L, S.target) }));
-      S.folk.forEach(F => F.home = F.x);
-      S.p = [0, 1, 2, 3].map(i => ({ x: MW / 2 - 90 + i * 60, face: 1, vx: 0, stuck: 0, done: 0, cam: MW / 2, bT: 0, goal: null, skip: [], dash: 0, dcd: 0 }));
+      S.ph = 'show'; S.pt = 0; S.order = 0;
+      S.w = [0, 1, 2, 3].map(() => { const target = randLook(), folk = [];
+        const looks = [target]; for (let k = 0; k < near; k++) looks.push(nearLook(target, d + (r === 3 ? 0 : R.int(0, 1))));
+        while (looks.length < 24) { const L = randLook(); if (!sameLook(L, target)) looks.push(L); }
+        R.shuffle(looks).forEach((L, k) => folk.push({ L, x: 300 + k * ((MW - 600) / 23) + R.range(-60, 60), home: 0, vx: 0, wait: R.range(0, 3), face: R.pick([-1, 1]), nope: 0, happy: 0, target: sameLook(L, target) }));
+        folk.forEach(F => F.home = F.x); return { target, folk }; });
+      S.p = [0, 1, 2, 3].map(i => ({ x: MW / 2 - 90 + i * 60, face: 1, vx: 0, stuck: 0, done: 0, miss: 0, cam: MW / 2, bT: 0, goal: null, skip: [], dash: 0, dcd: 0 }));
     },
     update(m, S, dt) {
       S.pt += dt;
       if (S.ph === 'show') { if (S.pt > 3) { S.ph = 'go'; S.pt = 0; } return; }
       if (S.ph === 'end') { if (S.pt > 3) { S.round++; if (S.round >= 4) { m.finish(S.pts.slice()); return; } this.newRound(m, S); } return; }
-      S.folk.forEach(F => { F.nope = Math.max(0, F.nope - dt); F.wait -= dt;
+      S.w.forEach(W => W.folk.forEach(F => { F.nope = Math.max(0, F.nope - dt); F.wait -= dt;
         if (F.happy > 0) return;
         if (F.wait <= 0) { if (F.vx) { F.vx = 0; F.wait = R.range(1, 3); } else { F.vx = R.pick([-1, 1]) * R.range(30, 60); F.face = Math.sign(F.vx); F.wait = R.range(1.5, 4); } }
-        F.x += F.vx * dt; if (Math.abs(F.x - F.home) > 160) { F.vx = -Math.sign(F.x - F.home) * Math.abs(F.vx); F.face = Math.sign(F.vx); } F.x = clamp(F.x, 60, MW - 60); });
-      for (let i = 0; i < 4; i++) { const P = S.p[i], a = m.axis(i);
+        F.x += F.vx * dt; if (Math.abs(F.x - F.home) > 160) { F.vx = -Math.sign(F.x - F.home) * Math.abs(F.vx); F.face = Math.sign(F.vx); } F.x = clamp(F.x, 60, MW - 60); }));
+      for (let i = 0; i < 4; i++) { const P = S.p[i], a = m.axis(i), folk = S.w[i].folk;
         P.cam += (clamp(P.x, 640, MW - 640) - P.cam) * Math.min(1, dt * 8);
-        if (P.done) continue;
+        if (P.done || P.miss) continue;
         if (P.stuck > 0) { P.stuck -= dt; continue; }
         if (Math.abs(a.x) > 0.25) P.face = Math.sign(a.x); P.dcd -= dt;
         if (m.pressed(i, 'b') && P.dcd <= 0) { P.dash = 0.28; P.dcd = 1.1; if (!m.bot(i)) Sfx.jump && Sfx.jump(); }
-        if (P.dash > 0) { P.dash -= dt; P.vx = P.face * 820; if (!m.bot(i) && Math.random() < 0.5) MGH.burst && MGH.burst(P.x - P.cam + 640 - P.face * 14, 40 + i * STRIP + STRIP - 30, 'rgba(255,255,255,0.7)', 1, 40); }
+        if (P.dash > 0) { P.dash -= dt; P.vx = P.face * 820; }
         else P.vx += ((Math.abs(a.x) > 0.25 ? a.x * 300 : 0) - P.vx) * Math.min(1, dt * 12);
         P.x = clamp(P.x + P.vx * dt, 40, MW - 40);
-        if (m.pressed(i, 'a')) { const F = S.folk.filter(q => Math.abs(q.x - P.x) < 46).sort((p, q) => Math.abs(p.x - P.x) - Math.abs(q.x - P.x))[0];
+        if (m.pressed(i, 'a')) { const F = folk.filter(q => Math.abs(q.x - P.x) < 46).sort((p, q) => Math.abs(p.x - P.x) - Math.abs(q.x - P.x))[0];
           if (!F) continue;
-          if (F.target) { const pts = [5, 3, 2, 1][S.order++]; P.done = S.order; S.pts[i] += pts; F.happy = 1; Sfx.coin(); MGH.pop(`+${pts} delivered!`, 640, 40 + i * STRIP + 60, m.players[i].color, 22); }
+          if (F.target) { const pts = [5, 3, 2, 1][S.order++]; P.done = S.order; S.pts[i] += pts; F.happy = 1; if (!m.bot(i)) Sfx.coin(); MGH.pop(`+${pts} delivered!`, 640, 40 + i * STRIP + 60, m.players[i].color, 22); }
           else { P.stuck = 1.6; F.nope = 1.6; if (!m.bot(i)) Sfx.bad(); MGH.pop('Not me!', 640, 40 + i * STRIP + 60, '#ff8a8a', 20); } } }
-      if (S.p.every(P => P.done) || S.pt > 50) { S.ph = 'end'; S.pt = 0; S.folk.forEach(F => { if (F.target) F.happy = 1; }); }
+      if (S.p.every(P => P.done) || S.pt > this.ROUNDT) { S.ph = 'end'; S.pt = 0; S.p.forEach(P => { if (!P.done) P.miss = 1; }); S.w.forEach(W => W.folk.forEach(F => { if (F.target) F.happy = 1; })); }
     },
     bot(m, S, i, dt) {
-      const v = m.vin[i], P = S.p[i]; v.ax = 0; v.a = false; v.b = false; if (S.ph !== 'go' || P.done || P.stuck > 0) return;
+      const v = m.vin[i], P = S.p[i], W = S.w[i]; v.ax = 0; v.a = false; v.b = false; if (S.ph !== 'go' || P.done || P.stuck > 0) return;
       // look at people within view; usually spot the right one, but later rounds fool the bots more often
       P.bT -= dt;
       if (P.bT <= 0) { P.bT = 0.4; if (!P.goal || P.skip.includes(P.goal)) { P.goal = null; const fool = [0.03, 0.08, 0.16, 0.24][S.round];
-        const seen = S.folk.filter(F => Math.abs(F.x - P.x) < 520 && !P.skip.includes(F));
+        const seen = W.folk.filter(F => Math.abs(F.x - P.x) < 520 && !P.skip.includes(F));
         const right = seen.find(F => F.target); if (right && Math.random() < 0.6) P.goal = right;
-        else { const wrong = seen.find(F => !F.target && Object.keys(TRAITS).filter(k => F.L[k] !== S.target[k]).length === 1); if (wrong && Math.random() < fool) P.goal = wrong; }
+        else { const wrong = seen.find(F => !F.target && Object.keys(TRAITS).filter(k => F.L[k] !== W.target[k]).length === 1); if (wrong && Math.random() < fool) P.goal = wrong; }
         seen.forEach(F => { if (F !== P.goal && Math.abs(F.x - P.x) < 300 && !F.target) P.skip.push(F); }); } }
       if (P.goal) { const dx = P.goal.x - P.x; if (Math.abs(dx) < 28) { v.a = !m.prev[i].a; if (!P.goal.target) { P.skip.push(P.goal); P.goal = null; } } else { v.ax = Math.sign(dx); if (Math.abs(dx) > 260 && P.face === Math.sign(dx) && P.dcd <= 0) v.b = !m.prev[i].b; } return; }
       if (!P.dir) P.dir = i % 2 ? 1 : -1; if (P.x < 120) P.dir = 1; if (P.x > MW - 120) P.dir = -1; v.ax = P.dir; if (P.face === P.dir && P.dcd <= -0.6 && Math.random() < 0.02) v.b = !m.prev[i].b;
@@ -330,7 +337,7 @@
           MGH.text(g, String(k + 1), hx + 85, gy - 98, 14, '#5a3a1a', 'center', 'bold'); }
         g.fillStyle = '#b8b8b0'; g.fillRect(0, gy, 1280, 22); g.fillStyle = '#9a9a92'; for (let x = -((cx % 60) + 60) % 60; x < 1280; x += 60) g.fillRect(x, gy, 2, 22);
         // people
-        S.folk.forEach(F => { const x = F.x - cx; if (x < -40 || x > 1320) return; person(g, x, gy + 12, 1.15, F.L, t + F.home, F.vx !== 0 && !F.happy, F.face, F.nope > 0 ? 'angry' : F.happy > 0 ? 'cheer' : 'happy');
+        S.w[i].folk.forEach(F => { const x = F.x - cx; if (x < -40 || x > 1320) return; person(g, x, gy + 12, 1.15, F.L, t + F.home, F.vx !== 0 && !F.happy, F.face, F.nope > 0 ? 'angry' : F.happy > 0 ? 'cheer' : 'happy');
           if (F.nope > 0) MGH.text(g, '✋ Not me!', x, gy - 74, 14, '#ff6a6a', 'center', 'bold');
           if (F.happy > 0) MGH.text(g, '💌 ♥', x, gy - 78, 18, '#ff6aa8', 'center', 'bold'); });
         // only you walk your street (rivals never show up on your screen)
@@ -340,13 +347,14 @@
         // the letter card: who it's for
         g.fillStyle = '#fffaf0'; MGH.rr(g, 10, y0 + 8, 150, STRIP - 16, 12); g.fill(); g.strokeStyle = col; g.lineWidth = 4; g.stroke();
         MGH.text(g, m.players[i].name, 85, y0 + 28, 15, col, 'center', 'bold');
-        if (S.ph !== 'end') { person(g, 85, y0 + STRIP - 20, 1.6, S.target, t, false, 1); MGH.text(g, 'deliver to:', 85, y0 + 46, 12, '#555', 'center', 'bold'); }
-        MGH.text(g, P.done ? `✓ #${P.done}` : P.stuck > 0 ? 'oops!' : '', 85, y0 + STRIP - 4, 14, P.done ? '#2a9a3a' : '#d84a4a', 'center', 'bold');
+        if (S.ph !== 'end') { person(g, 85, y0 + STRIP - 20, 1.6, S.w[i].target, t, false, 1); MGH.text(g, 'deliver to:', 85, y0 + 46, 12, '#555', 'center', 'bold'); }
+        if (P.done || P.miss || P.stuck > 0) { g.fillStyle = P.done ? '#2a9a3a' : '#d84a4a'; MGH.rr(g, 40, y0 + 34, 90, 18, 9); g.fill(); MGH.text(g, P.done ? `✓ delivered #${P.done}` : P.miss ? '⏰ 0 pts' : 'oops!', 85, y0 + 47, 12, '#fff', 'center', 'bold'); }
         g.fillStyle = 'rgba(0,0,0,0.45)'; MGH.rr(g, 1140, y0 + 10, 128, 30, 8); g.fill(); MGH.text(g, `${S.pts[i]} pts`, 1204, y0 + 31, 18, '#fff', 'center', 'bold');
         g.fillStyle = '#1a1a2a'; g.fillRect(0, y0 + STRIP - 2, 1280, 3);
       }
-      if (S.ph === 'show') MGH.label(g, `Round ${S.round + 1} of 4 — look closely at who the letter is for!`, 640, 380, 28, '#fff');
-      if (S.ph === 'end') MGH.label(g, S.round >= 3 ? 'All letters delivered!' : 'Round over — next letter coming!', 640, 380, 28, '#ffe680');
+      if (S.ph === 'go') { const left = Math.max(0, Math.ceil(this.ROUNDT - S.pt)); g.fillStyle = left <= 10 ? 'rgba(160,20,20,0.85)' : 'rgba(0,0,0,0.6)'; MGH.rr(g, 590, 44, 100, 30, 15); g.fill(); MGH.text(g, `⏱ ${left}s`, 640, 66, 18, '#fff', 'center', 'bold'); }
+      if (S.ph === 'show') MGH.label(g, `Round ${S.round + 1} of 4 — look closely at who YOUR letter is for!`, 640, 380, 28, '#fff');
+      if (S.ph === 'end') MGH.label(g, S.round >= 3 ? 'Last round done!' : 'Round over — next letter coming!', 640, 380, 28, '#ffe680');
     },
   });
 })();
