@@ -23,8 +23,8 @@
     timingmarathon: 'Four one-button events in a row: Lightning Rod, Perfect Pour, Metronome Monk and Bellringer. 4 / 3 / 2 / 1 points each.',
     tide: 'Jump (A) up the ledges to beat the rising water. A ledge cracks when stood on and shatters a second later — keep moving!',
     raft: '2v2 on one raft. HOLD A to paddle your side. Both paddle = fast and straight; one side alone turns the raft. Dodge rocks and logs!',
-    summit: 'Jump (A) to smash the ice above, then jump through the hole. Dark ice takes 2 hits, grey rock never breaks. Dodge the snow critters and birds. First to the flag!',
-    hoopduel: 'HOLD B, let go in the green to shoot (far or guarded = smaller green). Jump near the rim + B = DUNK. 8 s shot clock. Defence: B swipe, A jump-steal. First to 5.',
+    summit: 'Jump (A) to smash the ice above, then jump through. Dark ice takes 2 hits, grey rock never breaks. Dodge critters and birds. First to the flag!',
+    hoopduel: 'HOLD B, let go in the green to shoot (far or guarded = smaller green). Jump at the rim + B = DUNK. Defence: B swipe, A jump. First to 5.',
     paperroute: 'Steer your bike. A throws left, B throws right — hit the mailbox of a house with a lit 🏠 sign (+2). Grab bundles for papers. Dodge cones, dogs and cars.',
   };
   Object.entries(H).forEach(([id, s]) => { const g = MG.byId[id]; if (g) { if (!g.howLong) g.howLong = g.how; g.how = s; } });
