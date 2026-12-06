@@ -54,6 +54,17 @@ const TG = (() => {
     if (!res || res.quit || !res.scores) { await banner(S, 'Minigame skipped', 'No prize this time.', 1200); return null; }
     return Shell.placesOf(res.scores);
   }
+  // a 1-on-1 duel minigame between players a and b; resolves to the winner's index, or -1 for a draw / skip
+  async function duel(S, a, b) {
+    const id = TG.nextMG(S, g => g.mode === 'duel' && !Shell.isBrawl(g) && !g.noBoard); S.played.push(id);
+    await banner(S, '⚔️ Duel minigame!', `${MG.byId[id].name} — ${S.P[a].name} vs ${S.P[b].name}`, 2000);
+    const pl = S.P.map(Q => ({ id: Q.i, name: Q.name, color: Q.color, human: Q.human, el: Q.el })), teams = [-1, -1, -1, -1]; teams[a] = 0; teams[b] = 1;
+    let res = null;
+    if (Settings.test) res = await MG.run(id, pl, [0, 1, 2, 3], { mode: 'duel', teams });
+    else { Shell.busy = true; Shell.cv.style.visibility = 'hidden'; try { res = await MG.run(id, pl, [0, 1, 2, 3], { mode: 'duel', teams }); } catch (e) { console.error(e); } Shell.cv.style.visibility = 'visible'; Shell.busy = false; Shell.mute = 12; Music.back = 'board'; Music.play('board'); }
+    if (!res || res.quit || !res.scores) return -1;
+    const sa = res.scores[a], sb = res.scores[b]; return sa > sb ? a : sb > sa ? b : -1;
+  }
   // a shuffled deck of every eligible minigame: each one comes up once before any repeats (kept across games, so no favourites)
   function nextMG(S, elig) {
     const all = MG.list.filter(elig).map(g => g.id), ok = new Set(all); let bag = [];
@@ -228,7 +239,7 @@ const TG = (() => {
     const tb = g.createLinearGradient(0, 0, 0, 720); tb.addColorStop(0, '#7a4a28'); tb.addColorStop(1, '#4a2a14'); g.fillStyle = tb; g.fillRect(0, 0, 1280, 720);
     g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 2; for (let y = 10; y < 720; y += 26) { g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1280; x += 80) g.lineTo(x, y + Math.sin(x * 0.01 + y) * 4); g.stroke(); }
   }
-  return { nextMG, make, wait, log, banner, choose, rollDie, rollBlock, setOrder, minigame, recordWin, update, chip, die, card, choicePanel, logPanel, overlays, table, rr, T, wrap, emo, current: null };
+  return { nextMG, duel, make, wait, log, banner, choose, rollDie, rollBlock, setOrder, minigame, recordWin, update, chip, die, card, choicePanel, logPanel, overlays, table, rr, T, wrap, emo, current: null };
 })();
 
 // the table-game screen: whichever module is running draws itself here

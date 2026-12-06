@@ -4,7 +4,7 @@
   const H = {
     shadowrun: 'Stealth race over 4 levels — first out of the vault wins. DOWN crawls (quiet, fits vents), UP at a dark door hides you. B knocks out a guard from behind, X fires a sleep dart, Y night vision shows traps. Spotted = back to the checkpoint.',
     prankhouse: 'Grab a prank item (A), take it to the spot that shows it and HOLD A to set it (+1). When the grump uses it: +3. His routine is top-left. If he sees you, run or hide (B) — caught = −1.',
-    junglecommandos: 'Run right, aim with the stick, hold B to fire. Troopers 1, drones 2, turrets 3, the gate core +5. Shoot the capsule for a SPREAD gun. Hit −1, pit −2. Most points.',
+    junglecommandos: '5-level marathon: jungle, canyon, snow, lava, alien hive. Run right, aim with the stick, hold B to fire. Every enemy scores; the boss core\'s final hit is +5. Jump fire vents! Hit −1, pit −2. Most points.',
     islanddash: 'Race the island. Energy drains — grab fruit. A jumps rocks, fires and pits, B throws your axe at snails and birds. A skateboard is faster and takes one hit. First to the end.',
     harborchase: 'RUNNER: grab stars (+1), punch a ⚙️ crank to drop a sandbag, eat 🥬 then punch the Brute into the sea (+5). BRUTE: catch the Runner (+3); UP/DOWN + A punches through floors, B throws. Roles swap.',
     numclimb: 'Climb and press B on a number to grab it. Step on a sign (+ − × ÷) to use it, then grab another number. Hit the target exactly to win the round.',
