@@ -99,7 +99,7 @@
     planes: 'Hold A to climb (slower), let go to dive (faster). Fly through rings. Furthest flight wins.',
     sheep: 'Sheep run away from you — herd them into YOUR pen. A = whistle to scatter them.',
     dance: 'Press LEFT, A, B or RIGHT as each note hits the target. Keep a combo going.',
-    grapple: 'Climb the lava cave! A jumps (jump up through ledges), B fires your grappling hook. On the rope: LEFT/RIGHT swing, UP reel in, A let go with a hop. Don\'t fall off the bottom.',
+    blockparty: 'Four 8-bit street events: Rooftop Dash (A jump, B punch), Hammer Spin (hold A, let go with B on the green mark), Canal Swim (steady A/B), Rooftop Rumble (punch rivals off the roof).',
     ghosthunt: '1 vs 3. Hunters keep the ghost in their beam and press A to zap (4 wins). Ghost: sneak up, A to BOO (6 wins), B to vanish.',
     tagsumo: '2v2. Hold A to charge, let go to slam. Push the other team out of the ring.',
     firefly: 'Hold A to fly up, let go to drop. Dodge rocks and bats. LB fires a spark to smash one (3 sparks).',
