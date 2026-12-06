@@ -97,7 +97,7 @@ const MG = {
 
   // ---------------------------------------------------------- run
   async run(id, players, order, opts = {}) {
-    if (!opts.mode) opts = Object.assign(this.defOpts(this.byId[id]), opts);
+    if (!opts.mode) { const rt = opts.teams ? null : this.rotTeams(this.byId[id].mode); opts = Object.assign(this.defOpts(this.byId[id]), opts, rt ? { teams: rt } : {}); }
     this.lastOpts = opts;
     const game = this.byId[id];
     if (Settings.test) return this.simulate(game, players, order, opts.mode ? opts : this.defOpts(game));
@@ -223,7 +223,7 @@ const MG = {
         } else if (phase === 'play') {
           for (let i = 0; i < 4; i++) if (m.bot(i) && game.bot) game.bot(m, S, i, dt);
           m.t += dt;
-          game.update(m, S, dt);
+          game.update(m, S, dt); this.autoEnd(game, m, S, dt);
           if (game.dur && m.t >= game.dur && !m.done) m.finish(game.score(m, S));
           if (game.dur) { const left = game.dur - m.t; if (left > 0 && left <= 5 && Math.ceil(left) !== Math.ceil(left + dt)) Sfx.tick(); }
           this.drawGame(g, game, m, S, dt);
@@ -306,7 +306,7 @@ const MG = {
     g.fillStyle = 'rgba(40,28,80,0.9)'; MGH.rr(g, 60, 40, 1160, 640, 24); g.fill(); g.strokeStyle = '#ffe680'; g.lineWidth = 3; g.stroke();
     MGH.text(g, `📖 ${game.name} — how to play`, 640, 100, 36, '#fff', 'center', 'bold');
     this.drawControls(g, game, 230, 380, t);
-    MGH.wrap(g, game.how, 790, 190, 680, 34, '#fff', 24);
+    MGH.wrapBox(g, game.how, 790, 190, 680, 34, '#fff', 24, 360, 'how:' + game.id);
     MGH.text(g, '🏆 ' + (game.wins || ''), 790, 600, 20, '#8fe0ff', 'center', 'bold');
     MGH.text(g, 'Press any button to go back to practice', 640, 655, 16, '#b6a9e0');
   },
@@ -385,7 +385,7 @@ const MG = {
       if (!m.done && m.t < 16) {
         this.readInputs(m);
         for (let i = 0; i < 4; i++) if (game.bot) game.bot(m, S, i, dt);
-        m.t += dt; game.update(m, S, dt);
+        m.t += dt; game.update(m, S, dt); this.autoEnd(game, m, S, dt);
         if (game.dur && m.t >= game.dur && !m.done) m.finish(game.score(m, S));
       } else { d.end += dt; if (d.end > 1.2) d.reset(); }
       this.stepFx(dt);
@@ -406,13 +406,28 @@ const MG = {
       if (S.phase === 'intro') { S.phase = 'play'; S.pt = 0; S.stageT = 0; }
       Settings.test = true;
       const secs = game.thumbT || (game.finale ? 6 : 3.2);
-      for (let k = 0; k < secs * 30 && !m.done; k++) { this.readInputs(m); for (let i = 0; i < 4; i++) if (game.bot) game.bot(m, S, i, m.dt); m.t += m.dt; game.update(m, S, m.dt); }
+      for (let k = 0; k < secs * 30 && !m.done; k++) { this.readInputs(m); for (let i = 0; i < 4; i++) if (game.bot) game.bot(m, S, i, m.dt); m.t += m.dt; game.update(m, S, m.dt); this.autoEnd(game, m, S, m.dt); }
       Settings.test = test;
       g.fillStyle = '#100a24'; g.fillRect(0, 0, 1280, 720); g.save(); this.viewT(g, game); game.draw(m, S, g); g.restore();
     } catch (e) { Settings.test = test; g.fillStyle = '#241c42'; g.fillRect(0, 0, 1280, 720); }
     this.fx = []; this.shakeAmt = 0;
     const t = document.createElement('canvas'); t.width = 320; t.height = 180; t.getContext('2d').drawImage(c, 0, 40, 1280, 680, 0, 0, 320, 180);
     return (this.thumbs[id] = t.toDataURL('image/jpeg', 0.82));
+  },
+  // team games started without set teams (Ludo, Snakes & Ladders, Life Lane…) rotate them: the three 2v2 pairings take turns
+  // (in a random order), and in 1v3 everyone gets the solo role once before anyone gets it again
+  rotTeams(mode) {
+    const T = this._rot || (this._rot = { pairs: [], solos: [] });
+    if (mode === '2v2') { if (!T.pairs.length) T.pairs = R.shuffle([[0, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0]]); return T.pairs.shift().slice(); }
+    if (mode === '1v3') { if (!T.solos.length) T.solos = R.shuffle([0, 1, 2, 3]); const s1 = T.solos.shift(); return [0, 1, 2, 3].map(j => (j === s1 ? 0 : 1)); }
+    return null;
+  },
+  // races: once everyone but one has crossed the line the last place is decided — end it (after a short beat) instead of waiting
+  autoEnd(game, m, S, dt) {
+    if (m.done || game.noAutoEnd || game.type !== 'Race' || !S || !Array.isArray(S.p) || S.p.length !== m.players.length) return;
+    const act = S.p.filter((P, i) => P && typeof P === 'object' && !(m.teams && m.teams[i] < 0)); if (act.length < 3) return;
+    const fin = act.filter(P => P.fin || P.done).length; if (fin !== act.length - 1) { S._ae = 0; return; }
+    S._ae = (S._ae || 0) + dt; if (S._ae > 1.5) m.finish(game.score(m, S));
   },
   // default teams for a team game (used by previews and tests): 2v2 = seats 1+2 vs 3+4, 1v3 = seat 1 alone
   defOpts(game) { const md = game.mode || 'ffa'; return { mode: md, teams: md === '2v2' ? [0, 0, 1, 1] : md === '1v3' ? [0, 1, 1, 1] : md === 'duel' ? [0, 1, -1, -1] : null }; },
@@ -423,7 +438,7 @@ const MG = {
     for (let k = 0; k < 30 * 400 && !m.done; k++) {
       this.readInputs(m);
       for (let i = 0; i < 4; i++) if (game.bot) game.bot(m, S, i, m.dt);
-      m.t += m.dt; game.update(m, S, m.dt);
+      m.t += m.dt; game.update(m, S, m.dt); this.autoEnd(game, m, S, m.dt);
       if (game.dur && m.t >= game.dur && !m.done) m.finish(game.score(m, S));
       if (this.fx.length > 200) this.fx = [];
     }
@@ -459,7 +474,7 @@ const MG = {
     if (peek) {
       g.fillStyle = 'rgba(8,4,24,0.9)'; MGH.rr(g, dx, dy, dw, dh, 12); g.fill();
       MGH.text(g, 'How to play', 640, dy + 60, 30, '#ffe680', 'center', 'bold');
-      MGH.wrap(g, game.how, 640, dy + 110, dw - 80, 30, '#fff', 22);
+      MGH.wrapBox(g, game.how, 640, dy + 110, dw - 80, 30, '#fff', 22, dh - 130, 'peek:' + game.id);
     } else { g.globalAlpha = 0.75; MGH.text(g, 'press  Ⓑ  for how to play', 640, 560, 15, '#b6a9e0'); g.globalAlpha = 1; }
     m.players.forEach((p, i) => {
       const x = 160 + i * 320, y0 = 585, w = 296, h = 118;
@@ -620,6 +635,25 @@ const MGH = {
       if (g.measureText(test).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = test;
     }
     if (line) g.fillText(line, x, y);
+  },
+  // long text in a fixed box: if it doesn't fit, it's clipped and scrolls with the RIGHT STICK (or PageUp / PageDown)
+  rStick() { let v = 0; try { Input.pads().forEach(p => { v += Input.padState(p).ry || 0; }); if (Input.keys) { if (Input.keys.has('PageDown')) v += 1; if (Input.keys.has('PageUp')) v -= 1; } } catch (e) { /* */ } return Math.max(-1, Math.min(1, v)); },
+  wrapBox(g, s, x, y, maxW, lh, color, size, viewH, key, align = 'center') {
+    g.font = `${size}px Georgia, serif`; const lines = []; let line = '';
+    for (const w of String(s || '').split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+    if (line) lines.push(line);
+    const full = lines.length * lh, over = full - viewH, S = this._scr || (this._scr = { key: null, off: 0, t: 0 });
+    if (S.key !== key) { S.key = key; S.off = 0; }
+    const now = performance.now(), dt = Math.min(0.05, (now - (S.t || now)) / 1000); S.t = now;
+    if (over > 0) S.off = Math.max(0, Math.min(over, S.off + this.rStick() * 260 * dt)); else S.off = 0;
+    g.save(); const left = align === 'center' ? x - maxW / 2 - 6 : x - 6;
+    g.beginPath(); g.rect(left, y - size - 2, maxW + 12, viewH + 4); g.clip();
+    g.fillStyle = color; g.textAlign = align; lines.forEach((ln, k) => g.fillText(ln, x, y + k * lh - S.off));
+    g.restore();
+    if (over > 0) { const bx = left + maxW + 14, by = y - size, frac = viewH / full; g.fillStyle = 'rgba(255,255,255,0.15)'; this.rr(g, bx, by, 5, viewH, 2.5); g.fill();
+      g.fillStyle = '#ffe680'; this.rr(g, bx, by + (S.off / over) * viewH * (1 - frac), 5, viewH * frac, 2.5); g.fill();
+      g.save(); g.globalAlpha = 0.8; g.font = '12px Georgia, serif'; g.fillStyle = '#ffe680'; g.textAlign = 'center'; g.fillText(S.off < over - 2 ? '▼ right stick to scroll' : '▲ right stick to scroll', x, y - size + viewH + 16); g.restore(); }
+    return y + Math.min(full, viewH);
   },
   keyHint(game, i) {
     const k = [['A/D', 'W/S', 'WASD', 'Q'], ['F/H', 'T/G', 'TFGH', 'R'], ['J/L', 'I/K', 'IJKL', 'U'], ['←/→', '↑/↓', 'Arrows', 'Enter']][i];

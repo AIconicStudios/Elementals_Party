@@ -70,13 +70,13 @@
   Board.drawPause = function (g) {
     g.fillStyle = 'rgba(10,6,30,0.7)'; g.fillRect(0, 0, 1280, 720);
     Shell.text(g, 'Paused', 640, 200, 44, '#ffe680');
-    const opts = ['▶ Resume', '📖 Help', '🗺️ Look at the map', '💾 Save & quit'], n = opts.length; this.pauseSel = (this.pauseSel || 0) % n;
-    opts.forEach((o, k) => { Shell.button(g, 470, 240 + k * 84, 340, 64, o, this.pauseSel === k, k === 3 ? '#ff9a9a' : k ? '#9fd8ff' : '#7cf06a'); Shell.hit(470, 240 + k * 84, 340, 64, () => this.pauseDo(k), () => { this.pauseSel = k; }); });
+    const opts = ['▶ Resume', '📖 Help', '🗺️ Look at the map', '💾 Save & quit', '🗑️ Quit without saving'], n = opts.length; this.pauseSel = (this.pauseSel || 0) % n;
+    opts.forEach((o, k) => { Shell.button(g, 470, 226 + k * 76, 340, 60, o, this.pauseSel === k, k >= 3 ? '#ff9a9a' : k ? '#9fd8ff' : '#7cf06a'); Shell.hit(470, 226 + k * 76, 340, 60, () => this.pauseDo(k), () => { this.pauseSel = k; }); });
     if (Shell.any('up')) this.pauseSel = (this.pauseSel + n - 1) % n; if (Shell.any('down')) this.pauseSel = (this.pauseSel + 1) % n;
     if (Shell.any('a') && performance.now() - this.pauseWall > 250) this.pauseDo(this.pauseSel);
     if (Shell.any('b') && performance.now() - this.pauseWall > 400) this.pauseDo(0);
   };
-  Board.pauseDo = function (k) { this.paused = false; Settings.paused = false; if (k === 1) this.openOverlay('help'); if (k === 2) this.openOverlay('map'); if (k === 3) this.quit(); };
+  Board.pauseDo = function (k) { this.paused = false; Settings.paused = false; if (k === 1) this.openOverlay('help'); if (k === 2) this.openOverlay('map'); if (k === 3) this.quit(); if (k === 4) { this.quit(); if (typeof BSave !== 'undefined') { const f = BSave.force; BSave.force = true; BSave.clear(); BSave.force = f; } } };
 
   // ----------------------------------------------------------------- the map's own UI
   Board.drawMapUI = function (g) {

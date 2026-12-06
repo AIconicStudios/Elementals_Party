@@ -803,7 +803,7 @@ MG.byId.masquerade && (MG.byId.masquerade.draw = function (m, S, g) {
     const mv = Math.min(1, Math.hypot(b.vx, b.vy) / 100), ph = m.t * 2.2 + b.x * 0.013 + b.y * 0.007, bob = Math.abs(Math.sin(ph)) * 3, sw = Math.sin(m.t * 6 + b.x * 0.1) * mv * 3 + Math.sin(ph) * 1.5;
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(b.x, b.y + 30, 26, 7, 0, 0, 7); g.fill();
     g.save(); g.globalAlpha = 0.15; g.scale(1, -1); g.fillStyle = '#7a3a8a'; g.beginPath(); g.moveTo(b.x - 24, -(b.y + 32)); g.quadraticCurveTo(b.x, -(b.y + 60), b.x + 24, -(b.y + 32)); g.fill(); g.restore();
-    if (b.glow > 0) MGH.glow(g, b.x, b.y, 56, b.npc ? 'rgba(255,255,255,0.45)' : (m.players[b.i] ? m.players[b.i].color + 'aa' : '#fff'));
+    if (b.glow > 0) MGH.glow(g, b.x, b.y, 56, 'rgba(255,110,110,0.5)');
     const y = b.y - bob;
     // flowing gown / cloak with gold trim, swaying hem
     const gg = g.createLinearGradient(b.x - 24, 0, b.x + 24, 0); gg.addColorStop(0, '#3a1050'); gg.addColorStop(0.5, '#7a2a9a'); gg.addColorStop(1, '#2a0a3a'); g.fillStyle = gg;
@@ -828,8 +828,9 @@ MG.byId.masquerade && (MG.byId.masquerade.draw = function (m, S, g) {
     [['#8a3ac8', -0.25], ['#ff5a9a', 0], ['#3ac8c0', 0.25]].forEach(([c, a]) => { g.save(); g.translate(hx + 12, y - 26); g.rotate(a + fw + 0.4); g.fillStyle = c; g.beginPath(); g.ellipse(0, -14, 4, 15, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -27); g.stroke(); g.restore(); });
     if (!b.npc && b.cool > 0) MGH.label(g, m.players[b.i].name, b.x, b.y - 62, 14, m.players[b.i].color);
   } }));
+  ents.push(this.seekerEnt(m, S, g));
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
-  m.players.forEach((p, i) => { g.fillStyle = 'rgba(20,0,30,0.6)'; MGH.rr(g, 160 + i * 320 - 70, 168, 140, 28, 14); g.fill(); MGH.text(g, `${p.name} 🎭 ${S.p[i].pts}`, 160 + i * 320, 188, 17, p.color, 'center', 'bold'); });
+  this.overlay(m, S, g);
 });
 
 // ===================================================================== Frog Catch: heroes ride big pond frogs that do the licking

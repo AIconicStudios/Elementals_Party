@@ -415,8 +415,7 @@ const Shell = {
   // teams rotate so everyone partners everyone: P1 with P2, then P3, then P4 … and the 1v3 solo seat takes turns
   randomTeams(mode) {
     const st = this.ch || (this._rot = this._rot || {}); st.pairK = st.pairK === undefined ? R.int(0, 2) : st.pairK; st.soloK = st.soloK === undefined ? R.int(0, 3) : st.soloK;
-    if (mode === '2v2') { const mate = 1 + (st.pairK % 3); st.pairK++; const t = [0, 1, 2, 3].map(i => (i === 0 || i === mate) ? 0 : 1); if (Math.random() < 0.5) return t.map(x => 1 - x); return t; }
-    if (mode === '1v3') { const solo = st.soloK % 4; st.soloK++; return [0, 1, 2, 3].map(i => i === solo ? 0 : 1); }
+    if (mode === '2v2' || mode === '1v3') return MG.rotTeams(mode); // shuffled rotation: new partners each time, everyone takes the solo role in turn
     if (mode === 'duel') { const P = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]]; st.duelK = st.duelK === undefined ? R.int(0, 5) : st.duelK; const [a, b] = P[st.duelK % 6]; st.duelK++; return [0, 1, 2, 3].map(i => i === a ? 0 : i === b ? 1 : -1); }
     return null;
   },
@@ -493,9 +492,9 @@ const Shell = {
       this.text(g, gm.type + (gm.mode && gm.mode !== 'ffa' ? ' · ' + ({ '2v2': '2 vs 2', '1v3': '1 vs 3', duel: '⚔️ Duel' }[gm.mode] || gm.mode) : ' · Free-for-all'), 1135, 176, 15, '#8fe0ff', 'center', 'bold', null);
       this.text(g, '🎮 ' + (gm.controls || ''), 1135, 202, 14, '#fff', 'center', '', null);
       g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(1030, 216, 210, 2);
-      const yy = this.wrap(g, gm.how, 1028, 244, 214, 20, 15, '#f0ecff');
-      this.text(g, '🏆 Goal', 1135, yy + 34, 16, '#ffe680', 'center', 'bold', null);
-      this.wrap(g, gm.wins, 1135, yy + 56, 214, 19, 14, '#d8ccff', 'center');
+      MGH.wrapBox(g, gm.how, 1028, 244, 206, 20, '#f0ecff', 15, 300, 'browse:' + gm.id, 'left');
+      this.text(g, '🏆 Goal', 1135, 576, 16, '#ffe680', 'center', 'bold', null);
+      this.wrap(g, gm.wins, 1135, 598, 214, 18, 13, '#d8ccff', 'center');
       const r = this.rec.games[gm.id]; if (r && r.plays) this.text(g, `Played ${r.plays}×`, 1135, 650, 14, '#b8aee0', 'center', '', null);
     }
     this.hints(g, [['A', 'Play'], ['X', '◀ tab'], ['Y', 'tab ▶'], ['B', 'Back']]);

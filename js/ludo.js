@@ -26,6 +26,12 @@ const Ludo = (() => {
     seg(1, 6, 5, 6); seg(6, 5, 6, 0); PATH.push([7, 0]); seg(8, 0, 8, 5); seg(9, 6, 14, 6); PATH.push([14, 7]); seg(14, 8, 9, 8); seg(8, 9, 8, 14); PATH.push([7, 14]); seg(6, 14, 6, 9); seg(5, 8, 0, 8); PATH.push([0, 7]); PATH.push([0, 6]); }
   const HOME = [[1, 2, 3, 4, 5].map(c => [c, 7]), [1, 2, 3, 4, 5].map(r => [7, r]), [13, 12, 11, 10, 9].map(c => [c, 7]), [13, 12, 11, 10, 9].map(r => [7, r])];
   const YARD = [[0, 0], [9, 0], [9, 9], [0, 9]];
+  // every new game puts the players in different corners (so you play from every seat, behind anyone): player j sits in
+  // board corner QM[j]; the per-player tables below are re-dealt from the fixed board ones
+  const BASE = { START: START.slice(), HOME: HOME.slice(), YARD: YARD.slice(), QCOL: QCOL.slice(), QDARK: QDARK.slice(), QLIGHT: QLIGHT.slice(), QNAME: QNAME.slice() };
+  const SEATS = { START, HOME, YARD, QCOL, QDARK, QLIGHT, QNAME };
+  let QM = [0, 1, 2, 3], QINV = [0, 1, 2, 3];
+  function seatQ(qm) { QM = qm.slice(); QINV = [0, 1, 2, 3].map(b => QM.indexOf(b)); Object.keys(SEATS).forEach(n => { for (let j = 0; j < 4; j++) SEATS[n][j] = BASE[n][QM[j]]; }); }
   const CARDS = {
     six: { icon: '🎲', name: 'Lucky Six', desc: 'Your first roll is a 6 (and you roll again).' },
     turbo: { icon: '⚡', name: 'Turbo', desc: 'Your first roll moves double.' },
@@ -203,6 +209,15 @@ const Ludo = (() => {
       const ok = canSpend(pi, rest, lk); L.P.forEach((Q, j) => { Q.toks = snap[j]; }); if (ok) return true; }
     return false;
   }
+  // every roll has to be used: a move is only allowed if the rolls left after it can all still be used, and if no order of
+  // moves uses them all, the turn is lost (6 and 1 with nowhere for the 6 to go? you don't get to just move the 1)
+  function spendable(pi, pool, locked) { budget = 1800; const left = pool.filter(r => !r.used).map(r => ({ v: r.v, mv: r.mv })); return canSpend(pi, left, locked); }
+  function allRule(pi, opts) {
+    opts.forEach(o => { if (o.off) return; const left = leftAfter(o); if (!left.length) return;
+      budget = 1200; const snap = L.P.map(Q => Q.toks.slice()); const killed = o.noKill ? (L.P[pi].toks[o.k] = o.to, false) : applyQuick(pi, o);
+      const lk = new Set(L.locked); if (killed) lk.add(o.k); const ok = canSpend(pi, left, lk); L.P.forEach((Q, j) => { Q.toks = snap[j]; });
+      if (!ok) { o.off = true; o.desc = `Not allowed: every roll must be used, and the ${left.map(r => r.mv).join(', ')} left couldn't be.`; } });
+  }
   const leftAfter = o => L.pool.filter((r, i) => !r.used && !o.ris.includes(i));
   const killsIf = (pi, o) => (o.type === 'spawn' ? victimsAt(pi, 0).length > 0 : !!killInfo(pi, o.to));
   function killRule(pi, opts) {
@@ -255,7 +270,11 @@ const Ludo = (() => {
       }
       const here = cellP(pi, p);
       if (ki.vic.length) { ki.vic.forEach(v => sendHome(v.j, v.m, o && o.type === 'back' ? 'back' : 'kills')); await banner(o && o.type === 'back' ? '🔙 HIT BACK!' : '💥 KILL!', `${P.name} takes ${names(ki.vic)}'s square and sends them back to rest!`, 1500); }
-      if (ki.slide) { L.ui.side = { a: px(...here), b: px(...PATH[ki.slide.abs]), t: 0 }; ki.slide.vic.forEach(v => sendHome(v.j, v.m, 'side')); P.toks[k] = ki.slide.to; Sfx.whoosh && Sfx.whoosh();
+      let doSlide = !!ki.slide;
+      if (doSlide && !ki.bomb) { const v = await choose(pi, `↔️ ${P.name}: slide across onto ${names(ki.slide.vic)}?`, [
+          { label: `↔️ Slide kill — send ${names(ki.slide.vic)} back to rest`, value: 'slide' }, { label: '✋ No thanks — stay where I landed', value: 'stay' }], () => 'slide');
+        if (v === 'stay') { doSlide = false; log(`✋ ${P.name} skips the slide kill.`); if (!ki.vic.length) return false; } }
+      if (doSlide) { L.ui.side = { a: px(...here), b: px(...PATH[ki.slide.abs]), t: 0 }; ki.slide.vic.forEach(v => sendHome(v.j, v.m, 'side')); P.toks[k] = ki.slide.to; Sfx.whoosh && Sfx.whoosh();
         await banner('↔️ SLIDE KILL!', `${P.name} slides across onto ${names(ki.slide.vic)}'s square — back to rest they go!`, 1600);
         const sa = ki.slide.abs; if (L.bombs[sa] !== undefined && L.bombs[sa] !== pi) { const ow = L.bombs[sa]; delete L.bombs[sa]; sendHome(pi, k, 'bombed'); MGH.shake && MGH.shake(8); await banner('💣 BOOM!', `…right onto ${L.P[ow].name}'s bomb! Back to rest.`, 1600); } }
       if (colOfP(pi, P.toks[k]) && colOfP(pi, P.toks[k]).q !== pi) log(`🏠 ${P.name}'s token ${k + 1} now sits in a rival's home column.`);
@@ -357,20 +376,24 @@ const Ludo = (() => {
     const opts = genOpts(pi, L.pool, L.locked, -1); killRule(pi, opts);
     return opts.some(o => !o.off && !o.noKill && killsIf(pi, o) && score(pi, o) > 60) && Math.random() < 0.8;
   }
+  // a minigame prize: a hand holds one card, so with one already held you pick which to keep
+  async function giveCard(pi, c) {
+    const Q = L.P[pi];
+    if (addCard(pi, c)) { await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); return; }
+    const old = Q.cards[0];
+    const v = await choose(pi, `🏆 ${Q.name} wins ${CARDS[c].icon} ${CARDS[c].name} — but you can only hold one card.`, [
+      { label: `🆕 Keep the new ${CARDS[c].icon} ${CARDS[c].name}`, value: 'new', desc: CARDS[c].desc },
+      { label: `✋ Keep your ${CARDS[old].icon} ${CARDS[old].name}`, value: 'old', desc: CARDS[old].desc }], () => (Math.random() < 0.5 ? 'new' : 'old'));
+    if (v === 'new') { Q.cards = [c]; L.stats.cards++; log(`🃏 ${Q.name} swaps ${CARDS[old].name} for ${CARDS[c].name}.`); }
+    else log(`🃏 ${Q.name} keeps ${CARDS[old].name}.`);
+  }
   // someone just got their tokens home
   async function finished(pi) {
     const P = L.P[pi]; if (P.fin) return; P.fin = ++L.finCount; L.finOrder.push(pi);
     if (P.fin === 1) {
       L.winner = pi; Sfx.star && Sfx.star();
       await banner(`🏆 ${P.name} WINS!`, `${L.goal === 4 ? 'All 4' : L.goal} tokens home!`, 2000);
-      const left = L.P.filter(Q => !Q.fin);
-      if (left.length >= 2) {
-        const c = await choose(pi, `🏆 ${P.name}, you won! What now?`, [
-          { label: '▶️ Keep playing — I relax, the others play on for 2nd, 3rd and 4th', value: 'play' },
-          { label: '🏁 End the game — show the results', value: 'end' }], () => (left.some(Q => Q.human) ? 'play' : 'end'));
-        if (c === 'end') { L.over = true; return; }
-        await banner(`😎 ${P.name} relaxes`, 'The rest play on for the places!', 1600);
-      }
+      L.over = true; return; // the first one home wins — straight to the final results
     } else await banner(`🏅 ${P.name} finishes #${P.fin}!`, 'All their tokens are home.', 1600);
     if (L.P.filter(Q => !Q.fin).length <= 1) L.over = true;
   }
@@ -386,6 +409,9 @@ const Ludo = (() => {
       if (c !== 'roll') { const r = await useCard(pi, c); forced = r.forced || 0; turbo = !!r.turbo; }
       if (done(pi)) { await finished(pi); return; }
     }
+    // dice are truly random (crypto), but nobody should sit out a whole game: 7 turns stuck in the yard without a 6 → a lucky 6
+    const stuck = P.toks.every(p => p < 0 || p === 56);
+    if (stuck && !forced && (P.dry || 0) >= 7) { forced = 6; P.dry = 0; await banner(`🍀 ${P.name}'s luck turns!`, 'Seven turns without a 6 — here\'s one on the house.', 1500); }
     // 1) roll the dice yourself: a 6 rolls again (and again) — or press Ⓑ after a 6 to stop and keep what you've got
     for (;;) {
       if (L.aborted) return;
@@ -397,13 +423,19 @@ const Ludo = (() => {
         log(`🎲 ${P.name} rolls a 6 — roll again!`); continue; }
       break;
     }
+    if (L.pool.some(r => r.v === 6)) P.dry = 0; else if (stuck) P.dry = (P.dry || 0) + 1;
     log(`🎲 ${P.name} rolled ${L.pool.map(r => r.mv !== r.v ? `${r.v}⚡${r.mv}` : r.v).join(', ')}`);
     // 2) spend the rolls (one at a time, or several added together); a token that killed rests for the rest of the turn
+    if (L.pool.length > 1 && !spendable(pi, L.pool, L.locked)) {
+      const n = L.pool.map(r => r.mv).join(' + ');
+      log(`🚫 ${P.name} can't use all of ${n} — no move this turn.`);
+      await banner(`🚫 ${n}`, 'Every roll must be used — and these can\'t all be. No move this turn!', 1800); L.pool.forEach(r => { r.used = true; }); }
     while (L.pool.some(r => !r.used) && !L.aborted) {
       let opts = genOpts(pi, L.pool, L.locked, L.must);
       if (!opts.length && L.must >= 0) { L.must = -1; opts = genOpts(pi, L.pool, L.locked, -1); }
       if (!opts.length) { const left = L.pool.filter(r => !r.used).map(r => r.mv); await banner(`🎲 ${left.join(', ')}`, left.length > 1 ? 'No token can use these rolls.' : (L.P[pi].toks.every(p => p < 0 || p === 56) ? 'You need a 6 to bring a token out.' : 'No token can use this roll.'), 1000); break; }
-      killRule(pi, opts);
+      killRule(pi, opts); allRule(pi, opts);
+      if (opts.every(o => o.off)) { await banner('🚫 Stuck', 'No move uses every roll — no more moves this turn.', 1400); break; }
       opts.forEach(o => { o.label = label(pi, o); });
       opts.sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || a.ris.length - b.ris.length);
       const live = opts.filter(q => !q.off);
@@ -422,7 +454,7 @@ const Ludo = (() => {
   // ---------------------------------------------------------------- the game
   async function run() {
     const res = TG.resuming && TG.resuming();
-    if (res) { await null; L.disp = L.P.map((Q, j) => Q.toks.map((_, k) => spotOf(j, k))); await banner('💾 Welcome back!', `Round ${L.round} — picking up where you left off.`, 2000); }
+    if (res) { await null; seatQ(L.qm || [0, 1, 2, 3]); L.disp = L.P.map((Q, j) => Q.toks.map((_, k) => spotOf(j, k))); await banner('💾 Welcome back!', `Round ${L.round} — picking up where you left off.`, 2000); }
     else if (!Settings.test && L.P.some(Q => Q.human)) {
       await banner('🎲 LUDO!', `Bring ${L.goal === 4 ? 'all 4' : L.goal} of your tokens home first. A 6 brings a token out — and rolls again.`, 3000);
       await banner('🎲 Roll first, count after', 'Roll 6, 6, 4? Spend each roll on any token, or add rolls together. After a 6, Ⓑ stops rolling. A token that kills rests for the turn.', 3400);
@@ -439,7 +471,8 @@ const Ludo = (() => {
       if (!L.over && !L.aborted) TG.cp(L, ord.length); rk = -1;
       if (!L.over && !L.aborted && L.mgEvery && L.round % L.mgEvery === 0) {
         const place = await TG.minigame(L, 'the winner gets a power card, and the results set the turn order.');
-        if (place) for (const Q of [L.P.filter(R0 => !R0.fin).sort((a, b) => place[a.i] - place[b.i])[0]].filter(Boolean)) { const c = R.pick(CARD_IDS); if (addCard(Q.i, c)) await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); else await banner(`🏆 ${Q.name} wins the minigame!`, `Already holding ${CARDS[Q.cards[0]].icon} ${CARDS[Q.cards[0]].name} — the new ${CARDS[c].icon} ${CARDS[c].name} is thrown away. Use it or lose it!`, 2000); }
+        if (place) { const best = Math.min(...L.P.filter(R0 => !R0.fin).map(R0 => place[R0.i]));
+          for (const Q of L.P.filter(R0 => !R0.fin && place[R0.i] === best)) await giveCard(Q.i, R.pick(CARD_IDS)); }
         if (place) await TG.setOrder(L, place);
       }
       if (L.limit && L.round >= L.limit && !L.over) { await banner('⏰ Last round played!', 'Most tokens home wins — ties go to whoever has come furthest.', 2200); break; }
@@ -452,6 +485,7 @@ const Ludo = (() => {
   }
   function start(players, opts = {}) {
     L = TG.make(players, opts, { finCount: 0, finOrder: [], must: -1, goal: opts.ludoGoal || 4, star: !!opts.starChaser, limit: opts.ludoRounds || 0, bombs: {}, cool: {}, pool: [], locked: new Set(), spot: {}, stats: { turns: 0, kills: 0, back: 0, side: 0, bombed: 0, cards: 0, used: 0, bombs: 0 } });
+    L.qm = R.shuffle([0, 1, 2, 3]); seatQ(L.qm);
     L.maxCards = 1; L.P.forEach(Q => { Q.toks = [-1, -1, -1, -1]; Q.shield = [0, 0, 0, 0]; Q.frozen = false; Q.fin = 0; });
     L.disp = L.P.map((Q, j) => Q.toks.map((_, k) => spotOf(j, k)));
     Mod.S = L; TG.current = Mod;
@@ -480,7 +514,7 @@ const Ludo = (() => {
     PATH.forEach(([c, r], a) => { const st = START.indexOf(a); cell(c, r, st >= 0 ? QCOL[st] : '#ffffff'); });
     HOME.forEach((H, q) => H.forEach(([c, r]) => cell(c, r, QCOL[q])));
     // start squares: an arrow showing the way out (not safe!)
-    START.forEach((a, q) => { const [c, r] = PATH[a], p = px(c, r), d = [[1, 0], [0, 1], [-1, 0], [0, -1]][q]; g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(d[1], d[0])); g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.moveTo(12, 0); g.lineTo(-6, -10); g.lineTo(-2, 0); g.lineTo(-6, 10); g.closePath(); g.fill(); g.restore(); });
+    START.forEach((a, q) => { const [c, r] = PATH[a], p = px(c, r), d = [[1, 0], [0, 1], [-1, 0], [0, -1]][QM[q]]; g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(d[1], d[0])); g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.moveTo(12, 0); g.lineTo(-6, -10); g.lineTo(-2, 0); g.lineTo(-6, 10); g.closePath(); g.fill(); g.restore(); });
     STARS.forEach(a => { const [c, r] = PATH[a], p = px(c, r); starShape(g, p.x, p.y, 15, 7); g.fillStyle = '#fff4c0'; g.fill(); g.strokeStyle = '#b08a20'; g.lineWidth = 2.5; g.stroke(); });
     POWER.forEach(a => { const [c, r] = PATH[a], p = px(c, r), on = !(L.cool[a] > L.round); g.save(); g.globalAlpha = on ? 1 : 0.3; if (on) MGH.glow(g, p.x, p.y, 30, 'rgba(200,120,255,0.5)');
       g.fillStyle = '#b05aff'; rr(g, p.x - 14, p.y - 10, 28, 24, 4); g.fill(); g.fillStyle = '#ffd84a'; g.fillRect(p.x - 3, p.y - 10, 6, 24); g.fillRect(p.x - 14, p.y - 2, 28, 5); g.fillStyle = '#d88aff'; rr(g, p.x - 16, p.y - 16, 32, 8, 3); g.fill();
@@ -488,7 +522,7 @@ const Ludo = (() => {
     for (const [a, o] of Object.entries(L.bombs)) { const [c, r] = PATH[a], p = px(c, r); g.save(); g.fillStyle = QCOL[o]; g.globalAlpha = 0.35 + 0.2 * Math.sin(t * 6); g.beginPath(); g.arc(p.x, p.y, 20, 0, 7); g.fill(); g.restore(); TG.emo(g, '💣', p.x, p.y, 22); }
     const cx0 = BX + 6 * C, cy0 = BY + 6 * C, cc = { x: BX + 7.5 * C, y: BY + 7.5 * C }, tri = (q, a, b) => { g.fillStyle = QCOL[q]; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(cc.x, cc.y); g.closePath(); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 2; g.stroke(); };
     const tl = { x: cx0, y: cy0 }, tr = { x: cx0 + 3 * C, y: cy0 }, br = { x: cx0 + 3 * C, y: cy0 + 3 * C }, bl = { x: cx0, y: cy0 + 3 * C };
-    tri(0, tl, bl); tri(1, tl, tr); tri(2, tr, br); tri(3, br, bl);
+    tri(QINV[0], tl, bl); tri(QINV[1], tl, tr); tri(QINV[2], tr, br); tri(QINV[3], br, bl);
     MGH.glow(g, cc.x, cc.y, 40, 'rgba(255,255,255,0.5)'); g.fillStyle = '#ffd84a'; starShape(g, cc.x, cc.y, 14, 6); g.fill();
     if (L.ui.side) { const S = L.ui.side; S.t += 1 / 60; if (S.t > 1) L.ui.side = null; else { g.save(); g.globalAlpha = 1 - S.t; g.strokeStyle = '#ff3a3a'; g.lineWidth = 8; g.shadowColor = '#ff3a3a'; g.shadowBlur = 18; g.beginPath(); g.moveTo(S.a.x, S.a.y); g.lineTo(S.b.x, S.b.y); g.stroke(); g.restore(); } }
   }
@@ -513,7 +547,7 @@ const Ludo = (() => {
   function draw(g) {
     const t = L.t;
     drawBoard(g, t); drawTokens(g);
-    const pos = [[16, 14], [984, 14], [984, 586], [16, 586]];
+    const pos = [[16, 14], [984, 14], [984, 586], [16, 586]].map((_, j, a) => a[QM[j]]);
     L.P.forEach((Q, j) => { if (Q.fin) Q.frozen = false; const home = Q.toks.filter(p => p === 56).length, out = Q.toks.filter(p => p >= 0 && p !== 56).length, rest = Q.toks.filter(p => p < 0).length;
       TG.card(g, L, j, pos[j][0], pos[j][1], QCOL[j], Q.fin ? `🏆 #${Q.fin} — relaxing 😎` : `🏁 ${home}/${L.goal} home · ${QNAME[j]}`, `🏃 ${out} out · 💤 ${rest} in the yard`, CARDS); });
     L.roundLabel = L.limit ? `Round ${L.round}/${L.limit}` : null; TG.choicePanel(g, L, 16, 148, 280, 426, j => QCOL[j], (g2, x, y) => {
@@ -526,7 +560,7 @@ const Ludo = (() => {
   }
 
   const Mod = { start, update, draw, S: null };
-  return Object.assign(Mod, { _rules: { starCheck, score, legal, genOpts, label, killInfo, fwdPaths, backPaths, PRE, colCode, across, killRule, slideFrom, perform, land, PATH, HOME, START, SAFE }, get L() { return L; } });
+  return Object.assign(Mod, { _rules: { spendable, allRule, starCheck, score, legal, genOpts, label, killInfo, fwdPaths, backPaths, PRE, colCode, across, killRule, slideFrom, perform, land, PATH, HOME, START, SAFE }, get L() { return L; } });
 })();
 
 (() => {

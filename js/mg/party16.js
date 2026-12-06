@@ -150,59 +150,87 @@ MG.def({
   },
 });
 
-// ======================================================================== MASQUERADE (find the real players hiding in the crowd)
+// ======================================================================== MASQUERADE (1 vs 3: one Seeker hunts three players hiding in the crowd)
 MG.def({
-  id: 'masquerade', name: 'Masquerade', type: 'Stealth', controls: 'Move + button', dur: 60,
-  rows: [['stick', 'Walk (blend in!)'], ['a', 'Unmask the masker next to you']],
-  how: 'A masked ball! Everyone wears the same mask among a crowd of guests. Find YOURSELF by moving (the guests stroll slowly and calmly…), then hunt the other players: walk up next to a masker you suspect and press A to unmask them. A real player = 1 point and they reappear elsewhere. A guest = you\'re spotted (your mask glows for a moment) — so don\'t act suspicious!',
-  wins: 'Most players unmasked.',
+  id: 'masquerade', name: 'Masquerade', type: 'Stealth', mode: '1v3', controls: 'Move + A', dur: 60,
+  MARK: 4,
+  rows: [['stick', 'Maskers: walk & blend in · Seeker: walk the hall'], ['a', 'Seeker: unmask the guest next to you']],
+  how: 'A masked ball, one against three. The THREE MASKERS hide among the guests, all wearing the same mask — move to find yourself, then stroll slowly and calmly like everyone else (running, zig-zagging or stopping dead gives you away). The SEEKER walks the hall with a lantern and presses A next to a guest to unmask them: a real player is +1, an innocent guest is −1 (and a short embarrassed pause). Unmasked players slip back into the crowd in a puff of confetti — along with a few guests. The Seeker needs 4 points before the music stops!',
+  wins: 'Seeker: reach 4 points in time. Maskers: stay hidden until the end.',
   init(m, S) {
-    S.all = []; for (let k = 0; k < 26; k++) S.all.push(Object.assign(MGH.body(R.range(120, 1160), R.range(180, 660), 20), { npc: true, wp: null, glow: 0, cd: 0, i: -1 }));
-    S.p = [0, 1, 2, 3].map(i => { const b = Object.assign(MGH.body(R.range(120, 1160), R.range(180, 660), 20), { npc: false, glow: 0, cd: 0, i, pts: 0, cool: 0 }); S.all.push(b); return b; });
-    S.all = R.shuffle(S.all);
+    S.seek = m.teams ? m.players.findIndex((p, i) => m.teams[i] === 0) : 0; if (S.seek < 0) S.seek = 0;
+    S.all = []; for (let k = 0; k < 26; k++) S.all.push(Object.assign(MGH.body(R.range(120, 1160), R.range(200, 660), 20), { npc: true, wp: null, glow: 0, i: -1, pause: 0 }));
+    S.p = [0, 1, 2, 3].map(i => { const b = Object.assign(MGH.body(R.range(120, 1160), R.range(200, 660), 20), { npc: false, glow: 0, i, puff: 0 }); if (i !== S.seek) S.all.push(b); return b; });
+    const Q = S.p[S.seek]; Q.x = 640; Q.y = 190; Q.seeker = true;
+    S.pts = 0; S.wrong = 0; S.found = 0; S.cd = 0; S.oops = 0; S.win = -1; S.puffs = []; S.all = R.shuffle(S.all);
   },
+  scatter(S, b) { b.x = R.range(140, 1140); b.y = R.range(220, 650); b.vx = b.vy = 0; S.puffs.push({ x: b.x, y: b.y, t: 0 }); },
   update(m, S, dt) {
+    S.cd -= dt; S.oops -= dt; S.puffs.forEach(f => { f.t += dt; }); S.puffs = S.puffs.filter(f => f.t < 0.8);
     S.all.forEach(b => {
-      b.glow -= dt; b.cd -= dt; b.cool = (b.cool || 0) - dt;
-      if (b.npc) { if (!b.wp || dist(b.wp.x, b.wp.y, b.x, b.y) < 20 || Math.random() < dt * 0.2) b.wp = Math.random() < 0.3 ? { x: b.x, y: b.y } : { x: R.range(100, 1180), y: R.range(170, 670) }; const dx = b.wp.x - b.x, dy = b.wp.y - b.y, l = Math.hypot(dx, dy) || 1; MGH.steer(b, l > 20 ? dx / l * 0.6 : 0, l > 20 ? dy / l * 0.6 : 0, dt, 800, 110, 6); }
+      b.glow -= dt;
+      if (b.npc) { b.pause -= dt; if (!b.wp || dist(b.wp.x, b.wp.y, b.x, b.y) < 20 || Math.random() < dt * 0.15) { if (Math.random() < 0.3) { b.pause = R.range(0.6, 2); b.wp = { x: b.x, y: b.y }; } else b.wp = { x: R.range(100, 1180), y: R.range(190, 670) }; }
+        const dx = b.wp.x - b.x, dy = b.wp.y - b.y, l = Math.hypot(dx, dy) || 1, go = b.pause > 0 || l < 20 ? 0 : 0.6; MGH.steer(b, dx / l * go, dy / l * go, dt, 800, 110, 6); }
       else { const a = m.axis(b.i); MGH.steer(b, a.x, a.y, dt, 900, 150, 7); }
-      MGH.integrate(b, dt, 80, 150, 1200, 690);
+      MGH.integrate(b, dt, 80, 170, 1200, 690);
     });
-    S.p.forEach(P => {
-      if (!m.pressed(P.i, 'a') || P.cd > 0) return; P.cd = 0.8;
-      const t = S.all.filter(o => o !== P && dist(o.x, o.y, P.x, P.y) < 60).sort((a, b) => dist(a.x, a.y, P.x, P.y) - dist(b.x, b.y, P.x, P.y))[0]; if (!t) return;
-      if (t.npc) { P.glow = 2.2; t.glow = 0.4; Sfx.bad(); } else if (t.cool <= 0) { P.pts++; t.glow = 1; t.cool = 2; Sfx.coin(); MGH.burst(t.x, t.y, [m.players[t.i].color, '#fff'], 20, { speed: 220 }); t.x = R.range(120, 1160); t.y = R.range(180, 660); t.vx = t.vy = 0; }
-    });
+    const Q = S.p[S.seek];
+    if (S.oops <= 0) { const a = m.axis(S.seek); MGH.steer(Q, a.x, a.y, dt, 1300, 210, 8); } else { Q.vx *= 0.8; Q.vy *= 0.8; }
+    MGH.integrate(Q, dt, 80, 170, 1200, 690);
+    if (m.pressed(S.seek, 'a') && S.cd <= 0 && S.oops <= 0) { S.cd = 0.6;
+      const t = S.all.filter(o => dist(o.x, o.y, Q.x, Q.y) < 64).sort((a, b) => dist(a.x, a.y, Q.x, Q.y) - dist(b.x, b.y, Q.x, Q.y))[0];
+      if (t) { Q.face = { x: Math.sign(t.x - Q.x) || 1, y: 0 };
+        if (t.npc) { S.pts--; S.wrong++; S.oops = 1.1; t.glow = 1.2; t.pause = 1.2; MGH.pop('−1  just a guest!', t.x, t.y - 50, '#ff8a8a', 20); Sfx.bad(); }
+        else { S.pts++; S.found++; MGH.pop(`+1  ${m.players[t.i].name}!`, t.x, t.y - 50, m.players[t.i].color, 22); Sfx.coin(); MGH.burst(t.x, t.y, [m.players[t.i].color, '#fff', '#ffd34d'], 22, { speed: 240 });
+          t.glow = 0.01; this.scatter(S, t); R.shuffle(S.all.filter(o => o.npc)).slice(0, 3).forEach(o => this.scatter(S, o)); }
+        if (S.pts >= this.MARK) { S.win = 0; m.finish(this.score(m, S)); } } }
   },
   bot(m, S, i) {
     const P = S.p[i], v = m.vin[i]; v.a = false;
-    // bots stroll like guests, and get suspicious of anyone who glows or moves fast
-    if (!P.wp || dist(P.wp.x, P.wp.y, P.x, P.y) < 20) P.wp = { x: R.range(100, 1180), y: R.range(170, 670) };
-    const sus = S.p.filter(o => o !== P && (o.glow > 0 || Math.hypot(o.vx, o.vy) > 125) && o.cool <= 0).sort((a, b) => dist(a.x, a.y, P.x, P.y) - dist(b.x, b.y, P.x, P.y))[0];
-    const tg = sus && dist(sus.x, sus.y, P.x, P.y) < 400 ? sus : null;
-    const go = tg || P.wp, dx = go.x - P.x, dy = go.y - P.y, l = Math.hypot(dx, dy) || 1, sp = tg ? 0.9 : 0.6;
-    v.ax = dx / l * sp; v.ay = dy / l * sp;
-    if (P.cd <= 0) { const near = S.all.find(o => o !== P && dist(o.x, o.y, P.x, P.y) < 55); if (near && (near === tg || Math.random() < 0.004)) v.a = true; }
+    if (i === S.seek) { // the seeker bot studies the crowd, then commits to a hunch (right a bit more often than not)
+      if (!S.tg || !S.all.includes(S.tg) || Math.random() < 0.004) { const real = S.all.filter(o => !o.npc), fake = S.all.filter(o => o.npc); S.tg = Math.random() < 0.66 ? R.pick(real) : R.pick(fake); }
+      const dx = S.tg.x - P.x, dy = S.tg.y - P.y, l = Math.hypot(dx, dy) || 1; v.ax = l > 40 ? dx / l : 0; v.ay = l > 40 ? dy / l : 0;
+      if (l < 56 && S.cd <= 0 && S.oops <= 0 && Math.random() < 0.05) { v.a = true; S.tg = null; } return; }
+    // maskers stroll like guests: wander to a spot, pause now and then
+    P.pz = (P.pz || 0) - 1 / 60; if (!P.wp || dist(P.wp.x, P.wp.y, P.x, P.y) < 20) { if (Math.random() < 0.3) P.pz = R.range(0.6, 2); P.wp = { x: R.range(100, 1180), y: R.range(190, 670) }; }
+    const dx = P.wp.x - P.x, dy = P.wp.y - P.y, l = Math.hypot(dx, dy) || 1, go = P.pz > 0 ? 0 : 0.6; v.ax = dx / l * go; v.ay = dy / l * go;
   },
-  score(m, S) { return S.p.map(P => P.pts); },
-  fmt(s) { return `${s} unmasked`; },
-  hud(m, S, i) { return `🎭 ${S.p[i].pts}`; },
+  score(m, S) { const sw = S.win === 0 || S.pts >= this.MARK; return m.players.map((p, i) => ((i === S.seek) === sw ? 1 : 0)); },
+  fmt(s) { return s ? 'won' : '—'; },
+  hud(m, S, i) { return i === S.seek ? `🔦 ${S.pts}/${this.MARK}` : '🎭 hiding'; },
   draw(m, S, g) {
     g.fillStyle = MGH.grad(g, 0, 720, ['#2a0a2a', '#4a1a3a']); g.fillRect(0, 0, 1280, 720);
-    for (let x = 80; x < 1200; x += 80) for (let y = 150; y < 690; y += 80) { g.fillStyle = ((x + y) / 80) % 2 ? '#3a1a3a' : '#e8d8c8'; g.globalAlpha = 0.35; g.fillRect(x, y, 80, 80); } g.globalAlpha = 1;
-    for (let k = 0; k < 5; k++) { MGH.glow(g, 160 + k * 240, 90, 70, 'rgba(255,220,140,0.4)'); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(160 + k * 240, 90, 12, 0, 7); g.fill(); }
+    for (let x = 80; x < 1200; x += 80) for (let y = 170; y < 690; y += 80) { g.fillStyle = ((x + y) / 80) % 2 ? '#3a1a3a' : '#e8d8c8'; g.globalAlpha = 0.35; g.fillRect(x, y, 80, 80); } g.globalAlpha = 1;
+    for (let k = 0; k < 5; k++) { MGH.glow(g, 160 + k * 240, 110, 70, 'rgba(255,220,140,0.4)'); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(160 + k * 240, 110, 12, 0, 7); g.fill(); }
     const ents = S.all.map(b => ({ y: b.y, f: () => {
       MGH.shadow(g, b.x, b.y + 30, 20, 0.3);
-      if (b.glow > 0) MGH.glow(g, b.x, b.y, 50, b.npc ? 'rgba(255,255,255,0.4)' : (m.players[b.i] ? m.players[b.i].color + 'aa' : '#fff'));
-      // everyone looks the same: a long cloak and a masked guest face
+      if (b.glow > 0) MGH.glow(g, b.x, b.y, 50, 'rgba(255,120,120,0.45)');
       const sw = Math.sin(m.t * 6 + b.x * 0.1) * Math.min(1, Math.hypot(b.vx, b.vy) / 100) * 3;
       g.fillStyle = '#5a2a6a'; g.beginPath(); g.moveTo(b.x - 22, b.y + 28); g.quadraticCurveTo(b.x, b.y - 30, b.x + 22, b.y + 28); g.fill();
-      Char.npc(g, b.x + sw, b.y - 14, 15, 'host', { mood: 'happy', headOnly: true, look: b.face, seed: 3 });
+      Char.npc(g, b.x + sw, b.y - 14, 15, 'host', { mood: b.glow > 0 ? 'shock' : 'happy', headOnly: true, look: b.face, seed: 3 });
       g.fillStyle = '#ffd34d'; g.beginPath(); g.ellipse(b.x + sw, b.y - 16, 13, 5, 0, 0, 7); g.fill(); g.fillStyle = '#2a0a2a'; g.beginPath(); g.arc(b.x + sw - 5, b.y - 16, 2.5, 0, 7); g.arc(b.x + sw + 5, b.y - 16, 2.5, 0, 7); g.fill();
-      if (!b.npc && b.cool > 0) MGH.text(g, m.players[b.i].name, b.x, b.y - 44, 14, m.players[b.i].color, 'center', 'bold');
     } }));
+    ents.push(this.seekerEnt(m, S, g));
     ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
-    m.players.forEach((p, i) => { MGH.text(g, `${p.name} ${S.p[i].pts}`, 160 + i * 320, 140, 18, p.color, 'center', 'bold'); });
+    this.overlay(m, S, g);
+  },
+  seekerEnt(m, S, g) { const Q = S.p[S.seek], sp = m.players[S.seek];
+    // the lantern's warm pool of light on the floor (drawn now, under everybody)
+    MGH.glow(g, Q.x, Q.y + 24, 150, 'rgba(255,220,140,0.28)'); g.strokeStyle = sp.color; g.lineWidth = 3; g.globalAlpha = 0.8; g.beginPath(); g.ellipse(Q.x, Q.y + 30, 30, 9, 0, 0, 7); g.stroke(); g.globalAlpha = 1;
+    return { y: Q.y, f: () => { // the Seeker: unmasked, with a lantern
+      MGH.shadow(g, Q.x, Q.y + 30, 22, 0.35); const mv = Math.hypot(Q.vx, Q.vy) > 30;
+      Char.draw(g, Q.x, Q.y - 8, 25, sp.el.id, sp.color, { mood: S.oops > 0 ? 'shock' : 'determined', look: Q.face, walk: mv ? 1 : 0, t: m.t, seed: 1,
+        hold: (q, h) => { q.strokeStyle = '#6a5a3a'; q.lineWidth = h * 0.08; q.beginPath(); q.moveTo(0, 0); q.lineTo(0, h * 0.35); q.stroke(); q.fillStyle = '#3a2a1a'; q.fillRect(-h * 0.22, h * 0.35, h * 0.44, h * 0.5); q.fillStyle = '#ffe08a'; q.fillRect(-h * 0.15, h * 0.42, h * 0.3, h * 0.36); } });
+      g.fillStyle = 'rgba(20,6,30,0.8)'; MGH.rr(g, Q.x - 46, Q.y - 84, 92, 22, 11); g.fill(); MGH.text(g, '🔦 SEEKER', Q.x, Q.y - 68, 14, sp.color, 'center', 'bold');
+      const near = S.all.filter(o => dist(o.x, o.y, Q.x, Q.y) < 64).sort((a, b) => dist(a.x, a.y, Q.x, Q.y) - dist(b.x, b.y, Q.x, Q.y))[0];
+      if (near && !m.bot(S.seek)) { g.strokeStyle = 'rgba(255,230,150,0.8)'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.arc(near.x, near.y - 10, 30, 0, 7); g.stroke(); g.setLineDash([]); } } };
+  },
+  overlay(m, S, g) { const sp = m.players[S.seek];
+    S.puffs.forEach(f => { const q = f.t / 0.8; for (let k = 0; k < 12; k++) { const an = k * 0.52, d = 10 + q * 46; g.fillStyle = ['#ff6a9a', '#ffd34d', '#6ad8ff', '#a8ff7a'][k % 4]; g.globalAlpha = 1 - q; g.fillRect(f.x + Math.cos(an) * d, f.y - 10 + Math.sin(an) * d * 0.7 + q * 20, 5, 5); } g.globalAlpha = 1; g.fillStyle = `rgba(255,255,255,${0.5 * (1 - q)})`; g.beginPath(); g.arc(f.x, f.y - 10, 20 + q * 20, 0, 7); g.fill(); });
+    // scoreboard
+    g.fillStyle = 'rgba(14,6,24,0.8)'; MGH.rr(g, 340, 46, 600, 46, 16); g.fill();
+    MGH.text(g, `🔦 ${sp.name}: ${S.pts} / ${this.MARK}   ·   ❌ ${S.wrong} wrong   ·   ⏱ ${Math.max(0, Math.ceil(60 - m.t))}s`, 640, 77, 20, '#ffe680', 'center', 'bold');
+    const hid = m.players.map((p, i) => i).filter(i => i !== S.seek); MGH.text(g, `🎭 hiding: ${hid.map(i => m.players[i].name).join(' · ')}`, 640, 120, 15, '#e8c8ff', 'center', 'bold');
   },
 });
 

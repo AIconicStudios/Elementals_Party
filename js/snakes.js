@@ -133,7 +133,8 @@ const Snakes = (() => {
       if (!L.over && !L.aborted) TG.cp(L, ord.length); rk = -1;
       if (!L.over && !L.aborted && L.mgEvery && L.round % L.mgEvery === 0) {
         const place = await TG.minigame(L, 'the winner gets a power card, and the results set the turn order.');
-        if (place) for (const Q of L.P) if (place[Q.i] === 1) { const c = R.pick(CARD_IDS); if (Q.cards.length < L.maxCards) { Q.cards.push(c); L.stats.cards++; await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); } else await banner(`🏆 ${Q.name} wins the minigame!`, 'Hands full (2 cards) — no new card.', 1200); }
+        if (place) for (const Q of L.P) if (place[Q.i] === 1) { const c = R.pick(CARD_IDS); if (Q.cards.length < L.maxCards) { Q.cards.push(c); L.stats.cards++; await banner(`🏆 ${Q.name} wins the minigame!`, `Power card: ${CARDS[c].icon} ${CARDS[c].name}`, 1400); } else { const v = await TG.choose(L, Q.i, `🏆 ${Q.name} wins ${CARDS[c].icon} ${CARDS[c].name} — hands full! Swap one out?`, [{ label: `✋ Keep my cards (throw the new ${CARDS[c].name} away)`, value: -1 }].concat(Q.cards.map((id, k) => ({ label: `🔁 Swap out ${CARDS[id].icon} ${CARDS[id].name} for ${CARDS[c].icon} ${CARDS[c].name}`, value: k, desc: CARDS[c].desc }))), () => (Math.random() < 0.5 ? -1 : 0));
+            if (v >= 0) { Q.cards[v] = c; L.stats.cards++; } } }
         if (place) await TG.setOrder(L, place);
       }
       if (L.round > 300) break;

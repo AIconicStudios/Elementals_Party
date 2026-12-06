@@ -390,7 +390,7 @@ class BoardGame {
       const elig = g => g.mode !== 'duel' && !Shell.isBrawl(g) && !g.long && g.type !== 'Marathon' && !g.noBoard;
       let pool = MG.list.filter(g => elig(g) && !this.played.includes(g.id)).map(g => g.id);
       if (pool.length < 2) pool = MG.list.filter(elig).map(g => g.id);
-      const last = this.standings()[3], two = R.shuffle(pool).slice(0, 2);
+      const last = this.standings()[3], a1 = TG.nextMG({ played: this.played }, elig), a2 = TG.nextMG({ played: this.played.concat([a1]) }, elig), two = a2 && a2 !== a1 ? [a1, a2] : R.shuffle(pool).slice(0, 2);
       id = await Board.ask(last, `🎮 ${this.P(last).name} (last place) picks the minigame`, two.map(g => ({ label: `${MG.byId[g].name}`, value: g, desc: `${MG.byId[g].type} · ${MG.byId[g].controls || ''}` })), () => R.pick(two));
     }
     this.played.push(id);
@@ -973,7 +973,7 @@ Object.assign(Shell, {
     this.text(g, this.boardOpts.map === 'ludo' ? '🎲 Ludo' : this.boardOpts.map === 'snakes' ? '🐍 Snakes & Ladders' : this.boardOpts.map === 'lifelane' ? '🏡 Life Lane' : '🎲 The Crossing', 640, 196, 36, '#ffe680');
     const O = this.boardOpts, R_ = [10, 12, 15, 20];
     O.style = 'print'; if (O.map === 'star') O.map = null;
-    const LD = O.map === 'ludo' || O.map === 'snakes' || O.map === 'lifelane', LU = O.map === 'ludo', LL = O.map === 'lifelane', LY = [8, 12, 16, 20], G_ = [1, 2, 3, 4], MGE = [1, 2, 3, 0], LR = [0, 15, 20, 30, 40]; if (O.ludoRounds === undefined) O.ludoRounds = 0; if (!O.ludoGoal) O.ludoGoal = 4; if (O.mgEvery === undefined) O.mgEvery = 1; if (!O.lifeYears) O.lifeYears = 12;
+    const LD = O.map === 'ludo' || O.map === 'snakes' || O.map === 'lifelane', LU = O.map === 'ludo', LL = O.map === 'lifelane', LY = [8, 12, 16, 20], G_ = [1, 2, 3, 4], MGE = [1, 2, 3, 5, 10, 0], LR = [0, 15, 20, 30, 40]; if (O.ludoRounds === undefined) O.ludoRounds = 0; if (!O.ludoGoal) O.ludoGoal = 4; if (O.mgEvery === undefined) O.mgEvery = 1; if (!O.lifeYears) O.lifeYears = 12;
     const mgLab = n => (n === 0 ? 'Off' : n === 1 ? 'Every round' : `Every ${n} rounds`);
     let items = [
       { ludoOnly: 1, onlyLudo: 1, label: `Tokens to win: ◀ ${O.ludoGoal} ▶`, sub: O.ludoGoal === 4 ? 'Classic: bring all 4 tokens home' : `Quick game: first to get ${O.ludoGoal} token${O.ludoGoal > 1 ? 's' : ''} home wins`, lr: d => { O.ludoGoal = G_[(G_.indexOf(O.ludoGoal) + d + G_.length) % G_.length]; }, col: '#8fd8ff' },

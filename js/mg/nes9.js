@@ -265,7 +265,14 @@
       S.items.forEach(it => jMedal(g, it, t));
       // players
       S.p.forEach((P, i) => { if (P.inv > 0 && Math.sin(t * 30) > 0.3) return; const col = m.players[i].color;
-        if (P.prone) { g.save(); g.translate(P.x, P.y - 9); hero(g, m, i, 0, 9, 15, 'determined', { look: { x: P.face, y: 0 }, noShadow: true, noFeet: true, hold: (q, h) => Char.gun(q, h, P.spread > 0 ? '#c8a020' : '#4a5a3a') }); g.restore(); }
+        P.pst = (P.pst || 0) + ((P.prone ? 1 : 0) - (P.pst || 0)) * 0.3;
+        if (P.pst > 0.05) { // going prone: the commando drops flat on the belly, elbows planted, rifle pointed ahead
+          const e = P.pst, r0 = 23, gc = P.spread > 0 ? '#c8a020' : '#4a5a3a', fire = P.cd > 0.08;
+          g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(P.x, P.y, 26 + 20 * e, 5, 0, 0, 7); g.fill();
+          g.save(); g.translate(P.x, P.y); g.scale(P.face > 0 ? -1 : 1, 1); g.translate(r0 * 0.55 * e, -r0 * 0.6 * e); g.rotate(-1.48 * e);
+          hero(g, m, i, 0, 0, r0, P.inv > 0 ? 'hurt' : 'determined', { look: { x: -0.3, y: -1 }, noShadow: true, t: t, hands: { n: { x: 0.3, y: -2.6 - (fire ? 0.15 : 0), d: 270, o: false, m: false }, f: { x: 0.6, y: -2.1, d: 270, o: false, m: false } },
+            hold: (q, h) => Char.gun(q, h, gc, P.spread > 0), feet: [{ x: -0.2, lift: 0.05, tip: 0.5 * e }, { x: 0.3, lift: 0.05, tip: 0.5 * e }] });
+          g.restore(); }
         else { const ph = Math.atan2(P.aim.y, Math.abs(P.aim.x) < 0.01 ? 0.0001 : Math.abs(P.aim.x)), c = Math.cos(ph), sn = Math.sin(ph), gc = P.spread > 0 ? '#c8a020' : '#4a5a3a';
           hero(g, m, i, P.x, P.y, 23, P.inv > 0 ? 'hurt' : 'determined', { look: { x: P.face, y: P.aim.y }, noShadow: true, walk: P.on && Math.abs(P.vx) > 30 ? 1 : 0, t: P.run / 60,
             hands: { n: { x: -1.15 * c, y: -0.69 + 1.15 * sn, d: 180, o: false, m: false }, f: { x: -0.72 * c, y: -0.52 + 0.72 * sn, d: 175, o: false, m: false } },
@@ -302,9 +309,17 @@
   MG.def({
     id: 'islanddash', name: 'Island Dash', type: 'Race', controls: 'Run · A jump (hold = higher) · B throw axe', dur: 0,
     rows: [['stick', 'Run left / right'], ['a', 'Jump — hold for a higher jump'], ['b', 'Throw your stone axe at snails and birds']],
-    how: 'Race across the island! Your ENERGY bar drains all the time — grab fruit to keep it up, or you collapse and restart from the last flag. Jump the rocks (tripping costs energy), campfires and pits, and throw your axe (B) at snails and birds — touching them sends you back to the flag. Crack an egg for a SKATEBOARD: faster, and it takes one hit for you. First to the finish wins!',
+    how: 'Race across the island! Your ENERGY bar drains all the time — grab fruit to keep it up, or you collapse and restart from the last flag. Jump the rocks (tripping costs energy), campfires and pits, and throw your axe (B) at snails and birds — touching them sends you back to the flag. Grab a glowing SKATEBOARD from the ground: faster, and it takes one hit for you. First to the finish wins!',
     wins: 'First to the finish line.',
     init(m, S) { S.done = 0; S.t = 0; S.p = [0, 1, 2, 3].map(() => this.fresh()); },
+    // a proper little skateboard: kicktail deck with grip tape and a painted stripe, metal trucks, spinning wheels
+    skate(g, x, y, sc, spin, k = 0) {
+      g.save(); g.translate(x, y); g.scale(sc, sc); const deck = ['#e8603a', '#3a9ae8', '#9a5ae8', '#3ac87a'][k % 4];
+      g.fillStyle = '#9aa0aa'; g.fillRect(-15, 1, 6, 4); g.fillRect(9, 1, 6, 4);
+      for (const wx of [-12, 12]) { g.fillStyle = '#f4ead0'; g.beginPath(); g.arc(wx, 7, 4.2, 0, 7); g.fill(); g.strokeStyle = '#b8a880'; g.lineWidth = 1; g.stroke(); g.save(); g.translate(wx, 7); g.rotate(spin); g.strokeStyle = '#8a7a5a'; g.beginPath(); g.moveTo(-2.5, 0); g.lineTo(2.5, 0); g.stroke(); g.restore(); }
+      g.fillStyle = deck; g.beginPath(); g.moveTo(-19, -1); g.quadraticCurveTo(-24, -1, -25, -5); g.quadraticCurveTo(-20, -3, -17, -3); g.lineTo(17, -3); g.quadraticCurveTo(20, -3, 25, -5); g.quadraticCurveTo(24, -1, 19, 1.5); g.lineTo(-19, 1.5); g.closePath(); g.fill();
+      g.fillStyle = '#26262e'; g.fillRect(-16, -3.6, 32, 1.6); g.fillStyle = '#fff4c0'; g.fillRect(-6, -1.4, 12, 1.6); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(-17, 0, 34, 0.8);
+      g.restore(); },
     fresh() { return { x: 60, y: IGY, vy: 0, on: true, vx: 0, en: 12, cp: 60, fin: 0, trip: 0, hurt: 0, down: 0, axe: null, acd: 0, board: false, best: 60, eaten: new Set(), killed: new Set(), eggs: new Set(), face: 1, run: 0 }; },
     reset(P, why) { P.err = {}; P.x = P.cp; P.y = IGY; P.vy = 0; P.vx = 0; P.on = true; P.hurt = 0.9; P.board = false; P.axe = null; if (why === 'collapse') P.en = 8; },
     update(m, S, dt) {
@@ -382,11 +397,14 @@
         ICOURSE.snails.forEach((sx, k) => { if (P.killed.has('s' + k)) return; const x = this.snailX(sx, S.t) - cam; if (x < -30 || x > 1310) return; g.fillStyle = '#c8a8e8'; g.beginPath(); g.ellipse(x, Y(IGY) - 4, 16, 5, 0, 0, 7); g.fill(); g.fillStyle = '#e86a9a'; g.beginPath(); g.arc(x + 3, Y(IGY) - 14, 11, 0, 7); g.fill(); g.strokeStyle = '#a83a6a'; g.lineWidth = 2; g.beginPath(); g.arc(x + 3, Y(IGY) - 14, 6, 0, 5); g.stroke(); g.strokeStyle = '#8a6aa8'; g.beginPath(); g.moveTo(x - 12, Y(IGY) - 6); g.lineTo(x - 16, Y(IGY) - 16); g.stroke(); });
         ICOURSE.birds.forEach((bx, k) => { if (P.killed.has('b' + k)) return; const b = this.birdPos(bx, P); if (!b) return; const x = b.x - cam, y = y0 + b.y, f = Math.sin(t * 16) * 8; g.fillStyle = '#e84a3a'; g.beginPath(); g.ellipse(x, y, 13, 8, 0, 0, 7); g.fill(); g.fillStyle = '#c82a2a'; g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 6, y - 10 - f); g.lineTo(x + 10, y); g.fill(); g.fillStyle = '#ffd84a'; g.beginPath(); g.moveTo(x - 13, y); g.lineTo(x - 20, y + 3); g.lineTo(x - 12, y + 4); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 6, y - 2, 3, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(x - 7, y - 2, 1.5, 0, 7); g.fill(); });
         ICOURSE.fruit.forEach((f, k) => { if (P.eaten.has(k)) return; const x = f.x - cam; if (x < -20 || x > 1300) return; g.font = '22px serif'; g.textAlign = 'center'; g.fillText(FRUITS[k % FRUITS.length], x, Y(IGY - f.h) + 8 + Math.sin(t * 3 + k) * 3); });
-        ICOURSE.eggs.forEach((ex, k) => { if (P.eggs.has(k)) return; const x = ex - cam; if (x < -20 || x > 1300) return; g.fillStyle = '#fff8e8'; g.beginPath(); g.ellipse(x, Y(IGY) - 16, 12, 16, 0, 0, 7); g.fill(); g.fillStyle = '#e85a8a'; [[-4, -20], [5, -12], [-2, -8]].forEach(([dx, dy]) => { g.beginPath(); g.arc(x + dx, Y(IGY) + dy, 3, 0, 7); g.fill(); }); });
+        ICOURSE.eggs.forEach((ex, k) => { if (P.eggs.has(k)) return; const x = ex - cam; if (x < -40 || x > 1320) return; const by = Y(IGY), hov = Math.sin(t * 3 + k) * 3;
+          MGH.glow && MGH.glow(g, x, by - 14, 34, 'rgba(255,230,120,0.35)'); g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(x, by - 1, 26 - hov, 4, 0, 0, 7); g.fill();
+          g.save(); g.translate(x, by - 14 + hov); g.rotate(-0.18 + Math.sin(t * 2 + k) * 0.06); this.skate(g, 0, 0, 1.5, t * 2, k); g.restore();
+          for (let q = 0; q < 3; q++) { const an = t * 2 + q * 2.1 + k, sx = x + Math.cos(an) * 30, sy = by - 20 + Math.sin(an) * 12, sz = 2 + Math.sin(t * 6 + q) * 1.2; g.fillStyle = '#fff6c0'; g.beginPath(); g.moveTo(sx, sy - sz * 2); g.lineTo(sx + sz * 0.6, sy); g.lineTo(sx, sy + sz * 2); g.lineTo(sx - sz * 0.6, sy); g.fill(); } });
         // the runner
         const px = P.x - cam, flick = (P.hurt > 0 && Math.sin(t * 30) > 0);
         if (P.axe) { const A = P.axe; g.save(); g.translate(A.x - cam, y0 + A.y); g.rotate(A.t * 18 * Math.sign(A.vx)); g.fillStyle = '#8a5a2a'; g.fillRect(-2, -10, 4, 20); g.fillStyle = '#9a9aa8'; g.beginPath(); g.moveTo(-2, -10); g.lineTo(9, -8); g.lineTo(9, 2); g.lineTo(-2, -2); g.fill(); g.restore(); }
-        if (!flick) { if (P.board) { g.fillStyle = '#e8a83a'; g.fillRect(px - 20, Y(P.y) - 8, 40, 6); g.fillStyle = '#222'; g.beginPath(); g.arc(px - 13, Y(P.y) - 1, 4, 0, 7); g.arc(px + 13, Y(P.y) - 1, 4, 0, 7); g.fill(); }
+        if (!flick) { if (P.board) { g.save(); g.translate(px, Y(P.y) - 6); g.scale(P.face || 1, 1); g.rotate(P.on ? 0 : -0.12); this.skate(g, 0, 0, 1.2, P.run / 9, i); g.restore(); }
           if (P.down > 0) { g.save(); g.translate(px, Y(P.y)); g.rotate(Math.PI / 2); hero(g, m, i, 0, 8, 15, 'dizzy', { noShadow: true }); g.restore(); }
           else hero(g, m, i, px, Y(P.y) - (P.board ? 8 : 0), 16, P.trip > 0 ? 'hurt' : P.en < 3 ? 'nervous' : 'happy', { look: { x: P.face, y: 0 }, noShadow: true, walk: P.on && Math.abs(P.vx) > 30 && !P.board ? 1 : 0, t: P.run / 50 }); }
         g.restore();

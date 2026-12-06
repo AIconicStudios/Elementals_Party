@@ -86,22 +86,24 @@ MG.def({
 MG.def({
   id: 'trapdoor', name: 'Trapdoor Trouble', type: 'Arena', mode: '1v3', controls: 'Move + button', dur: 45,
   rows: [['stick', 'Runners: move'], ['abxy', 'Trapper: open a trapdoor (Y B A X)']],
-  how: 'The castle hall has four big trapdoor zones, one per button: TOP = Y, RIGHT = B, BOTTOM = A, LEFT = X. RUNNERS grab gems scattered around the hall — collect 25 between you to win! The TRAPPER presses a button to open that trapdoor: it creaks and wobbles for a second (runners, get off!) then drops — anyone on it falls to the dungeon for a few seconds and the team loses 2 gems. Each trapdoor needs a rest after it opens.',
-  wins: 'Runners: 25 gems. Trapper: stop them!',
+  how: 'The castle hall has four big trapdoor zones, one per button: TOP = Y, RIGHT = B, BOTTOM = A, LEFT = X. RUNNERS grab gems scattered around the hall — collect 30 between you to win! The TRAPPER presses a button to open that trapdoor: it creaks and wobbles for a second (runners, get off!) then drops and stays open for a couple of seconds — anyone on it, or anyone who walks onto the hole, falls to the dungeon for a few seconds and the team loses 2 gems. Each trapdoor needs a rest after it opens.',
+  wins: 'Runners: 30 gems. Trapper: stop them!',
   Z: [[440, 160, 400, 170], [860, 260, 300, 300], [440, 470, 400, 170], [120, 260, 300, 300]],
   init(m, S) { S.trap = m.players.findIndex((p, i) => m.teamOf(i) === 0); S.z = [0, 1, 2, 3].map(() => ({ st: 'shut', t: 0, cd: 0 })); S.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(640 + (i % 2 ? 60 : -60), 400 + (i < 2 ? -40 : 40), 20), { fall: 0, gems: 0 })); S.gems = []; for (let k = 0; k < 6; k++) S.gems.push(this.gem()); S.tot = 0; S.win = -1; },
   gem() { return { x: R.range(150, 1130), y: R.range(180, 620) }; },
   inZ(x, y, k) { const [zx, zy, w, h] = this.Z[k]; return x > zx && x < zx + w && y > zy && y < zy + h; },
   update(m, S, dt) {
     const d = abxyPress(m, S.trap); if (d >= 0 && S.z[d].st === 'shut' && S.z[d].cd <= 0) { S.z[d].st = 'warn'; S.z[d].t = 0.9; Sfx.tone(160, 0.6, 'sawtooth', 0.04, 40); }
-    S.z.forEach((z, k) => { z.cd -= dt; z.t -= dt; if (z.st === 'warn' && z.t <= 0) { z.st = 'open'; z.t = 1.2; Sfx.thud(); S.b.forEach((b, i) => { if (i !== S.trap && b.fall <= 0 && this.inZ(b.x, b.y, k)) { b.fall = 2.6; const lose = Math.min(2, S.tot); S.tot -= lose; b.gems = Math.max(0, b.gems - lose); if (lose) MGH.pop(`−${lose} 💎`, b.x, b.y - 40, '#ff8a8a', 22); Sfx.bad(); } }); } else if (z.st === 'open' && z.t <= 0) { z.st = 'shut'; z.cd = 2.2; } });
+    S.z.forEach((z, k) => { z.cd -= dt; z.t -= dt; if (z.st === 'warn' && z.t <= 0) { z.st = 'open'; z.t = 2.2; Sfx.thud(); S.b.forEach((b, i) => { if (i !== S.trap && b.fall <= 0 && this.inZ(b.x, b.y, k)) { b.fall = 2.6; const lose = Math.min(2, S.tot); S.tot -= lose; b.gems = Math.max(0, b.gems - lose); if (lose) MGH.pop(`−${lose} 💎`, b.x, b.y - 40, '#ff8a8a', 22); Sfx.bad(); } }); } else if (z.st === 'open' && z.t <= 0) { z.st = 'shut'; z.cd = 2.2; } });
     S.b.forEach((b, i) => {
       if (i === S.trap) return; b.fall -= dt; if (b.fall > 0) { b.vx = b.vy = 0; if (b.fall < 0.1) { b.x = 640; b.y = 400; } return; }
       const a = m.axis(i); MGH.steer(b, a.x, a.y, dt, 2000, 270, 7); MGH.integrate(b, dt, 110, 150, 1170, 650);
+      // an open hole swallows anyone who walks onto it, not just whoever stood there when it opened
+      const hz = S.z.findIndex((z, k) => z.st === 'open' && this.inZ(b.x, b.y, k)); if (hz >= 0) { b.fall = 2.6; const lose = Math.min(2, S.tot); S.tot -= lose; b.gems = Math.max(0, b.gems - lose); if (lose) MGH.pop(`−${lose} 💎`, b.x, b.y - 40, '#ff8a8a', 22); Sfx.bad(); return; }
       S.gems.forEach(gm => { if (!gm.got && dist(gm.x, gm.y, b.x, b.y) < 28) { gm.got = true; b.gems++; S.tot++; Sfx.coin(); } });
     });
     S.gems = S.gems.filter(gm => !gm.got); while (S.gems.length < 6) S.gems.push(this.gem());
-    if (S.tot >= 25) { S.win = 1; m.finish(this.score(m, S)); }
+    if (S.tot >= 30) { S.win = 1; m.finish(this.score(m, S)); }
   },
   bot(m, S, i) {
     if (i === S.trap) { abxyBot(m, i, -1); const best = [0, 1, 2, 3].map(k => ({ k, n: S.b.filter((b, j) => j !== S.trap && b.fall <= 0 && this.inZ(b.x + b.vx * 0.6, b.y + b.vy * 0.6, k)).length })).filter(o => S.z[o.k].st === 'shut' && S.z[o.k].cd <= 0).sort((a, b) => b.n - a.n)[0]; if (best && best.n > 0 && Math.random() < 0.05) abxyBot(m, i, best.k); return; }
@@ -113,7 +115,7 @@ MG.def({
   },
   score(m, S) { const rw = S.win === 1; return m.players.map((p, i) => (i === S.trap) !== rw ? 1 : 0); },
   fmt(s) { return s ? 'WIN' : '—'; },
-  hud(m, S, i) { return i === S.trap ? '🕳️ TRAPPER' : `💎 ${S.tot}/25`; },
+  hud(m, S, i) { return i === S.trap ? '🕳️ TRAPPER' : `💎 ${S.tot}/30`; },
   draw(m, S, g) {
     GX.blit(g, BG3.castle()); BG3.torches(g, m.t);
     this.Z.forEach(([zx, zy, w, h], k) => {
@@ -125,7 +127,7 @@ MG.def({
     S.gems.forEach(gm => MGH.gem(g, gm.x, gm.y, 12, '#ff6bc8', m.t));
     S.b.forEach((b, i) => { if (i === S.trap) return; if (b.fall > 0) return; MGH.drawBody(g, b, m.players[i], '', 'determined'); });
     const tp = m.players[S.trap]; Char.draw(g, 640, 90, 30, tp.el.id, tp.color, { mood: MGH.persona('evil', tp.el.id), seed: S.trap, hands: { n: { x: -0.8, y: -1.2, d: -120, o: true, m: true }, f: { x: 0.8, y: -1.2, d: -60, o: true, m: false } } });
-    MGH.text(g, `💎 ${S.tot} / 25`, 1100, 100, 26, '#ff9ad8', 'center', 'bold');
+    MGH.text(g, `💎 ${S.tot} / 30`, 1100, 100, 26, '#ff9ad8', 'center', 'bold');
     S.b.forEach((b, i) => { if (i !== S.trap && b.fall > 0) MGH.text(g, `${m.players[i].name}: in the dungeon!`, 200, 100 + i * 20, 14, m.players[i].color, 'center', 'bold'); });
   },
 });

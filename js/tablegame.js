@@ -45,8 +45,7 @@ const TG = (() => {
   // a minigame for everyone; resolves to the places [1..4] per player, or null if skipped
   async function minigame(S, sub) {
     const elig = g => g.mode !== 'duel' && !Shell.isBrawl(g) && !g.long && g.type !== 'Marathon' && !g.noBoard;
-    let pool = MG.list.filter(g => elig(g) && !S.played.includes(g.id)).map(g => g.id); if (!pool.length) pool = MG.list.filter(elig).map(g => g.id);
-    const id = R.pick(pool); S.played.push(id);
+    const id = TG.nextMG(S, elig); S.played.push(id);
     await banner(S, '🎮 Minigame time!', `${MG.byId[id].name} — ${sub}`, 2200);
     const pl = S.P.map(Q => ({ id: Q.i, name: Q.name, color: Q.color, human: Q.human, el: Q.el }));
     let res = null;
@@ -55,9 +54,19 @@ const TG = (() => {
     if (!res || res.quit || !res.scores) { await banner(S, 'Minigame skipped', 'No prize this time.', 1200); return null; }
     return Shell.placesOf(res.scores);
   }
-  // minigame places -> the play order for the next rounds (ties keep the old order)
+  // a shuffled deck of every eligible minigame: each one comes up once before any repeats (kept across games, so no favourites)
+  function nextMG(S, elig) {
+    const all = MG.list.filter(elig).map(g => g.id), ok = new Set(all); let bag = [];
+    try { if (!Settings.test) bag = JSON.parse(localStorage.getItem('ff_mgbag') || '[]'); } catch (e) { bag = []; }
+    bag = (Array.isArray(bag) ? bag : []).filter(id => ok.has(id) && !S.played.slice(-8).includes(id));
+    if (!bag.length) { const recent = new Set(S.played.slice(-Math.min(8, all.length - 1))); bag = R.shuffle(all.filter(id => !recent.has(id))).concat(R.shuffle(all.filter(id => recent.has(id)))); }
+    const id = bag.shift();
+    try { if (!Settings.test) localStorage.setItem('ff_mgbag', JSON.stringify(bag)); } catch (e) { /* */ }
+    return id;
+  }
+  // minigame places -> the play order for the next rounds (ties are broken at random)
   async function setOrder(S, place) {
-    const old = S.turnOrder.slice(); S.turnOrder = old.slice().sort((a, b) => place[a] - place[b] || old.indexOf(a) - old.indexOf(b));
+    const old = S.turnOrder.slice(); const tie = old.map(() => Math.random()); S.turnOrder = old.slice().sort((a, b) => place[a] - place[b] || tie[a] - tie[b]);
     log(S, `🔀 Turn order: ${S.turnOrder.map(i => S.P[i].name).join(' → ')}`);
     await banner(S, '🔀 New turn order', S.turnOrder.map((i, k) => `${k + 1}. ${S.P[i].name}`).join('   '), 2200);
   }
@@ -81,10 +90,11 @@ const TG = (() => {
     if (!S.paused && (esc || Shell.any('start') || S.pauseClick)) { S.paused = true; S.pauseSel = 0; S.pauseT = 0; S.pauseClick = false; Sfx.click && Sfx.click(); return true; }
     S.pauseClick = false;
     if (S.paused) { S.pauseT += dt;
-      if (Shell.any('up') || Shell.any('down')) { S.pauseSel ^= 1; Sfx.click && Sfx.click(); }
+      if (Shell.any('up')) { S.pauseSel = (S.pauseSel + 2) % 3; Sfx.click && Sfx.click(); } if (Shell.any('down')) { S.pauseSel = (S.pauseSel + 1) % 3; Sfx.click && Sfx.click(); }
       const pick = S.pauseDo !== undefined ? S.pauseDo : (S.pauseT > 0.25 && Shell.any('a')) ? S.pauseSel : (S.pauseT > 0.25 && (Shell.any('b') || Shell.any('start') || esc)) ? 0 : -1; S.pauseDo = undefined;
       if (pick === 0) { S.paused = false; Sfx.click && Sfx.click(); }
       if (pick === 1) { quit(S); return false; }
+      if (pick === 2) { quit(S); if (typeof BSave !== 'undefined' && !Settings.test) { try { localStorage.removeItem(BSave.KEY); } catch (e) { /* */ } } return false; }
       return true; }
     const anyHumanA = S.P.some(Q => Q.human && dev(Q.i).a);
     for (const w of S.waits.slice()) { w.left -= dt; if (w.left <= 0 || (w.skip && anyHumanA && S.ui.banner && S.ui.banner.t > 0.35)) { S.waits.splice(S.waits.indexOf(w), 1); w.res(); } }
@@ -202,8 +212,8 @@ const TG = (() => {
     if (S.phase !== 'end' && !S.paused) { g.fillStyle = 'rgba(14,10,36,0.9)'; rr(g, 1166, 154, 90, 30, 12); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 1.5; g.stroke(); T(g, '⏸ Pause', 1211, 175, 14, '#fff', 'center'); Shell.hit(1166, 154, 90, 30, () => { S.pauseClick = true; }); }
     if (S.paused) { g.fillStyle = 'rgba(10,6,30,0.72)'; g.fillRect(0, 0, 1280, 720);
       Shell.text(g, 'Paused', 640, 250, 44, '#ffe680');
-      ['▶ Resume', '💾 Save & quit'].forEach((o, k) => { Shell.button(g, 490, 300 + k * 90, 300, 66, o, S.pauseSel === k, k ? '#ff9a9a' : '#7cf06a'); Shell.hit(490, 300 + k * 90, 300, 66, () => { S.pauseDo = k; }, () => { S.pauseSel = k; }); });
-      T(g, 'Ⓐ choose  ·  Ⓑ / Start / Esc resume', 640, 500, 16, '#c8c0ff', 'center'); }
+      ['▶ Resume', '💾 Save & quit', '🗑️ Quit without saving'].forEach((o, k) => { Shell.button(g, 470, 290 + k * 80, 340, 62, o, S.pauseSel === k, k ? '#ff9a9a' : '#7cf06a'); Shell.hit(470, 290 + k * 80, 340, 62, () => { S.pauseDo = k; }, () => { S.pauseSel = k; }); });
+      T(g, 'Ⓐ choose  ·  Ⓑ / Start / Esc resume', 640, 548, 16, '#c8c0ff', 'center'); }
     if (S.phase === 'end') {
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, 0, 1280, 720); g.fillStyle = 'rgba(20,12,44,0.95)'; rr(g, 360, 120, 560, 480, 24); g.fill(); g.strokeStyle = '#ffe680'; g.lineWidth = 4; rr(g, 360, 120, 560, 480, 24); g.stroke();
       T(g, `🏆 ${S.P[S.winner] ? S.P[S.winner].name : ''} wins ${title}!`, 640, 180, 32, '#ffe680', 'center');
@@ -218,7 +228,7 @@ const TG = (() => {
     const tb = g.createLinearGradient(0, 0, 0, 720); tb.addColorStop(0, '#7a4a28'); tb.addColorStop(1, '#4a2a14'); g.fillStyle = tb; g.fillRect(0, 0, 1280, 720);
     g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 2; for (let y = 10; y < 720; y += 26) { g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1280; x += 80) g.lineTo(x, y + Math.sin(x * 0.01 + y) * 4); g.stroke(); }
   }
-  return { make, wait, log, banner, choose, rollDie, rollBlock, setOrder, minigame, recordWin, update, chip, die, card, choicePanel, logPanel, overlays, table, rr, T, wrap, emo, current: null };
+  return { nextMG, make, wait, log, banner, choose, rollDie, rollBlock, setOrder, minigame, recordWin, update, chip, die, card, choicePanel, logPanel, overlays, table, rr, T, wrap, emo, current: null };
 })();
 
 // the table-game screen: whichever module is running draws itself here

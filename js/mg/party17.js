@@ -132,11 +132,11 @@ MG.def({
   how: 'Low gravity! Hop upward from rock to rock with A (you float a long way) and steer with LEFT/RIGHT. The glowing goo is rising from below — fall into it and you\'re out. Some rocks crumble a moment after you land. Highest climber when the others are gone wins!',
   wins: 'Last one above the goo.',
   init(m, S) {
-    S.rocks = [{ x: 640, y: 660, w: 900, solid: true }]; let y = 560, px = 640; while (y > -6000) { px = clamp(px + R.range(-200, 200), 180, 1100); S.rocks.push({ x: px, y, w: R.range(130, 190), crumble: Math.random() < 0.15, t: -1 }); if (Math.random() < 0.45) { const ox = clamp(px + R.pick([-1, 1]) * R.range(300, 500), 160, 1120); S.rocks.push({ x: ox, y: y + R.range(-10, 10), w: R.range(110, 160), crumble: Math.random() < 0.3, t: -1 }); } y -= R.range(85, 110); }
+    S.rocks = [{ x: 640, y: 660, w: 900, solid: true }]; let y = 560, px = 640; while (y > -24000) { px = clamp(px + R.range(-200, 200), 180, 1100); S.rocks.push({ x: px, y, w: R.range(130, 190), crumble: Math.random() < 0.15, t: -1 }); if (Math.random() < 0.45) { const ox = clamp(px + R.pick([-1, 1]) * R.range(300, 500), 160, 1120); S.rocks.push({ x: ox, y: y + R.range(-10, 10), w: R.range(110, 160), crumble: Math.random() < 0.3, t: -1 }); } y -= R.range(85, 110); }
     S.p = [0, 1, 2, 3].map(i => ({ x: 340 + i * 200, y: 660, vx: 0, vy: 0, gr: true, out: 0, top: 660 })); S.goo = 760; S.cam = 0; S.order = [];
   },
   update(m, S, dt) {
-    S.goo -= dt * Math.min(55, 10 + m.t * 0.9);
+    S.goo -= dt * Math.min(95, 12 + m.t * 1.3); // speeds up until someone can't keep ahead — rocks go on forever, so nobody just waits at the top
     S.p.forEach((P, i) => {
       if (P.out) return;
       P.vx += (m.axis(i).x * 280 - P.vx) * 6 * dt;

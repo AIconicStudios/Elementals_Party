@@ -24,6 +24,12 @@
     addKey(S) { let x, y, tries = 0; do { x = R.int(2, LW - 3); y = R.int(1, LH - 2); } while ((S.keys.some(k => k.x === x && k.y === y) || S.p.some(P => Math.abs(P.x - x) + Math.abs(P.y - y) < 5)) && ++tries < 100); S.keys.push({ x, y }); },
     dropKey(S, P) { if (P.carry <= 0) return false; P.carry--; const x = Math.round(P.x), y = Math.round(P.y); S.keys.push({ x, y, drop: true, t: 0.8 }); return true; },
     open(S, x, y, d) { return !S.W[y][x][d]; },
+    pickDir(S, P, a) {
+      const ax = Math.abs(a.x), ay = Math.abs(a.y); if (ax < 0.35 && ay < 0.35) return -1;
+      const hx = a.x > 0 ? 0 : 2, vy = a.y > 0 ? 1 : 3, c = ax >= ay ? [hx, ay > 0.3 ? vy : -1] : [vy, ax > 0.3 ? hx : -1];
+      for (const d of c) if (d >= 0 && this.open(S, P.tx, P.ty, d)) return d;
+      return -1;
+    },
     update(m, S, dt) {
       if (m.t > 30 && S.gh.length < 2) S.gh.push({ x: 12, y: 6, tx: 12, ty: 6, stun: 0 });
       S.keys.forEach(k => { if (k.t) k.t = Math.max(0, k.t - dt); });
@@ -32,8 +38,17 @@
         if (m.pressed(i, 'b') && P.fcd <= 0) { P.flare = 2; P.fcd = 8; S.gh.forEach(G => { if (Math.hypot(G.x - P.x, G.y - P.y) < 4.5) G.stun = 3; }); if (!m.bot(i)) Sfx.star(); }
         if (m.pressed(i, 'a') && P.acd <= 0) { P.acd = 3.5; P.zap = 0.35; if (!m.bot(i)) Sfx.tone(900, 0.08, 'square', 0.04, 300);
           S.p.forEach((Q, j) => { if (j === i || Q.inv > 0 || Q.stun > 0 || Math.hypot(Q.x - P.x, Q.y - P.y) > 1.7) return; Q.stun = 1.4; Q.inv = 2.5; const lost = this.dropKey(S, Q); MGH.pop(lost ? 'ZAPPED! dropped 🔑' : 'ZAPPED!', LOX + Q.x * LC + 24, LOY + Q.y * LC, m.players[i].color, 18); if (!m.bot(j)) Sfx.bad(); }); }
-        const spd = 4.2 * dt, dx = P.tx - P.x, dy = P.ty - P.y, d = Math.hypot(dx, dy);
-        if (d > spd) { P.x += dx / d * spd; P.y += dy / d * spd; } else { P.x = P.tx; P.y = P.ty; const dir = stickDir(m.axis(i)); if (dir >= 0 && this.open(S, P.tx, P.ty, dir)) { P.tx += DIRS[dir][0]; P.ty += DIRS[dir][1]; } }
+        // smooth grid walking: leftover movement carries into the next cell, a diagonal stick takes whichever way is open
+        // (so corners flow), and pushing back the way you came turns you around mid-corridor
+        const a = m.axis(i); let budget = 4.6 * dt;
+        { const mx = P.tx - P.x, my = P.ty - P.y, md = Math.hypot(mx, my), dir = stickDir(a);
+          if (md > 0.01 && dir >= 0 && DIRS[dir][0] === -Math.sign(Math.round(mx * 100)) && DIRS[dir][1] === -Math.sign(Math.round(my * 100))) { P.tx -= DIRS[dir][0]; P.ty -= DIRS[dir][1]; } }
+        for (let guard = 0; guard < 3 && budget > 1e-6; guard++) {
+          const dx = P.tx - P.x, dy = P.ty - P.y, d = Math.hypot(dx, dy);
+          if (d > budget) { P.x += dx / d * budget; P.y += dy / d * budget; budget = 0; break; }
+          P.x = P.tx; P.y = P.ty; budget -= d;
+          const dir = this.pickDir(S, P, a); if (dir < 0) break; P.tx += DIRS[dir][0]; P.ty += DIRS[dir][1]; P.dir = dir;
+        }
         const kk = S.keys.findIndex(k => !k.t && Math.abs(k.x - P.x) < 0.4 && Math.abs(k.y - P.y) < 0.4); if (kk >= 0) { const k = S.keys.splice(kk, 1)[0]; P.carry++; if (!k.drop) this.addKey(S); if (!m.bot(i)) Sfx.coin(); MGH.pop('🔑 picked up', LOX + P.x * LC + 24, LOY + P.y * LC, m.players[i].color, 16); }
         if (P.carry > 0 && Math.abs(P.x - P.hx) < 0.3 && Math.abs(P.y - P.hy) < 0.3) { P.keys += P.carry; MGH.pop(`🏠 +${P.carry} BANKED!`, LOX + P.x * LC + 24, LOY + P.y * LC, m.players[i].color, 22); P.carry = 0; if (!m.bot(i)) Sfx.star(); } });
       S.gh.forEach((G, gi) => { if (G.stun > 0) { G.stun -= dt; return; }
