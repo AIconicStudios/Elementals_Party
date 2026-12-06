@@ -4,7 +4,7 @@
 //  • Stop at the foot of a ladder and climb up.
 //  • Stop on a snake's head and slide down to its tail.
 //  • Exact roll to reach 100; too much and you bounce back from the top.
-//  • A few power cards (hold 2) from gift squares and minigame wins: Pick a Number, Double Dice, Snake Charm, and TRAPS you
+//  • A few power cards (hold 2) from gift squares and minigame wins: Double Dice, Snake Charm, and TRAPS you
 //    plant on your square (Banana Peel back 4, Bomb back 10, Freeze = lose a turn) that go off on the next rival to stop there.
 //  • DUELS: stop on or right next to a rival and you MAY challenge them to a 1-on-1 minigame. Win = they go back to the
 //    start; lose = nothing happens. The challenger risks nothing, so it's always your choice.
@@ -12,7 +12,6 @@
 const Snakes = (() => {
   const C = 64, BX = 320, BY = 40;
   const CARDS = {
-    pick: { icon: '🎯', name: 'Pick a Number', desc: 'Choose your roll, 1 to 6.' },
     double: { icon: '🎲', name: 'Double Dice', desc: 'Roll two dice and move the total.' },
     charm: { icon: '🪈', name: 'Snake Charm', desc: 'Kept until needed: the next snake you land on can\'t bite you.' },
     banana: { icon: '🍌', name: 'Banana Peel', desc: 'TRAP: plant it on your square. The next rival to stop there slips back 4.' },
@@ -95,18 +94,12 @@ const Snakes = (() => {
   // ---------------------------------------------------------------- a turn
   function botCard(pi) {
     const P = L.P[pi];
-    if (P.cards.includes('pick')) { const best = bestPick(pi); if (best.s >= 8) return 'pick'; }
     const trap = P.cards.find(c => TRAPS[c] !== undefined);
     if (trap && canTrap(P.pos) && L.P.some(Q => Q.i !== pi && P.pos - Q.pos >= 1 && P.pos - Q.pos <= 8)) return trap;
     if (P.cards.includes('double') && P.pos < 88 && Math.random() < 0.5) return 'double';
     return 'roll';
   }
   const canTrap = n => n >= 1 && n < 100 && !L.traps[n] && !snakeAt(n) && !ladderAt(n);
-  function bestPick(pi) {
-    const P = L.P[pi]; let best = { n: 6, s: -99 };
-    for (let n = 1; n <= 6; n++) { let to = P.pos + n; if (to > 100) to = 200 - to; let s = to - P.pos; const sn = snakeAt(to), ld = ladderAt(to); if (sn && !P.cards.includes('charm')) s -= sn.head - sn.tail; if (ld && !ld.cracked) s += ld.top - ld.foot; if (to === 100) s += 50; if (s > best.s) best = { n, s }; }
-    return best;
-  }
   // ---------------------------------------------------------------- duels: stop on or next to a rival and you MAY challenge them
   async function offerDuel(pi) {
     const P = L.P[pi]; if (P.pos < 1 || L.aborted) return;
@@ -135,7 +128,6 @@ const Snakes = (() => {
       const c = await choose(pi, `${P.name}: play a power card first?`, opts, () => { const b = botCard(pi); return opts.some(o => o.value === b && !o.off) ? b : 'roll'; });
       if (L.aborted) return;
       if (c !== 'roll') { P.cards.splice(P.cards.indexOf(c), 1); L.stats.used++; await banner(`${CARDS[c].icon} ${P.name} plays ${CARDS[c].name}!`, CARDS[c].desc, 1100);
-        if (c === 'pick') { const b = bestPick(pi); forced = await choose(pi, '🎯 Pick your number', [1, 2, 3, 4, 5, 6].map(n => ({ label: `🎲 ${n}  → square ${Math.min(100, P.pos + n)}`, value: n })), () => b.n); }
         if (c === 'double') dbl = true;
         if (TRAPS[c] !== undefined) { L.traps[P.pos] = { k: c, o: pi }; L.stats.planted++; Sfx.pop && Sfx.pop(); log(`${CARDS[c].icon} ${P.name} plants a ${CARDS[c].name} on square ${P.pos}.`); } }
     }
@@ -154,7 +146,7 @@ const Snakes = (() => {
   // ---------------------------------------------------------------- the game
   async function run() {
     const res = TG.resuming && TG.resuming();
-    if (res) { await null; L.traps = L.traps || {}; if (L.map && !L.map.ladders.some(l => l.giant)) L.map = layout(); L.disp = L.P.map(Q => Object.assign({}, cellXY(Q.pos))); await banner('💾 Welcome back!', `Round ${L.round} — picking up where you left off.`, 2000); }
+    if (res) { await null; L.traps = L.traps || {}; L.P.forEach(Q => { Q.cards = (Q.cards || []).filter(c => CARDS[c]); }); if (L.map && !L.map.ladders.some(l => l.giant)) L.map = layout(); L.disp = L.P.map(Q => Object.assign({}, cellXY(Q.pos))); await banner('💾 Welcome back!', `Round ${L.round} — picking up where you left off.`, 2000); }
     else if (!Settings.test && L.P.some(Q => Q.human)) {
       await banner('🐍 SNAKES & LADDERS!', 'First to square 100 wins. A 6 rolls again.', 2600);
       await banner('🎁 Power cards & traps', 'Gift squares and minigame wins give cards — plant 🍌 💣 ❄️ traps for your rivals!', 3000);
