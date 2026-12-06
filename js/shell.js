@@ -39,7 +39,7 @@ const Shell = {
     let last = performance.now();
     const loop = now => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (!this.busy) { try { this.frame(dt); } catch (err) { console.error(err); } }
+      if (!this.busy) { if (window.MG && MG.ctxReset) MG.ctxReset(this.g); if (window.Char) Char.mgFull = false; try { this.frame(dt); } catch (err) { console.error(err); } }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -444,7 +444,7 @@ const Shell = {
   },
 
   // ------------------------------------------------------------------ FREE PLAY BROWSER
-  listFor(tab) { return MG.list.filter(CATS[tab].f); },
+  listFor(tab) { return MG.list.filter(CATS[tab].f).sort((a, b) => a.name.replace(/^(The|A) /, '').localeCompare(b.name.replace(/^(The|A) /, ''))); },
   thumbImg(id) {
     this.thumbs = this.thumbs || {};
     if (this.thumbs[id]) return this.thumbs[id];
@@ -489,12 +489,12 @@ const Shell = {
     this.panel(g, 1010, 70, 250, 590);
     if (gm) {
       this.wrap(g, gm.name, 1135, 112, 230, 30, 26, '#ffe680', 'center');
-      this.text(g, gm.type + (gm.mode && gm.mode !== 'ffa' ? ' · ' + ({ '2v2': '2 vs 2', '1v3': '1 vs 3', duel: '⚔️ Duel' }[gm.mode] || gm.mode) : ' · Free-for-all'), 1135, 176, 15, '#8fe0ff', 'center', 'bold', null);
-      this.text(g, '🎮 ' + (gm.controls || ''), 1135, 202, 14, '#fff', 'center', '', null);
+      this.text(g, (gm.mode === 'duel' ? '' : gm.type + ' · ') + ({ '2v2': '2 vs 2', '1v3': '1 vs 3', duel: '⚔️ Duel' }[gm.mode] || 'Free-for-all'), 1135, 170, 15, '#8fe0ff', 'center', 'bold', null);
+      MGH.wrapBox(g, '🎮 ' + (gm.controls || ''), 1135, 192, 220, 17, '#ffffff', 14, 34, 'bctl:' + gm.id, 'center');
       g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(1030, 216, 210, 2);
-      MGH.wrapBox(g, gm.how, 1028, 244, 206, 20, '#f0ecff', 15, 300, 'browse:' + gm.id, 'left');
+      MGH.wrapBox(g, gm.how, 1030, 244, 200, 21, '#f0ecff', 16, 300, 'browse:' + gm.id, 'left');
       this.text(g, '🏆 Goal', 1135, 576, 16, '#ffe680', 'center', 'bold', null);
-      this.wrap(g, gm.wins, 1135, 598, 214, 18, 13, '#d8ccff', 'center');
+      MGH.wrapBox(g, gm.wins, 1135, 598, 214, 18, '#d8ccff', 14, 40, 'bwins:' + gm.id, 'center');
       const r = this.rec.games[gm.id]; if (r && r.plays) this.text(g, `Played ${r.plays}×`, 1135, 650, 14, '#b8aee0', 'center', '', null);
     }
     this.hints(g, [['A', 'Play'], ['X', '◀ tab'], ['Y', 'tab ▶'], ['B', 'Back']]);

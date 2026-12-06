@@ -123,7 +123,7 @@ const Char = {
     g.translate(0, -idle.lift);
     g.scale(-face * idle.flip, 1); // everything below is drawn facing left
     // full character: head, clan outfit, floating hands and feet (icons and generic folk keep the round head-only look)
-    if (el >= 0 && !o.headOnly && !this.headOnly && !(o.simple && o.noArms && o.noFeet)) {
+    if (el >= 0 && !(o.headOnly && (o.portrait || (o.noArms && o.noFeet) || !Char.mgFull)) && !this.headOnly && !(o.simple && o.noArms && o.noFeet)) {
       this.fullBody(g, r, el, C, skin, mood, faceMood, o, t, seed, walk, out, squash, face, idle, color);
       this._pose = null; g.restore();
       if (o.prop) { g.save(); g.font = `${Math.round(r * 0.8)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.prop, x + face * r * 1.15, y - bob + r * 0.55); g.restore(); }

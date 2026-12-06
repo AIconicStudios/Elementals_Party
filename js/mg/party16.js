@@ -234,7 +234,7 @@ MG.def({
     MGH.text(g, `🔦 ${sp.name}: ${S.pts} / ${this.MARK}   ·   ❌ ${S.wrong} wrong   ·   ⏱ ${Math.max(0, Math.ceil(60 - m.t))}s`, 640, 77, 20, '#ffe680', 'center', 'bold');
     const hid = m.players.map((p, i) => i).filter(i => i !== S.seek && !S.caught.includes(i)); MGH.text(g, `🎭 hiding: ${hid.map(i => m.players[i].name).join(' · ') || '—'}`, 640, 120, 15, '#e8c8ff', 'center', 'bold');
     // unmasked players watch from the balcony
-    S.caught.forEach((i, k) => { const p = m.players[i], x = 1030 + k * 70, y = 150; g.fillStyle = 'rgba(14,6,24,0.75)'; MGH.rr(g, x - 30, y - 34, 60, 62, 12); g.fill(); Char.draw(g, x, y - 4, 17, p.el.id, p.color, { mood: 'sad', headOnly: true, t: m.t, seed: i }); MGH.text(g, 'OUT', x, y + 24, 11, '#ff9a9a', 'center', 'bold'); });
+    S.caught.forEach((i, k) => { const p = m.players[i], x = 1030 + k * 70, y = 150; g.fillStyle = 'rgba(14,6,24,0.75)'; MGH.rr(g, x - 30, y - 34, 60, 62, 12); g.fill(); Char.draw(g, x, y - 4, 17, p.el.id, p.color, { mood: 'sad', headOnly: true, portrait: true, t: m.t, seed: i }); MGH.text(g, 'OUT', x, y + 24, 11, '#ff9a9a', 'center', 'bold'); });
   },
 });
 

@@ -132,6 +132,7 @@ const MG = {
       let errN = 0, closed = false;
       const frame = nowT => {
         if (closed) return;
+        MG.ctxReset(g);
         try { frameBody(nowT); errN = 0; }
         catch (e) {
           console.error('minigame error', e); errN++;
@@ -351,13 +352,22 @@ const MG = {
   viewT(g, game) { const v = game.view; if (!v) return; const k = Math.min(1280 / (v[2] - v[0]), 680 / (v[3] - v[1])); g.translate(640 - (v[0] + v[2]) / 2 * k, 380 - (v[1] + v[3]) / 2 * k); g.scale(k, k); },
   // on-foot games whose characters get an automatic walk cycle whenever they move (see Char.draw)
   AUTOWALK: new Set(['lightning', 'sling', 'pong', 'coinshower', 'gladiators', 'crossing', 'snowroll', 'pizza', 'snowfight', 'boxing', 'clockduel', 'sillyfair', 'summit', 'munchmaze', 'elevatoragent', 'lanternmaze', 'harborchase', 'beam', 'frogcatch']),
+  // undo anything a crashed draw call left behind (an unmatched save(), a 'lighter' blend, a clip, alpha, shadow…)
+  // so one bad frame can never turn the screen white — or poison every game after it
+  ctxReset(g) {
+    for (let k = 0; k < 64; k++) g.restore();
+    g.resetTransform ? g.resetTransform() : g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if ('filter' in g) g.filter = 'none';
+    g.shadowBlur = 0; g.shadowColor = 'rgba(0,0,0,0)'; g.shadowOffsetX = g.shadowOffsetY = 0; g.setLineDash && g.setLineDash([]);
+    g.lineWidth = 1; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  },
   drawGame(g, game, m, S, dt, frozen) {
     this.stepFx(dt);
     Char._aw = this.AUTOWALK.has(game.id) ? (Char._aw && Char._awId === game.id ? Char._aw : {}) : null; Char._awId = game.id; Char._awF = (Char._awF || 0) + 1; Char._awT = m.t;
     g.save();
     if (this.shakeAmt > 0) g.translate(R.range(-1, 1) * this.shakeAmt, R.range(-1, 1) * this.shakeAmt);
     this.viewT(g, game);
-    game.draw(m, S, g);
+    Char.mgFull = true; game.draw(m, S, g); Char.mgFull = false;
     this.drawFx(g);
     g.restore();
     // vignette
@@ -639,11 +649,13 @@ const MGH = {
   // long text in a fixed box: if it doesn't fit, it's clipped and scrolls with the RIGHT STICK (or PageUp / PageDown)
   rStick() { let v = 0; try { Input.pads().forEach(p => { v += Input.padState(p).ry || 0; }); if (Input.keys) { if (Input.keys.has('PageDown')) v += 1; if (Input.keys.has('PageUp')) v -= 1; } } catch (e) { /* */ } return Math.max(-1, Math.min(1, v)); },
   wrapBox(g, s, x, y, maxW, lh, color, size, viewH, key, align = 'center') {
-    g.font = `${size}px Georgia, serif`; const lines = []; let line = '';
-    for (const w of String(s || '').split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
-    if (line) lines.push(line);
-    const full = lines.length * lh, over = full - viewH, S = this._scr || (this._scr = { key: null, off: 0, t: 0 });
-    if (S.key !== key) { S.key = key; S.off = 0; }
+    // shrink the text until it fits the box (only scroll if it still can't fit at a small size)
+    let lines; const lh0 = lh, s0 = size;
+    for (;;) { g.font = `${size}px Georgia, serif`; lines = []; let line = '';
+      for (const w of String(s || '').split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+      if (line) lines.push(line);
+      if (lines.length * lh <= viewH || size <= Math.max(12, s0 * 0.6)) break; size--; lh = lh0 * size / s0; }
+    const full = lines.length * lh, over = full - viewH, SM = this._scrM || (this._scrM = {}), S = SM[key] || (SM[key] = { off: 0, t: 0 });
     const now = performance.now(), dt = Math.min(0.05, (now - (S.t || now)) / 1000); S.t = now;
     if (over > 0) S.off = Math.max(0, Math.min(over, S.off + this.rStick() * 260 * dt)); else S.off = 0;
     g.save(); const left = align === 'center' ? x - maxW / 2 - 6 : x - 6;
