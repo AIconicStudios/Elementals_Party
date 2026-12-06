@@ -255,7 +255,7 @@
   });
 
   // ====================================================================== CRATE CRANE (1 vs 3) — the crane drops crates on the runners; the runners dodge and jump the piles
-  const CC = { cols: 18, cell: 60, x0: 100, gy: 660, dur: 60, cd: 0.45, maxH: 3, life: 11, fallG: 2000, jump: 760, grav: 2100 };
+  const CC = { cols: 18, cell: 60, x0: 100, gy: 660, dur: 60, cd: 0.45, maxH: 3, life: 9, fallG: 2000, jump: 760, grav: 2100 };
   const colX = c => CC.x0 + c * CC.cell + CC.cell / 2;
   MG.def({
     id: 'cratecrane', name: 'Crate Crane', type: 'Dodge', mode: '1v3', controls: 'Left/Right + A', dur: CC.dur,

@@ -10,7 +10,7 @@
     numclimb: 'Climb and press B on a number to grab it. Step on a sign (+ − × ÷) to use it, then grab another number. Hit the target exactly to win the round.',
     survivor: 'Island marathon: Tiki Toss, Torch Relay, Puzzle Dig, then unscramble the word. Puzzle bags from the dig cut time off the final.',
     traitors: 'A waves — if YOU don\'t wave, you\'re the Traitor. Bring Alin gems (A grab, A give). The Traitor has one trick: B poison gem or Y dagger. Then vote the Traitor out!',
-    mudmoto: 'A throttle, B brake, ← → lean. Climbs heat your engine fast — overheat and you stall and roll back! Coast downhill or grab 🧊 cans to cool off.',
+    mudmoto: 'A throttle, B brake, ← → lean. Climbs heat your engine fast — overheat and you stall and roll back! Ease off or coast downhill to cool off.',
     lanternmaze: 'Grab keys and carry them to your 🏠 corner to bank them. Ghosts or a rival\'s lantern (A up close) make you drop one. B flare stuns ghosts. Most keys.',
     fairslice: 'Share a knife: player 1 slides the TOP end, player 2 the BOTTOM. Cut the treat into two EQUAL halves — by eye. A = ready. Closest to 50 : 50 wins the round.',
     beam: '← → to stay balanced on a windy beam or a bucking bull. The bull warns you (it hisses and dips its head) — lean against it. It gets wilder over time. Fall = out.',

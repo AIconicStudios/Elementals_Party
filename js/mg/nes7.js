@@ -124,7 +124,7 @@
   let GT = null; const GS = 2, GN = Math.ceil((MLEN + 1600) / GS);
   const buildG = () => { let a = new Float32Array(GN); for (let k = 0; k < GN; k++) a[k] = mGroundRaw(k * GS - 200); for (let pass = 0; pass < 2; pass++) { const b = new Float32Array(GN), R0 = 24; let sum = 0; for (let k = -R0; k <= R0; k++) sum += a[clamp(k, 0, GN - 1)]; for (let k = 0; k < GN; k++) { b[k] = sum / (2 * R0 + 1); sum += a[Math.min(GN - 1, k + R0 + 1)] - a[Math.max(0, k - R0)]; } a = b; } GT = a; };
   const mGround = x => { if (!GT) buildG(); const f = (x + 200) / GS, k = clamp(Math.floor(f), 0, GN - 2), q = clamp(f - k, 0, 1); return GT[k] * (1 - q) + GT[k + 1] * q; };
-  const COOL = HILLS.map(([c, up]) => c - up - 260);
+  const COOL = []; // no coolant pickups: manage the heat yourself (ease off, coast downhill)
   const mSlope = x => (mGround(x + 2) - mGround(x - 2)) / 4;
   MG.def({
     id: 'mudmoto', name: 'Mud Moto', type: 'Race', controls: 'Hold A throttle + B brake + lean left/right', dur: 0,
@@ -140,9 +140,8 @@
         B.heat = B.heat || 0; B.cool = Math.max(0, (B.cool || 0) - dt);
         // engine heat: climbing a hill on full throttle heats it 2-3x faster; coasting downhill cools it fast
         const slp = B.ang === undefined ? 0 : -Math.sin(B.ang), climb = clamp(slp / 0.45, 0, 1), down = clamp(-slp / 0.3, 0, 1);
-        if (m.held(i, 'a') && B.cool <= 0) { B.heat += dt / 4.6 * (1 + climb * 1.25); if (B.heat >= 1) { B.heat = 1; B.cool = 2.6; B.stall = 2.6; if (!m.bot(i)) Sfx.bad(); } } else B.heat = Math.max(0, B.heat - dt / (B.cool > 0 ? 3 : 2.4) * (1 + down * 1.5));
+        if (m.held(i, 'a') && B.cool <= 0) { B.heat += dt / 4.6 * (1 + climb * 1.05); if (B.heat >= 1) { B.heat = 1; B.cool = 2.6; B.stall = 2.6; if (!m.bot(i)) Sfx.bad(); } } else B.heat = Math.max(0, B.heat - dt / (B.cool > 0 ? 3 : 2.4) * (1 + down * 1.5));
         B.stall = Math.max(0, (B.stall || 0) - dt);
-        // coolant cans before each climb
         COOL.forEach((cx, k) => { B.got = B.got || []; if (!B.got[k] && Math.abs(B.R.x - cx) < 26) { B.got[k] = true; B.heat = 0; if (!m.bot(i)) Sfx.tone(900, 0.12, 'sine', 0.05, 500); } });
         const a = m.axis(i), thr = m.held(i, 'a') && B.cool <= 0, brk = m.held(i, 'b'), lean = Math.abs(a.x) > 0.25 ? Math.sign(a.x) : 0, n = 4, h = dt / n;
         for (let s = 0; s < n; s++) {
@@ -168,8 +167,8 @@
       const v = m.vin[i], B = S.p[i]; v.ax = 0; v.a = v.b = false; if (B.fin || B.crash > 0 || B.ang === undefined) return;
       const mx = (B.R.x + B.F.x) / 2, want = Math.atan(mSlope(mx + 20)), err = B.ang - want, air = !(B.R.c || B.F.c);
       B.hes = (B.hes || 0) - dt; if (B.hes < -R.range(2, 6)) B.hes = R.range(0.1, 0.25) * (i + 1) * 0.6;
-      if (B.heat > 0.82 - i * 0.04) B.letOff = R.range(0.6, 1.2); B.letOff = Math.max(0, (B.letOff || 0) - dt);
-      { const nh = HILLS.find(([c, up]) => c - up > mx && c - up - mx < 420); if (nh && B.heat > 0.25 + i * 0.05 && !hillAt(mx)) B.letOff = Math.max(B.letOff, 0.25); }
+      if (B.heat > 0.74 - i * 0.03) B.letOff = R.range(0.6, 1.2); B.letOff = Math.max(0, (B.letOff || 0) - dt);
+      { const nh = HILLS.find(([c, up]) => c - up > mx && c - up - mx < 650); if (nh && B.heat > 0.35 + i * 0.04 && !hillAt(mx)) B.coolIt = true; if (B.coolIt && (B.heat < 0.04 || hillAt(mx))) B.coolIt = false; if (B.coolIt) B.letOff = Math.max(B.letOff, 0.1); }
       v.a = B.letOff <= 0 && B.hes <= 0 && !(err < -0.45) && !(inMud(mx) && err < -0.3);
       if (err < -0.18) v.ax = 1; else if (err > 0.18) v.ax = -1;
       if (air && Math.abs(err) < 0.12) v.ax = 0;
