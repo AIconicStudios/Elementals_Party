@@ -1,6 +1,6 @@
 'use strict';
 // Arena layouts that change how a game PLAYS, not just how it looks. Arena games built on the shared top-down
-// physics (MGH.steer / MGH.integrate) pick a layout each time they start: stone pillars to dodge around,
+// physics (MGH.steer / MGH.integrate) sometimes (1 game in 5 — the plain arena is the usual one) pick a layout: stone pillars to dodge around,
 // springy bumpers or sliding blocks.
 // Everything that moves in the arena — players, balls, ghosts, sheep — feels the terrain.
 (() => {
@@ -15,7 +15,7 @@
   const L = MG.layout = { kind: null, terrain: null, box: null, calls: 0, seen: [], t: 0, show: 0 };
   MG.setLayout = k => { L.kind = k; L.terrain = null; L.box = null; L.calls = 0; L.seen = []; L.show = k ? 3 : 0; };
   const run0 = MG.run.bind(MG);
-  MG.run = function (id, players, order, opts = {}) { L.game = id; MG.setLayout(GAMES.includes(id) && Math.random() < 1 / 3 ? R.pick(Object.keys(KINDS)) : null); return run0(id, players, order, opts); };
+  MG.run = function (id, players, order, opts = {}) { L.game = id; MG.setLayout(GAMES.includes(id) && Math.random() < 0.2 ? R.pick(Object.keys(KINDS)) : null); return run0(id, players, order, opts); };
   const mk0 = MG.makeCtx.bind(MG);
   MG.makeCtx = function (game, players, opts) { const m = mk0(game, players, opts); if (L.kind) { L.terrain = null; L.box = null; L.calls = 0; L.seen = []; } return m; };
 

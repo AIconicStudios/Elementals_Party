@@ -48,5 +48,6 @@
     'lightning', 'pour', 'metronome', 'bell',
     'burrow', 'lowest', 'wheeldrive', 'dance', 'drums', 'elevatoragent', 'rampriders', 'bubblecave',
     'qdpie', 'trapdoor', 'heavy', 'dragonboat', 'eclash', 'cookie', 'bobsled', 'sling',
+    'logroll', 'molemallet', 'hoopduel', 'tide', 'spotlight',
   ]);
 })();

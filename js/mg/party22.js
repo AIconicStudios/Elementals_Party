@@ -89,26 +89,33 @@ MG.def({
 MG.def({
   id: 'shade', name: 'Shady Spot', type: 'Survival', controls: 'Move + A', dur: 45,
   rows: [['stick', 'Run'], ['a', 'Hip-bump shove']],
-  how: 'Scorching sun on the beach! Little clouds drift across the sky and their SHADOWS slide over the sand. Every moment you stand in shade earns cool points — standing in the sun just makes you sweat. Shadows get crowded, so HIP-BUMP (A) rivals out of yours! The clouds get smaller as the day heats up.',
-  wins: 'Most time in the shade.',
-  init(m, S) { S.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(260 + i * 250, 450, 22), { pts: 0, cd: 0, bump: 0, hot: 0 })); S.cl = []; for (let k = 0; k < 3; k++) this.cloud(S, R.range(200, 1100)); S.sp = 2; },
+  how: 'Scorching sun on the beach! Little clouds drift across the sky and their SHADOWS slide over the sand. Every moment you stand in shade earns cool points — standing in the sun just makes you sweat. A white star light glides over the sand too: stand in it ALONE for DOUBLE points. Shadows get crowded, so HIP-BUMP (A) rivals out of yours! The clouds get smaller as the day heats up.',
+  wins: 'Most shade points (the star light counts double).',
+  init(m, S) { S.b = [0, 1, 2, 3].map(i => Object.assign(MGH.body(260 + i * 250, 450, 22), { pts: 0, cd: 0, bump: 0, hot: 0 })); S.cl = []; for (let k = 0; k < 3; k++) this.cloud(S, R.range(200, 1100)); S.sp = 2; S.star = { x: 640, y: 450, a: R.range(0, 6) }; },
+  // the white star light glides over the sand: stand in it ALONE for double points (crowd it and nobody scores from it)
+  inStar(S, b) { return dist(S.star.x, S.star.y, b.x, b.y + 24) < 72; },
   cloud(S, x) { const dir = R.pick([-1, 1]); S.cl.push({ x: x !== undefined ? x : (dir > 0 ? -150 : 1430), y: R.range(280, 620), vx: dir * R.range(50, 95), vy: R.range(-15, 15), r: R.range(80, 120), seed: R.range(0, 9) }); },
   inShade(S, b) { return S.cl.some(c => { const dx = (b.x - c.x) / (c.r * 1.25), dy = (b.y + 24 - c.y) / (c.r * 0.55); return dx * dx + dy * dy < 1; }); },
   update(m, S, dt) {
     S.sp -= dt; if (S.sp <= 0) { this.cloud(S); S.sp = R.range(2.2, 3.4); }
+    S.star.a += dt * 0.45; S.star.x = 640 + Math.cos(S.star.a) * 420; S.star.y = 455 + Math.sin(S.star.a * 1.4) * 170;
+    const starIn = S.b.filter(b => this.inStar(S, b));
     S.cl.forEach(c => { c.x += c.vx * dt; c.y = clamp(c.y + c.vy * dt, 260, 640); c.r = Math.max(52, c.r - dt * 0.9); }); S.cl = S.cl.filter(c => c.x > -260 && c.x < 1540);
     S.b.forEach((b, i) => {
       b.cd -= dt; b.bump -= dt;
       if (m.pressed(i, 'a') && b.cd <= 0) { b.cd = 0.9; b.bump = 0.25; S.b.forEach((o, j) => { if (j === i) return; const d = dist(o.x, o.y, b.x, b.y); if (d < 70) { const l = d || 1; o.vx += (o.x - b.x) / l * 620; o.vy += (o.y - b.y) / l * 620; o.hit = 0.4; } }); Sfx.thud(); }
       b.hit = (b.hit || 0) - dt;
       const a = b.hit > 0 ? { x: 0, y: 0 } : m.axis(i); MGH.steer(b, a.x, a.y, dt, 2200, 290, b.hit > 0 ? 2 : 7); MGH.integrate(b, dt, 60, 220, 1220, 690);
-      b.shade = this.inShade(S, b); if (b.shade) { b.pts += dt; b.hot = Math.max(0, b.hot - dt * 2); } else b.hot = Math.min(1, b.hot + dt * 0.8);
+      b.star = starIn.length === 1 && starIn[0] === b; b.shade = b.star || this.inShade(S, b) && !(starIn.length > 1 && starIn.includes(b) && !this.inShade(S, b));
+      if (b.star) { b.pts += dt * 2; b.hot = Math.max(0, b.hot - dt * 2); } else if (b.shade) { b.pts += dt; b.hot = Math.max(0, b.hot - dt * 2); } else b.hot = Math.min(1, b.hot + dt * 0.8);
     });
     MGH.collide(S.b, 0.5);
   },
   bot(m, S, i) {
     const b = S.b[i], v = m.vin[i]; v.a = false;
     const c = S.cl.filter(c => c.x > 80 && c.x < 1200).map(c => ({ c, s: dist(c.x + c.vx * 0.6, c.y, b.x, b.y + 24) - c.r * 0.5 + S.b.filter((o, j) => j !== i && dist(o.x, o.y, c.x, c.y) < c.r).length * 60 })).sort((p, q) => p.s - q.s)[0];
+    const st = S.star, alone = S.b.every((o, j) => j === i || dist(st.x, st.y, o.x, o.y + 24) > 100);
+    if (alone && (!c || dist(st.x, st.y, b.x, b.y + 24) < (c.s + 40) * 0.7)) { MGH.aim(m, i, st.x + Math.cos(st.a) * 30, st.y - 24, b, 10); return; }
     if (!c) { MGH.aim(m, i, 640, 450, b, 30); return; }
     b.off = b.off || { x: R.range(-0.5, 0.5), y: R.range(-0.4, 0.4) }; if (Math.random() < 0.01) b.off = { x: R.range(-0.5, 0.5), y: R.range(-0.4, 0.4) };
     MGH.aim(m, i, c.c.x + c.c.vx * 0.4 + b.off.x * c.c.r, c.c.y - 24 + b.off.y * c.c.r * 0.4, b, 10);
@@ -133,12 +140,16 @@ MG.def({
     [[180, 640, '#ff6a6a'], [1080, 300, '#6ac8ff']].forEach(([x, y, c]) => { g.fillStyle = c; MGH.rr(g, x - 40, y - 18, 80, 36, 6); g.fill(); g.fillStyle = 'rgba(255,255,255,0.6)'; for (let s = 0; s < 3; s++) g.fillRect(x - 40, y - 12 + s * 12, 80, 4); });
     // cloud shadows on the sand
     S.cl.forEach(c => { g.save(); g.fillStyle = 'rgba(40,60,110,0.32)'; g.beginPath(); for (let q = 0; q < 5; q++) { const a = q / 5 * Math.PI * 2 + c.seed; g.ellipse(c.x + Math.cos(a) * c.r * 0.45, c.y + Math.sin(a) * c.r * 0.2, c.r * 0.75, c.r * 0.38, 0, 0, 7); } g.fill(); g.restore(); g.strokeStyle = 'rgba(40,60,110,0.2)'; g.lineWidth = 2; g.beginPath(); g.ellipse(c.x, c.y, c.r * 1.25, c.r * 0.55, 0, 0, 7); g.stroke(); });
+    // the white star light on the sand
+    { const st = S.star, pulse = 0.85 + Math.sin(m.t * 5) * 0.15; g.save(); g.globalCompositeOperation = 'lighter'; const sg = g.createRadialGradient(st.x, st.y, 6, st.x, st.y, 92); sg.addColorStop(0, `rgba(255,255,255,${0.75 * pulse})`); sg.addColorStop(0.6, 'rgba(255,250,220,0.35)'); sg.addColorStop(1, 'rgba(255,250,220,0)'); g.fillStyle = sg; g.beginPath(); g.ellipse(st.x, st.y, 92, 46, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.moveTo(st.x - 40, st.y); g.lineTo(st.x - 8, -20); g.lineTo(st.x + 8, -20); g.lineTo(st.x + 40, st.y); g.fill(); g.restore();
+      g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.ellipse(st.x, st.y, 72, 36, 0, 0, 7); g.stroke(); g.setLineDash([]); MGH.star(g, st.x, st.y - 64, 12, '#fff', m.t, false); MGH.text(g, '×2', st.x + 26, st.y - 58, 15, '#fff', 'left', 'bold'); }
     const ents = S.b.map((b, i) => ({ y: b.y, f: () => {
       const p = m.players[i];
       if (b.bump > 0) { g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y + 10, 30 + (0.25 - b.bump) * 160, 0, 7); g.stroke(); }
       MGH.drawBody(g, b, p, '', b.hit > 0 ? 'dizzy' : b.shade ? 'happy' : b.hot > 0.6 ? 'hurt' : 'determined');
       if (!b.shade) { const sw = b.hot; for (let q = 0; q < 2; q++) { const ph = (m.t * 1.5 + q * 0.5 + i) % 1; g.fillStyle = `rgba(120,200,255,${sw * (1 - ph)})`; g.beginPath(); g.ellipse(b.x + (q ? 18 : -18), b.y - 40 + ph * 30, 3, 5, 0, 0, 7); g.fill(); } if (b.hot > 0.5) { g.fillStyle = `rgba(255,80,60,${(b.hot - 0.5) * 0.5})`; g.beginPath(); g.arc(b.x, b.y - 10, 30, 0, 7); g.fill(); } }
-      else MGH.text(g, '😎', b.x + 22, b.y - 50, 16, '#fff');
+      else MGH.text(g, b.star ? '🌟' : '😎', b.x + 22, b.y - 50, 16, '#fff');
     } }));
     ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
     // the clouds themselves, drifting overhead (drawn high in the sky band, offset from their shadows)

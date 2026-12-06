@@ -155,7 +155,7 @@
     puddles: 'Jump (A) into puddles to splash rivals. Hold B for your umbrella — slow to open, front only, flips when it blocks.',
     lamps: 'Hold A at a lamp to light it your colour. Your lamps earn points every second.',
     fetch: 'Grab a stick and throw it (A). Hold B to call the puppy — it brings sticks to the closest caller.',
-    shade: 'Stand in cloud shadows to score. A = hip-bump rivals out of your shade.',
+    shade: 'Stand in cloud shadows to score. The white ⭐ star light scores DOUBLE if you are alone in it. A = hip-bump rivals out.',
     sandcastle: 'Hold A at the wet sand to fill your bucket, then A at your plot to build. B kicks a rival\'s castle.',
     magnets: 'Hold A to pull in parts, bring them to your bin. B = repel pulse. Gold gears = 3.',
     glowbugs: 'Swing your net (A) to catch glowbugs. Blue moths = 3. Swing at a rival to knock one out.',

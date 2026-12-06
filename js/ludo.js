@@ -271,7 +271,10 @@ const Ludo = (() => {
       const here = cellP(pi, p);
       if (ki.vic.length) { ki.vic.forEach(v => sendHome(v.j, v.m, o && o.type === 'back' ? 'back' : 'kills')); await banner(o && o.type === 'back' ? '🔙 HIT BACK!' : '💥 KILL!', `${P.name} takes ${names(ki.vic)}'s square and sends them back to rest!`, 1500); }
       let doSlide = !!ki.slide;
-      if (doSlide && !ki.bomb) { const v = await choose(pi, `↔️ ${P.name}: slide across onto ${names(ki.slide.vic)}?`, [
+      // going BACK (or counting into a home column) is only legal to kill: if the slide is the only kill, it is not optional
+      const mustSlide = doSlide && o && (o.type === 'back' || o.ko) && !ki.vic.length;
+      if (mustSlide) log(`🔙 ${P.name} went back for this kill, so the slide kill happens.`);
+      if (doSlide && !ki.bomb && !mustSlide) { const v = await choose(pi, `↔️ ${P.name}: slide across onto ${names(ki.slide.vic)}?`, [
           { label: `↔️ Slide kill — send ${names(ki.slide.vic)} back to rest`, value: 'slide' }, { label: '✋ No thanks — stay where I landed', value: 'stay' }], () => 'slide');
         if (v === 'stay') { doSlide = false; log(`✋ ${P.name} skips the slide kill.`); if (!ki.vic.length) return false; } }
       if (doSlide) { L.ui.side = { a: px(...here), b: px(...PATH[ki.slide.abs]), t: 0 }; ki.slide.vic.forEach(v => sendHome(v.j, v.m, 'side')); P.toks[k] = ki.slide.to; Sfx.whoosh && Sfx.whoosh();

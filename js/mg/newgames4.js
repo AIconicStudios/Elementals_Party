@@ -255,7 +255,7 @@
   });
 
   // ====================================================================== CRATE CRANE (1 vs 3) — the crane drops crates on the runners; the runners dodge and jump the piles
-  const CC = { cols: 18, cell: 60, x0: 100, gy: 660, dur: 60, maxH: 3, life: 11, fallG: 1700, jump: 760, grav: 2100 };
+  const CC = { cols: 18, cell: 60, x0: 100, gy: 660, dur: 60, cd: 0.45, maxH: 3, life: 11, fallG: 2000, jump: 760, grav: 2100 };
   const colX = c => CC.x0 + c * CC.cell + CC.cell / 2;
   MG.def({
     id: 'cratecrane', name: 'Crate Crane', type: 'Dodge', mode: '1v3', controls: 'Left/Right + A', dur: CC.dur,
@@ -276,7 +276,7 @@
     update(m, S, dt) {
       const Cr = S.crane, op = S.op, a = m.axis(op);
       if (!S.done) { Cr.x = clamp(Cr.x + a.x * 430 * dt, colX(0), colX(CC.cols - 1)); Cr.cd -= dt;
-        if (m.pressed(op, 'a') && Cr.cd <= 0) { const c = clamp(Math.floor((Cr.x - CC.x0) / CC.cell), 0, CC.cols - 1); S.fall.push({ c, y: 182, vy: 0 }); Cr.cd = 0.75; Sfx.whoosh(false); } }
+        if (m.pressed(op, 'a') && Cr.cd <= 0) { const c = clamp(Math.floor((Cr.x - CC.x0) / CC.cell), 0, CC.cols - 1); S.fall.push({ c, y: 182, vy: 0 }); Cr.cd = CC.cd; Sfx.whoosh(false); } }
       // old crates crumble so the yard never fills up
       S.col.forEach((C, c) => { for (let k = C.length - 1; k >= 0; k--) if (m.t - C[k] > CC.life) { C.splice(k, 1); S.dust.push({ x: colX(c), y: CC.gy - (k + 0.5) * CC.cell, t: 0 }); Sfx.tone(160, 0.08, 'triangle', 0.03, -60); } });
       S.fall.forEach(F => { F.vy += CC.fallG * dt; F.y += F.vy * dt; const land = CC.gy - (S.col[F.c].length + 0.5) * CC.cell, fx = colX(F.c);
@@ -309,7 +309,7 @@
         const Cr = S.crane; Cr.tgtT = (Cr.tgtT || 0) - dt; if (Cr.tgtT <= 0 || !live.some(o => o.j === Cr.tgt)) { Cr.tgt = R.pick(live).j; Cr.tgtT = R.range(2, 4); }
         const P = S.p[Cr.tgt], fallT = Math.sqrt(2 * Math.max(40, P.y - 60 - 182) / CC.fallG), lead = (m.vin[Cr.tgt].ax || 0) * 270 * fallT * R.range(0.5, 1.1);
         const want = P.x + lead, d = want - Cr.x; v.ax = Math.abs(d) < 6 ? 0 : clamp(d / 50, -1, 1);
-        if (Math.abs(d) < 22 && Cr.cd <= 0 && Math.random() < 0.25) v.a = true; return;
+        if (Math.abs(d) < 22 && Cr.cd <= 0 && Math.random() < 0.45) v.a = true; return;
       }
       const P = S.p[i]; if (P.out) return;
       // runner: see the danger a moment late (human reaction), then step out of its column, jumping piles in the way
@@ -350,7 +350,7 @@
         g.fillStyle = `rgba(0,0,0,${0.15 + k * 0.3})`; g.beginPath(); g.ellipse(x + CC.cell / 2, ly - 2, CC.cell * (0.25 + k * 0.3), 6, 0, 0, TAU); g.fill(); crate(x, F.y - CC.cell / 2, 0); });
       // the trolley, cable and the crate on the hook
       const Cr = S.crane, hx = Cr.x, ready = Cr.cd <= 0; g.fillStyle = '#3a3a44'; H.rr(g, hx - 30, 90, 60, 22, 5); g.fill(); g.fillStyle = '#5a5a66'; [hx - 18, hx + 18].forEach(x => { g.beginPath(); g.arc(x, 90, 6, 0, TAU); g.fill(); });
-      const drop = ready ? 0 : Math.min(1, (0.75 - Cr.cd) / 0.75); g.strokeStyle = '#2a2a30'; g.lineWidth = 2; g.beginPath(); g.moveTo(hx - 6, 112); g.lineTo(hx - 6, 112 + 38 * drop + (ready ? 38 : 0)); g.moveTo(hx + 6, 112); g.lineTo(hx + 6, 112 + 38 * drop + (ready ? 38 : 0)); g.stroke();
+      const drop = ready ? 0 : Math.min(1, (CC.cd - Cr.cd) / CC.cd); g.strokeStyle = '#2a2a30'; g.lineWidth = 2; g.beginPath(); g.moveTo(hx - 6, 112); g.lineTo(hx - 6, 112 + 38 * drop + (ready ? 38 : 0)); g.moveTo(hx + 6, 112); g.lineTo(hx + 6, 112 + 38 * drop + (ready ? 38 : 0)); g.stroke();
       if (ready) crate(hx - CC.cell / 2, 152, 0);
       { const c = clamp(Math.floor((hx - CC.x0) / CC.cell), 0, CC.cols - 1), ly = CC.gy - S.col[c].length * CC.cell; g.strokeStyle = ready ? 'rgba(255,80,80,0.55)' : 'rgba(255,255,255,0.25)'; g.setLineDash([4, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(colX(c), 214); g.lineTo(colX(c), ly); g.stroke(); g.setLineDash([]);
         g.strokeStyle = ready ? 'rgba(255,80,80,0.8)' : 'rgba(255,255,255,0.3)'; g.lineWidth = 2; g.beginPath(); g.ellipse(colX(c), ly - 2, 24, 6, 0, 0, TAU); g.stroke(); }
