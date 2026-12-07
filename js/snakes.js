@@ -6,7 +6,7 @@
 //  • Exact roll to reach 100; too much and you bounce back from the top.
 //  • A few power cards (hold 2) from gift squares and minigame wins: Double Dice, Snake Charm, and TRAPS you
 //    plant on your square (Banana Peel back 4, Bomb back 10, Freeze = lose a turn) that go off on the next rival to stop there.
-//  • DUELS: stop on or right next to a rival and you MAY challenge them to a 1-on-1 minigame. Win = they go back to the
+//  • DUELS: land on the same square as a rival and you MAY challenge them to a 1-on-1 minigame. Win = they go back to the
 //    start; lose = nothing happens. The challenger risks nothing, so it's always your choice.
 //  • 10 ladders (one giant 🍀 lucky ladder) and 10 snakes (one giant 💀 devastating snake), laid out so nothing crosses.
 const Snakes = (() => {
@@ -100,14 +100,14 @@ const Snakes = (() => {
     return 'roll';
   }
   const canTrap = n => n >= 1 && n < 100 && !L.traps[n] && !snakeAt(n) && !ladderAt(n);
-  // ---------------------------------------------------------------- duels: stop on or next to a rival and you MAY challenge them
+  // ---------------------------------------------------------------- duels: land on a rival square and you MAY challenge them
   async function offerDuel(pi) {
     const P = L.P[pi]; if (P.pos < 1 || L.aborted) return;
-    const near = L.P.filter(Q => Q.i !== pi && Q.pos >= 1 && Q.pos < 100 && Math.abs(Q.pos - P.pos) <= 1);
+    const near = L.P.filter(Q => Q.i !== pi && Q.pos >= 1 && Q.pos < 100 && Q.pos === P.pos);
     if (!near.length) return;
     const opts = [{ label: '🤝 No duel — carry on', value: -1 }].concat(near.map(Q => ({ label: `⚔️ Duel ${Q.name} (square ${Q.pos})`, value: Q.i, desc: `Win the 1-on-1 minigame and ${Q.name} goes back to the START. Lose and nothing happens.` })));
     const bot = () => { const best = near.slice().sort((a, b) => b.pos - a.pos)[0]; return best.pos >= 12 && Math.random() < 0.75 ? best.i : -1; };
-    const o = await choose(pi, `⚔️ ${P.name}, you're next to ${near.map(Q => Q.name).join(' & ')}. Challenge to a duel?`, opts, bot);
+    const o = await choose(pi, `⚔️ ${P.name}, you're on the same square as ${near.map(Q => Q.name).join(' & ')}. Challenge to a duel?`, opts, bot);
     if (L.aborted || o < 0) return;
     const D = L.P[o]; L.stats.duels++;
     await banner('⚔️ DUEL! ⚔️', `${P.name} challenges ${D.name}! If ${D.name} loses, it's back to the start.`, 2000);
@@ -150,7 +150,7 @@ const Snakes = (() => {
     else if (!Settings.test && L.P.some(Q => Q.human)) {
       await banner('🐍 SNAKES & LADDERS!', 'First to square 100 wins. A 6 rolls again.', 2600);
       await banner('🎁 Power cards & traps', 'Gift squares and minigame wins give cards — plant 🍌 💣 ❄️ traps for your rivals!', 3000);
-      await banner('⚔️ Duels', 'Stop on or next to a rival and you MAY duel them: win and they go back to the start!', 3000);
+      await banner('⚔️ Duels', 'Land on the same square as a rival and you MAY duel them: win and they go back to the start!', 3000);
     }
     let rk = res ? L.resK : -1;
     while (!L.over && !L.aborted) {
@@ -259,7 +259,7 @@ const Snakes = (() => {
       if (L.ui.dice2) { TG.die(g2, x + 40, y + 24, { v: L.ui.dice2[0] }, 40); TG.die(g2, x + 90, y + 24, { v: L.ui.dice2[1] }, 40); return y + 52; }
       if (L.ui.die && L.ui.die.pi === L.cur) { TG.die(g2, x + 40, y + 24, L.ui.die, 44); return y + 52; }
       return y; });
-    TG.logPanel(g, L, 984, 148, 280, 426, 'How it works', '🪜 ladders up · 🐍 snakes down (🍀 giant ladder, 💀 giant snake) · 🎁 gifts & 🎮 wins give cards · plant 🍌💣❄️ traps · ⚔️ stop next to a rival to duel: win = they go back to start · exact roll to 100.');
+    TG.logPanel(g, L, 984, 148, 280, 426, 'How it works', '🪜 ladders up · 🐍 snakes down (🍀 giant ladder, 💀 giant snake) · 🎁 gifts & 🎮 wins give cards · plant 🍌💣❄️ traps · ⚔️ land on a rival\'s square to duel: win = they go back to start · exact roll to 100.');
     if (ch) { /* nothing extra: the panel lists the choice */ }
     if (L.ui.roll) { const q = L.P[L.ui.roll.pi], c = cellXY(Math.max(1, q.pos)); TG.rollBlock(g, L, c.x, c.y); }
     TG.overlays(g, L, j => L.P[j].color, j => `📍 ${L.P[j].pos}`, `Snake bites: ${L.stats.bites} · Ladders climbed: ${L.stats.climbs} · Traps sprung: ${L.stats.traps} · Duels: ${L.stats.duels}`, 'Snakes & Ladders');
