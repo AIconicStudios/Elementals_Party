@@ -72,7 +72,7 @@ MG.def({
 MG.def({
   id: 'freezetag', name: 'Freeze Tag', type: 'Arena', mode: '1v3', controls: 'Move + dash', dur: 40,
   rows: [['pad', 'Run'], ['a', 'Dash / dodge']],
-  how: 'One hero is IT and chases the other three around the garden. A tagged runner turns into an ice block! Runners can thaw a frozen friend by standing next to them for a moment. Everyone can DASH with A — the chaser to pounce, runners to dodge (it needs a few seconds to recharge). If all three runners are frozen at once, IT wins. If anyone is still running when time is up, the runners win.',
+  how: 'One hero is IT and chases the other three around the garden. A tagged runner turns into an ice block! Runners thaw a frozen friend instantly with one touch. Everyone can DASH with A — the chaser to pounce, runners to dodge (it needs a few seconds to recharge). If all three runners are frozen at once, IT wins. If anyone is still running when time is up, the runners win.',
   wins: 'IT: freeze all three at once. Runners: survive the clock.',
   init(m, S) {
     S.it = m.players.findIndex((p, i) => m.teamOf(i) === 0);
@@ -96,9 +96,9 @@ MG.def({
       b.safe = (b.safe || 0) - dt;
       if (!b.frozen && b.safe <= 0 && dist(b.x, b.y, it.x, it.y) < 48) { b.frozen = true; b.thaw = 0; Sfx.tone(1200, 0.25, 'sine', 0.05, -700); MGH.burst(b.x, b.y, ['#bfe8ff', '#fff'], 18, { speed: 220 }); MGH.pop('FROZEN!', b.x, b.y - 60, '#bfe8ff', 28); }
       if (b.frozen) {
-        const helper = S.b.some((o, j) => j !== S.it && j !== i && !o.frozen && dist(o.x, o.y, b.x, b.y) < 64);
-        b.thaw = helper ? b.thaw + dt : Math.max(0, b.thaw - dt);
-        if (b.thaw > 0.8) { b.frozen = false; b.thaw = 0; b.safe = 1.5; Sfx.tone(600, 0.15, 'triangle', 0.06, 400); MGH.pop('Thawed!', b.x, b.y - 60, '#ffe680', 24); }
+        // one touch from a free runner thaws you on the spot
+        const helper = S.b.some((o, j) => j !== S.it && j !== i && !o.frozen && dist(o.x, o.y, b.x, b.y) < o.r + b.r + 10);
+        if (helper) { b.frozen = false; b.thaw = 0; b.safe = 1.5; Sfx.tone(600, 0.15, 'triangle', 0.06, 400); MGH.pop('Thawed!', b.x, b.y - 60, '#ffe680', 24); }
       }
     });
     MGH.collide(S.b.filter(b => !b.frozen), 1);

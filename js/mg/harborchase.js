@@ -27,6 +27,7 @@
     ladAt(e, dir) { return LADS.find(L => Math.abs(L.x - e.x) < 16 && (dir < 0 ? L.f === e.f : L.f === e.f - 1)); },
     move(m, S, e, i, sp, cs, dt, lock) {
       const a = m.axis(i), ax = Math.abs(a.x) > 0.3 ? Math.sign(a.x) : 0, ay = Math.abs(a.y) > 0.5 ? Math.sign(a.y) : 0;
+      e.moving = false; // walking legs follow real movement (set below), not the frame-to-frame position
       if (e.drop) { e.vy += 1600 * dt; e.y += e.vy * dt; if (e.y >= FY[e.f]) { e.y = FY[e.f]; e.drop = false; e.vy = 0; } return; }
       if (lock) return;
       if (e.lad) { const L = e.lad, yTop = FY[L.f + 1], yBot = FY[L.f];
@@ -36,7 +37,7 @@
         e.y += ay * cs * dt;
         if (e.y <= yTop) { e.y = yTop; e.f = L.f + 1; e.lad = null; } else if (e.y >= yBot) { e.y = yBot; e.f = L.f; e.lad = null; } return; }
       if (ay) { const L = this.ladAt(e, ay); if (L) { e.lad = L; e.x = L.x; e.y += ay * 2; return; } }
-      if (ax) { e.face = ax; e.x = clamp(e.x + ax * sp * dt, XL, XR); }
+      if (ax) { e.face = ax; const x0 = e.x; e.x = clamp(e.x + ax * sp * dt, XL, XR); e.moving = e.x !== x0; }
     },
     same(a, b, r = 34) { if (a.lad || b.lad || a.drop || b.drop) return Math.abs(a.x - b.x) < 26 && Math.abs(a.y - b.y) < 40; return a.f === b.f && Math.abs(a.x - b.x) < r; },
     caught(m, S, why) { const bi = S.on[this.bk(S)]; S.pts[this.bk(S)] += 3; MGH.pop(`CAUGHT! +3 ${why || ''}`, S.R.x, S.R.y - 90, m.players[bi].color, 24); Sfx.boom(); MGH.shake && MGH.shake(6);
@@ -230,10 +231,13 @@
         if (!B && S.power > 0) MGH.glow(g, e.x, e.y - 24, 46, 'rgba(255,230,80,0.5)');
         // telegraph: the Brute's wind-up lights up exactly where the punch will land
         if (B && e.wind > 0 && e.windK !== 'fwd') { const fy = FY[e.f + (e.windK === 'up' ? 1 : -1)]; if (fy) { const a = 0.25 + 0.25 * Math.sin(t * 30); g.fillStyle = `rgba(255,60,40,${a})`; g.fillRect(e.x - 64, fy - 46, 128, 46); g.fillStyle = `rgba(255,60,40,${a + 0.3})`; g.fillRect(e.x - 64, fy - 2, 128, 4); } }
-        let hands, rot = 0, dy = 0;
+        let hands, feet, rot = 0, dy = 0;
         if (B && e.fly) { hands = { n: { x: -1.2, y: -2.4, d: 230, o: true, m: false }, f: { x: 1.2, y: -2.2, d: 310, o: true, m: false } }; g.save(); g.translate(e.x, e.y - 30); g.rotate(e.fly.r); hero(g, m, i, 0, 30, big, 'dizzy', { look: { x: f, y: 0 }, walk: 0, t, hands }); g.restore();
           g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 3; for (let q = 0; q < 4; q++) { const ox = -Math.sign(e.fly.vx) * (30 + q * 16); g.beginPath(); g.moveTo(e.x + ox, e.y - 50 + q * 10); g.lineTo(e.x + ox - Math.sign(e.fly.vx) * 30, e.y - 50 + q * 10 + 8); g.stroke(); } g.restore(); return; }
-        if (e.lad) { const c = Math.sin(e.y * 0.12); hands = { n: { x: -0.2, y: -2.3 + c * 0.3, d: -90, o: false, m: true }, f: { x: 0.3, y: -2.3 - c * 0.3, d: -90, o: false, m: false } }; }
+        if (e.lad) { // climbing: hand over hand on the rungs above, the opposite foot stepping up with each pull
+          const c = Math.sin(e.y * 0.085), up = Math.max(0, c), dn = Math.max(0, -c);
+          hands = { n: { x: -1.12, y: -1.2 - up * 1.4, d: -90, o: false, m: true }, f: { x: 1.12, y: -1.2 - dn * 1.4, d: -90, o: false, m: false } };
+          feet = [{ x: -0.34, lift: dn * 0.6, tip: 0 }, { x: 0.36, lift: up * 0.6, tip: 0 }]; dy = -Math.abs(c) * 4; rot = c * 0.07; }
         else if (B && e.wind > 0) { const k = e.windK; hands = k === 'up' ? { n: { x: 0.6, y: 0.4, d: 120, o: false, m: false }, f: { x: 0.9, y: 0.1, d: 90, o: false, m: false } } : k === 'down' ? { n: { x: -0.4, y: -2.8, d: 260, o: false, m: false }, f: { x: 0.4, y: -2.8, d: 280, o: false, m: false } } : { n: { x: 1.1, y: -0.8, d: 30, o: false, m: false }, f: { x: -0.9, y: -0.4, d: 170, o: false, m: false } }; rot = k === 'fwd' ? -0.12 * f : 0; dy = k === 'down' ? -6 : 3; }
         else if (B && e.swing > 0) { const k = e.windK; hands = k === 'up' ? { n: { x: -0.3, y: -3.2, d: 270, o: false, m: false }, f: { x: 0.6, y: -1.2, d: 90, o: false, m: false } } : k === 'down' ? { n: { x: -0.6, y: 0.6, d: 100, o: false, m: false }, f: { x: 0.2, y: 0.6, d: 80, o: false, m: false } } : { n: { x: -2.3, y: -0.7, d: 180, o: false, m: false }, f: { x: 0.8, y: -0.3, d: 30, o: false, m: false } }; rot = k === 'fwd' ? 0.18 * f : 0; dy = k === 'down' ? 8 : 0; }
         else if (B && e.throwT > 0) { const q = e.throwT / 0.3; hands = { n: { x: -0.5 - (1 - q) * 1.5, y: -2.6 + (1 - q) * 2, d: 200, o: true, m: false }, f: { x: 0.8, y: -0.4, d: 40, o: false, m: false } }; }
@@ -241,7 +245,7 @@
         else if (e.drop) hands = { n: { x: -1, y: -2.6, d: 230, o: true, m: false }, f: { x: 1, y: -2.6, d: 310, o: true, m: false } };
         else if (B) hands = { n: { x: -1.2, y: -0.9, d: 160, o: false, m: false }, f: { x: 0.9, y: -0.9, d: 20, o: false, m: false } };
         g.save(); if (rot || dy) { g.translate(e.x, e.y); g.rotate(rot); g.translate(-e.x, -e.y + dy); }
-        hero(g, m, i, e.x, e.y, big, mood, { look: { x: e.lad ? 0 : f, y: e.lad ? -1 : B && e.windK === 'down' && e.wind > 0 ? 0.6 : 0 }, walk: !e.lad && !e.wind && !e.swing && (e.moving || false) ? 1 : 0, t, hands });
+        hero(g, m, i, e.x, e.y, big, mood, { look: { x: e.lad ? 0 : f, y: e.lad ? -1 : B && e.windK === 'down' && e.wind > 0 ? 0.6 : 0 }, walk: !e.lad && !e.wind && e.moving ? 1 : 0, t, hands, feet });
         g.restore();
         // punch impact: a sharp white flash and speed lines (no cartoon fists)
         if ((B && e.swing > 0) || (!B && e.punch > 0)) { const up = B ? (e.windK === 'up' ? -1 : e.windK === 'down' ? 1 : 0) : 0, ix = e.x + (up ? 0 : f * (B ? 58 : 44)), iy = up < 0 ? FY[e.f + 1] + 4 : up > 0 ? FY[e.f] + 10 : e.y - big * 1.4, q = 1 - (B ? e.swing / 0.18 : e.punch / 0.15);
@@ -249,7 +253,6 @@
           g.strokeStyle = `rgba(255,255,255,${0.8 * (1 - q)})`; g.lineWidth = 2; for (let k = 0; k < 5; k++) { const an = k * 1.25 + 0.3, r1 = 10 + q * 10, r2 = 20 + q * 18; g.beginPath(); g.moveTo(ix + Math.cos(an) * r1, iy + Math.sin(an) * r1); g.lineTo(ix + Math.cos(an) * r2, iy + Math.sin(an) * r2); g.stroke(); } }
         const tag = B ? 'BRUTE' : 'RUNNER'; g.fillStyle = B ? 'rgba(160,20,20,0.85)' : 'rgba(20,90,160,0.85)'; MGH.rr(g, e.x - 30, e.y - big * 2.6 - 30, 60, 17, 8); g.fill(); MGH.text(g, tag, e.x, e.y - big * 2.6 - 17, 11, '#fff', 'center', 'bold');
         if (e.stun > 0) for (let q = 0; q < 3; q++) { const an = t * 5 + q * 2.1; MGH.star(g, e.x + Math.cos(an) * 20, e.y - big * 2.3 + Math.sin(an) * 5, 5, '#ffe680', t * 4, false); } };
-      [S.B, S.R].forEach(e => { e.moving = Math.abs(e.x - (e.px === undefined ? e.x : e.px)) > 0.5; e.px = e.x; });
       drawE(S.B, bi, 'B'); drawE(S.R, ri, 'R');
       // header
       g.fillStyle = 'rgba(20,10,30,0.65)'; MGH.rr(g, 440, 678, 400, 34, 17); g.fill();

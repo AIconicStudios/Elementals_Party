@@ -68,7 +68,7 @@
     tennisduel: '1v1 tennis. Press A as the ball comes — you swing when it reaches you; HOLD to charge. Stick aims, B lobs / drops. Serve: A toss, A hit. 2 games wins.',
     snowfort: '1 vs 3. Runners carry flags home. The fort aims (stick) and fires snowballs (A) — a hit drops the flag.',
     cushions: 'Dance around. When the music stops, dash onto a cushion — one too few! Left standing = out.',
-    freezetag: '1 vs 3. IT tags runners into ice blocks. Stand by a frozen friend to thaw them. A = dash.',
+    freezetag: '1 vs 3. IT tags runners into ice blocks. Touch a frozen friend to thaw them instantly. A = dash.',
     raft: '2v2. Press A when your oar meter is in the green. Stroke together for a boost. Lean to dodge rocks.',
     memory: 'Take turns flipping two cards. Find a pair and go again. Most pairs wins.',
     cake: 'Press A to drop the sliding layer. Overhang gets cut off. Tallest cake wins.',
