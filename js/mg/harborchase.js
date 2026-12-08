@@ -17,7 +17,7 @@
 
   MG.def({
     id: 'harborchase', name: 'Harbor Chase', type: 'Duel', mode: 'duel', controls: 'Move/climb + A punch + B bottle (Brute)', dur: 0,
-    rows: [['stick', 'Walk, UP / DOWN on ladders'], ['a', 'Punch — Runner: smash bottles, pull cranks · Brute: hold UP/DOWN to punch through the floor'], ['b', 'Brute only: throw a bottle · DOWN + B drops through the floor']],
+    rows: [['stick', 'Walk · UP / DOWN on ladders · LEFT / RIGHT near a floor steps off'], ['a', 'Punch — Runner: smash bottles, pull cranks · Brute: hold UP/DOWN to punch through the floor'], ['b', 'Brute only: throw a bottle · DOWN + B drops through the floor']],
     how: 'One of you is the RUNNER, the other the BRUTE — and you swap at half time. RUNNER: catch the stars the lighthouse keeper tosses down before they sink into the sea (+1 each). Punch a crank (⚙️) to drop a sandbag down its column and flatten a Brute underneath. Grab the 🥬 spinach can: for a few seconds the Brute can\'t catch you — PUNCH it (A) to send it flying off the pier into the sea (+5). BRUTE: catch the Runner (+3) by touching them, punching, or punching THROUGH the floor (hold UP or DOWN + A) when they\'re right above or below you. Throw bottles (B) along the floor and drop straight down a level (DOWN + B). Every star that sinks is +1 for you. Highest total after both halves wins!',
     wins: 'Most points after both halves.',
     init(m, S) { S.on = DU.pair(m); S.role = Math.random() < 0.5 ? 0 : 1; S.pts = [0, 0]; S.half = 0; S.wait = 2.6; S.ht = HALF; this.reset(S); },
@@ -29,7 +29,11 @@
       const a = m.axis(i), ax = Math.abs(a.x) > 0.3 ? Math.sign(a.x) : 0, ay = Math.abs(a.y) > 0.5 ? Math.sign(a.y) : 0;
       if (e.drop) { e.vy += 1600 * dt; e.y += e.vy * dt; if (e.y >= FY[e.f]) { e.y = FY[e.f]; e.drop = false; e.vy = 0; } return; }
       if (lock) return;
-      if (e.lad) { const L = e.lad, yTop = FY[L.f + 1], yBot = FY[L.f]; e.y += ay * cs * dt;
+      if (e.lad) { const L = e.lad, yTop = FY[L.f + 1], yBot = FY[L.f];
+        // step off sideways: push LEFT / RIGHT (more than up/down) near a floor and you hop onto it — no pixel-perfect stops
+        if (ax && Math.abs(a.x) >= Math.abs(a.y) * 0.8) { const nf = e.y - yTop < yBot - e.y ? L.f + 1 : L.f;
+          if (Math.abs(e.y - FY[nf]) < 44) { e.y = FY[nf]; e.f = nf; e.lad = null; e.face = ax; e.x = clamp(e.x + ax * sp * dt, XL, XR); return; } }
+        e.y += ay * cs * dt;
         if (e.y <= yTop) { e.y = yTop; e.f = L.f + 1; e.lad = null; } else if (e.y >= yBot) { e.y = yBot; e.f = L.f; e.lad = null; } return; }
       if (ay) { const L = this.ladAt(e, ay); if (L) { e.lad = L; e.x = L.x; e.y += ay * 2; return; } }
       if (ax) { e.face = ax; e.x = clamp(e.x + ax * sp * dt, XL, XR); }
