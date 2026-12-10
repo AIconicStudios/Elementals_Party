@@ -727,18 +727,23 @@ const Board = {
     g.restore();
   },
   drawPrompt(g, P, t) {
-    const p = this.game.P(P.i), n = P.options.length, w = 560, rowH = 40, h = 64 + n * rowH + 30, x = 640 - w / 2, y = 700 - h;
+    const p = this.game.P(P.i), n = P.options.length, w = 560, rowH = 40, h = 64 + n * rowH + 30, x = 640 - w / 2;
+    // the panel rises into place when it opens; the highlight glides between rows
+    if (P._open === undefined) P._open = t; const op = Math.min(1, (t - P._open) / 0.22), ease = 1 - Math.pow(1 - op, 3), y = 700 - h + (1 - ease) * 60;
+    const dtp = Math.min(0.1, Math.max(0, t - (P._lt === undefined ? t : P._lt))); P._lt = t; if (P._hy === undefined) P._hy = P.sel; P._hy += (P.sel - P._hy) * (1 - Math.exp(-dtp * 18));
+    g.save(); g.globalAlpha *= 0.3 + 0.7 * ease;
     g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 18; g.fillStyle = 'rgba(24,12,52,0.9)'; Shell.rr(g, x, y, w, h, 20); g.fill(); g.restore();
     g.strokeStyle = p.color; g.lineWidth = 3; Shell.rr(g, x, y, w, h, 20); g.stroke();
     Shell.text(g, P.title, 640, y + 38, 21, '#ffe680');
     P.options.forEach((o, k) => {
       const yy = y + 58 + k * rowH, on = k === P.sel;
-      if (on) { g.fillStyle = 'rgba(255,255,255,0.14)'; Shell.rr(g, x + 16, yy, w - 32, rowH - 4, 12); g.fill(); g.strokeStyle = p.color; g.lineWidth = 2; Shell.rr(g, x + 16, yy, w - 32, rowH - 4, 12); g.stroke(); }
+      if (k === 0) { const hy = y + 58 + P._hy * rowH; g.fillStyle = 'rgba(255,255,255,0.14)'; Shell.rr(g, x + 16, hy, w - 32, rowH - 4, 12); g.fill(); g.strokeStyle = p.color; g.lineWidth = 2; Shell.rr(g, x + 16, hy, w - 32, rowH - 4, 12); g.stroke(); }
       Shell.text(g, (on ? '▶ ' : '') + o.label, x + 32, yy + 26, 18, o.off ? 'rgba(255,255,255,0.35)' : on ? '#fff' : '#d8d0f0', 'left');
       if (p.human && P.bot === undefined) Shell.hit(x + 16, yy, w - 32, rowH - 4, () => { if (!o.off && this.ui.prompt === P) { this.ui.prompt = null; P.res(o.value); } }, () => { P.sel = k; });
     });
     const d = P.options[P.sel] && P.options[P.sel].desc; if (d) Shell.text(g, d, 640, y + h - 12, 14, '#c8b8ff');
     if (P.bot !== undefined) Shell.text(g, `${p.name} is thinking…`, 640, y - 10, 15, '#fff');
+    g.restore();
   },
   drawDie(g, D, t) {
     const p = this.game.P(D.i), T = this.toScreen(this.tok[D.i].x, this.tok[D.i].y), x = T.x, y = Math.max(140, T.y - 170 * this.camZ) - (D.state === 'land' ? Math.sin(Math.min(1, D.t / 0.3) * Math.PI) * 20 : D.state === 'tumble' ? Math.sin(D.t * 14) * 10 : Math.sin(t * 8) * 6);

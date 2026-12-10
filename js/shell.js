@@ -465,12 +465,13 @@ const Shell = {
     this.tab = this.tab || 0; this.bsel = this.bsel || 0;
     if (this.any('lb') || this.any('x')) { this.tab = (this.tab + CATS.length - 1) % CATS.length; this.bsel = 0; Sfx.tone(700, 0.04, 'triangle', 0.04); }
     if (this.any('rb') || this.any('y')) { this.tab = (this.tab + 1) % CATS.length; this.bsel = 0; Sfx.tone(700, 0.04, 'triangle', 0.04); }
-    const list = this.listFor(this.tab), cols = 4;
+    const list = this.listFor(this.tab), cols = 4, bsel0 = this.bsel;
     if (this.any('left')) this.bsel = Math.max(0, this.bsel - 1);
     if (this.any('right')) this.bsel = Math.min(list.length - 1, this.bsel + 1);
     if (this.any('up')) this.bsel = Math.max(0, this.bsel - cols);
     if (this.any('down')) this.bsel = Math.min(list.length - 1, this.bsel + cols);
     if (this.bsel >= list.length) this.bsel = Math.max(0, list.length - 1);
+    if (this.bsel !== bsel0) { Sfx.tone(880, 0.03, 'triangle', 0.03); this._bselT = this.t; }
     // tabs
     let tx = 22; g.font = 'bold 15px Georgia';
     CATS.forEach((c, k) => {
@@ -484,12 +485,15 @@ const Shell = {
     if (!list.length) this.text(g, 'No games here yet — coming in the next update!', 500, 320, 24, '#ffe680');
     list.slice(scroll, scroll + cols * rows).forEach((gm, k) => {
       const idx = scroll + k, x = 30 + (k % cols) * (cw + 12), y = top + Math.floor(k / cols) * (chh + 14), on = idx === this.bsel;
+      // the selected card lifts a little (with a small pop when it's picked)
+      g.save(); if (on) { const a = this.t - (this._bselT || -9), sc = 1.035 + (a < 0.25 ? Math.sin(a / 0.25 * Math.PI) * 0.035 : 0); g.translate(x + cw / 2, y + chh / 2); g.scale(sc, sc); g.translate(-(x + cw / 2), -(y + chh / 2)); }
       g.save(); g.shadowColor = on ? '#ffcc33' : 'rgba(0,0,0,0.4)'; g.shadowBlur = on ? 24 : 8; g.fillStyle = '#140a34'; this.rr(g, x, y, cw, chh, 14); g.fill(); g.restore();
       const im = this.thumbImg(gm.id);
       g.save(); this.rr(g, x + 6, y + 6, cw - 12, 124, 10); g.clip(); if (im && im.complete && im.naturalWidth) g.drawImage(im, x + 6, y + 6, cw - 12, 124); else { g.fillStyle = '#2d1f66'; g.fillRect(x, y, cw, 130); this.text(g, '…', x + cw / 2, y + 74, 30, '#887', 'center', 'bold', null); } g.restore();
       if (gm.mode && gm.mode !== 'ffa') { g.fillStyle = '#ff5a5a'; this.rr(g, x + 10, y + 10, 64, 22, 10); g.fill(); this.text(g, ({ '2v2': '2 vs 2', '1v3': '1 vs 3', duel: 'Duel' }[gm.mode] || gm.mode), x + 42, y + 26, 13, '#fff', 'center', 'bold', null); }
       this.text(g, gm.name, x + cw / 2, y + chh - 14, gm.name.length > 20 ? 15 : 18, on ? '#ffe680' : '#fff', 'center', 'bold');
       g.strokeStyle = on ? '#ffcc33' : 'rgba(255,255,255,0.15)'; g.lineWidth = on ? 4 : 2; this.rr(g, x, y, cw, chh, 14); g.stroke();
+      g.restore();
       this.hit(x, y, cw, chh, () => { if (this.bsel === idx) this.startFree(gm); else this.bsel = idx; });
     });
     if (list.length > cols * rows) { const pages = Math.ceil(list.length / cols); this.text(g, `▲▼ row ${Math.floor(this.bsel / cols) + 1} of ${pages}`, 520, 640, 16, '#cdbff5', 'center', 'bold', null); }

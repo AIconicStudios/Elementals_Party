@@ -209,7 +209,9 @@ const TG = (() => {
       let last = ch.top - 1;
       for (let k = ch.top; k < ch.opts.length; k++) { if (yy + H[k] - 6 > bottom - descH && k > ch.sel) break; if (yy + H[k] - 6 > bottom) break;
         const o = ch.opts[k], on = k === ch.sel, hh = H[k] - 6;
-        g.fillStyle = o.off ? 'rgba(255,255,255,0.05)' : on ? colOf(ch.pi) : 'rgba(255,255,255,0.1)'; rr(g, x + 12, yy, w - 24, hh, 10); g.fill(); if (on) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+        // the newly selected row pops out a little
+        const nowS = performance.now() / 1000; if (ch._ls !== ch.sel) { ch._ls = ch.sel; ch._st = nowS; } const bp = on ? Math.sin(Math.min(1, (nowS - ch._st) / 0.2) * Math.PI) * 4 : 0;
+        g.fillStyle = o.off ? 'rgba(255,255,255,0.05)' : on ? colOf(ch.pi) : 'rgba(255,255,255,0.1)'; rr(g, x + 12 - bp, yy - bp * 0.5, w - 24 + bp * 2, hh + bp, 10); g.fill(); if (on) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
         L2[k].forEach((ln, q) => T(g, ln, x + 24, yy + 21 + q * 18, 14, o.off ? 'rgba(255,255,255,0.35)' : '#fff')); yy += H[k]; last = k; }
       if (last < ch.opts.length - 1) T(g, `▼ ${ch.opts.length - 1 - last} more`, x + w - 16, Math.min(yy + 10, bottom + 4), 11, '#c8c0ff', 'right');
       const o = ch.opts[ch.sel]; if (o && o.desc) wrap(g, o.desc, x + 16, yy + 12, w - 32, 17, 13, '#c8c0ff');
