@@ -292,8 +292,8 @@ MG.def({
 // both teammates push in a steady rhythm at the start, then each leans into the curves when the sign reaches the marker
 MG.def({
   id: 'bobsled', name: 'Bobsled Run', type: 'Race', mode: '2v2', sport: true, controls: 'Move + A & B', dur: 0,
-  rows: [['a', 'Push: tap A on the beat'], ['lr', 'Lean into curves']],
-  how: 'Team race down the ice! At the start BOTH teammates push: tap A each time the marker crosses the green zone. Then jump in and lean: when a curve arrow reaches your marker, press that direction (LEFT or RIGHT). Each teammate leans for themselves — two good leans keep the sled flying, a miss scrapes the wall.',
+  rows: [['a', 'Push: A and B in turn, steady'], ['lr', 'Lean into curves']],
+  how: 'Team race down the ice! At the start BOTH teammates push: press A and B one after the other in a steady rhythm. Then jump in and lean: when a curve arrow reaches your marker, press that direction (LEFT or RIGHT). Each teammate leans for themselves — two good leans keep the sled flying, a miss scrapes the wall.',
   wins: 'First sled to the finish.',
   LEN: 100,
   init(m, S) {

@@ -24,7 +24,7 @@
 
   // ---- 1) 100m dash
   const dash = {
-    name: '100m Dash', icon: '🏃', how: 'Wait for GO — a false start freezes you! Then run: tap A each time the marker crosses the green zone of your beat bar. Taps in time keep you at full speed — no mashing needed.',
+    name: '100m Dash', icon: '🏃', how: 'Wait for GO — a false start freezes you! Then run by pressing A and B one after the other, like left and right feet. A STEADY rhythm is what makes you fast — slow and even beats frantic mashing. Pressing the same button twice makes you stumble.',
     init(m, S, T) { T.p = [0, 1, 2, 3].map(() => ({ d: 0, v: 0, fin: 0, pen: 0, lastKey: null, fs: false })); T.go = 2.4; T.rate = [0, 1, 2, 3].map(() => R.range(6.8, 8.6)); },
     update(m, S, T, dt, t) {
       tickMsgs(T, dt);
@@ -55,7 +55,7 @@
         MGH.text(g, `${P.v.toFixed(1)} m/s`, 56, L.y1 - 14, 13, '#fff', 'center'); if (!P.fin) MGM.drawCadence(g, 210, L.y0 + 30, P, 92);
       }
       drawMsgs(g, T, i => 110 + Math.min(100, T.p[i].d) * 10.8);
-      if (S.phase === 'play') { countdown(g, t, T.go); if (t > T.go && t < T.go + 4) MGH.label(g, 'Tap A on the beat — in the green zone!', 640, 150, 22, '#fff'); }
+      if (S.phase === 'play') { countdown(g, t, T.go); if (t > T.go && t < T.go + 4) MGH.label(g, 'A, B, A, B… keep it STEADY — rhythm beats speed!', 640, 150, 22, '#fff'); }
     },
   };
 

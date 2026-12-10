@@ -140,8 +140,8 @@ MG.def({
 // ======================================================================== RELAY RACE (2 vs 2)
 MG.def({
   id: 'relay', name: 'Relay Race', type: 'Race', mode: '2v2', sport: true, controls: 'A & B buttons', dur: 0,
-  rows: [['a', 'Run: tap A on the beat'], ['b', 'Waiting: press A to grab the baton']],
-  how: 'Two legs, two runners per team. The first runner sprints by tapping A on the beat (the green zone). Their teammate waits in the yellow zone and presses A to grab the baton as the runner arrives — too early and you have to wait, too late and the runner has to slow down. Then the second runner sprints home!',
+  rows: [['a', 'Run: A and B in turn (steady!)'], ['b', 'Waiting: press A to grab the baton']],
+  how: 'Two legs, two runners per team. The first runner sprints by pressing A and B one after the other in a STEADY rhythm. Their teammate waits in the yellow zone and presses A to grab the baton as the runner arrives — too early and you have to wait, too late and the runner has to slow down. Then the second runner sprints home!',
   wins: 'First team across the line.',
   LEN: 100, ZONE: [46, 54],
   init(m, S) { S.go = 2; S.t = 0; S.tm = [0, 1].map(tm => { const mem = [0, 1, 2, 3].filter(i => m.teamOf(i) === tm); return { mem, leg: 0, d: 0, v: 0, fin: 0, pass: -1, msg: '', msgT: 0 }; }); S.P = [0, 1, 2, 3].map(() => ({ lastKey: null })); },

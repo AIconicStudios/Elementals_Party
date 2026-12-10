@@ -4,7 +4,7 @@
 //    Dodge it and you counter-strike; four counters topple the Titan, three hits and you fall.
 //  • Final "The Eliminator": a side-scrolling course (each lane has its own camera, so nothing is cramped):
 //    SPRINT (hold A) → BALANCE BEAM (LB / RB) → BUTTON GATE (press the button shown: A, B or X) →
-//    AUTO-RUN (jump hurdles and swinging logs with A) → TIRE HOP (A) → TREADMILL (tap A on the beat).
+//    AUTO-RUN (jump hurdles and swinging logs with A) → TIRE HOP (A) → TREADMILL (steady A, B, A, B…).
 (() => {
   const G = MG.byId.gladiators; if (!G || !G.stages) return;
   const titanDraw = (g, x, y, r, mood, o = {}) => Char.npc(g, x, y, r, 'guard', Object.assign({ hat: 'helmet', mood, seed: 9 }, o));
@@ -64,11 +64,11 @@
   };
 
   // ------------------------------------------------------------------ final: The Eliminator (side-scrolling lanes)
-  const SEC = [{ to: 14, k: 'sprint', name: 'SPRINT — hold A' }, { to: 36, k: 'beam', name: 'BALANCE — LB / RB' }, { to: 46, k: 'net', name: 'CARGO NET — stick to climb' }, { to: 70, k: 'run', name: 'JUMP THE OBSTACLES — A' }, { to: 82, k: 'tires', name: 'TIRE HOP — A' }, { to: 100, k: 'tread', name: 'TREADMILL — tap A on the beat' }];
+  const SEC = [{ to: 14, k: 'sprint', name: 'SPRINT — hold A' }, { to: 36, k: 'beam', name: 'BALANCE — LB / RB' }, { to: 46, k: 'net', name: 'CARGO NET — stick to climb' }, { to: 70, k: 'run', name: 'JUMP THE OBSTACLES — A' }, { to: 82, k: 'tires', name: 'TIRE HOP — A' }, { to: 100, k: 'tread', name: 'TREADMILL — A, B, A, B' }];
   const OBS = [{ x: 49, k: 'hurdle' }, { x: 53, k: 'log' }, { x: 57, k: 'hurdle' }, { x: 61, k: 'log' }, { x: 64.5, k: 'hurdle' }, { x: 67.5, k: 'log' }];
   const TIRES = [72, 74.5, 77, 79.5], PX = 46, KEYS = ['a', 'b', 'x'];
   const elim = {
-    name: 'The Eliminator', icon: '🏁', how: 'The final side-scrolling course — the points leader starts first! SPRINT: hold A. BEAM: LB / RB to stay centred as gusts push you. CARGO NET: use the stick to climb freely — UP, DOWN, LEFT and RIGHT across the net, steering around the holes (some ropes snap as you get close!). OBSTACLES: you run by yourself — press A to jump hurdles and swinging logs. TIRES: A to hop each tire. TREADMILL: tap A on the beat to the finish!',
+    name: 'The Eliminator', icon: '🏁', how: 'The final side-scrolling course — the points leader starts first! SPRINT: hold A. BEAM: LB / RB to stay centred as gusts push you. CARGO NET: use the stick to climb freely — UP, DOWN, LEFT and RIGHT across the net, steering around the holes (some ropes snap as you get close!). OBSTACLES: you run by yourself — press A to jump hurdles and swinging logs. TIRES: A to hop each tire. TREADMILL: steady A, B, A, B to the finish!',
     init(m, S, T) { const lead = Math.max(...S.pts); T.p = [0, 1, 2, 3].map(i => ({ x: 0, v: 0, delay: (lead - S.pts[i]) * 0.5, bal: 0, bv: 0, gust: 0, gT: R.range(1.2, 2.2), gw: 0, fall: 0, jump: 0, fin: 0, msgK: '', need: null, slip: 0, react: 0, hits: new Set(), cam: 0, row: 1, rt: 1, nf: 0, back: 0, holes: this.holes() })); },
     holes() { const H = []; for (let x = 37.2; x < 45.5; x += R.range(1.05, 1.4)) { const r = R.int(0, 2); H.push({ x, row: r, snap: Math.random() < 0.35, fr: 0, open: false }); if (Math.random() < 0.3) H.push({ x: x + 0.1, row: (r + R.int(1, 2)) % 3, snap: Math.random() < 0.5, fr: 0, open: false }); } H.forEach(h => { h.open = !h.snap; }); return H; },
     sec(P) { return SEC.find(s => P.x < s.to) || SEC[SEC.length - 1]; },

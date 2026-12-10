@@ -172,8 +172,8 @@ MG.def({
 // ======================================================================== ICE CURLING (2 vs 2)
 MG.def({
   id: 'curling', name: 'Ice Curling', type: 'Skill', mode: '2v2', sport: true, controls: 'Move + A & B', dur: 0,
-  rows: [['lr', 'Thrower: aim'], ['a', 'Thrower: hold & release'], ['b', 'Sweeper: tap A on the beat']],
-  how: 'Teams take turns sliding stones toward the target at the top. THROWER: point LEFT/RIGHT to aim, HOLD A to build power and let go to slide. TEAMMATE: while your stone slides, tap A on the beat to SWEEP — it glides further and straighter. After eight stones, the team with the stone closest to the centre scores a point for each of its stones closer than the other team\'s best.',
+  rows: [['lr', 'Thrower: aim'], ['a', 'Thrower: hold & release'], ['b', 'Sweeper: A and B in turn']],
+  how: 'Teams take turns sliding stones toward the target at the top. THROWER: point LEFT/RIGHT to aim, HOLD A to build power and let go to slide. TEAMMATE: while your stone slides, press A and B one after the other in a steady rhythm to SWEEP — it glides further and straighter. After eight stones, the team with the stone closest to the centre scores a point for each of its stones closer than the other team\'s best.',
   wins: 'Most points after the end.',
   CX: 640, TY: 160, house: 120,
   init(m, S) { S.k = 0; S.stones = []; S.order = []; const t0 = [0, 1, 2, 3].filter(i => m.teamOf(i) === 0), t1 = [0, 1, 2, 3].filter(i => m.teamOf(i) === 1); for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) { S.order.push(t0[k]); S.order.push(t1[k]); } S.ph = 'aim'; S.aim = 0; S.hold = 0; S.pt = 0; S.sw = [0, 1, 2, 3].map(() => ({ lastKey: null })); },
