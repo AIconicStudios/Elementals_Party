@@ -21,7 +21,8 @@ const MG = {
   TEAMC: ['#ff5a5a', '#4f8dff'], TEAMN: ['Red', 'Blue'],
   makeCtx(game, players, opts = {}) {
     const m = {
-      teams: opts.teams || null, mode: opts.mode || game.mode || 'ffa',
+      // a team game started without a line-up (shouldn't happen from the menus) still gets sensible default teams
+      teams: opts.teams || ((opts.mode || game.mode) === '2v2' ? [0, 0, 1, 1] : (opts.mode || game.mode) === '1v3' ? [0, 1, 1, 1] : null), mode: opts.mode || game.mode || 'ffa',
       // duels: the two players on teams 0 and 1 face off, everyone else watches (team -1)
       duel: (opts.mode || game.mode) === 'duel' ? (() => { const t = opts.teams || [0, 1, -1, -1]; return [t.indexOf(0), t.indexOf(1)]; })() : null,
       teamOf(i) { return this.teams ? this.teams[i] : i; },
@@ -206,6 +207,7 @@ const MG = {
           // no timer: practise as long as you like; a finished practice game simply starts again
           if (pm.done) { pm = this.makeCtx(game, players, opts); pm.practice = true; pS = {}; game.init(pm, pS); MGH.pop('Again!', 640, 300, '#ffe680', 40); }
           this.drawPractice(g, m, 0, skip, false);
+          if (phaseT < 0.3) this.softIn(g, phaseT / 0.3);
           if (skip.every(v => v)) {
             // fresh start for the real thing
             m = this.makeCtx(game, players, opts); S = {}; game.init(m, S);
@@ -214,6 +216,7 @@ const MG = {
           }
         } else if (phase === 'count') {
           this.drawGame(g, game, m, S, dt);
+          if (phaseT < 0.3) this.softIn(g, phaseT / 0.3);
           if (phaseT < 0.9) { this.bigText(g, 'READY?', '#9fe0ff', phaseT, 110); if (phaseT - dt <= 0) { Sfx.tone(660, 0.25, 'triangle', 0.06, 200); Voice.announce('Ready?'); } }
           else {
             const q = phaseT - 0.9, n = 3 - Math.floor(q / 0.6);
@@ -382,6 +385,8 @@ const MG = {
     this.hud(m, S, game, g);
   },
 
+  // a soft fade in from dark between phases (card → practice → countdown): no hard cuts
+  softIn(g, k) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.pow(1 - Math.min(1, Math.max(0, k)), 1.5) * 0.9; g.fillStyle = '#120a28'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); },
   // live bot-played preview of a minigame, shown on its intro card
   makeDemo(game, players) {
     if (!this.demoCanvas) { this.demoCanvas = document.createElement('canvas'); this.demoCanvas.width = 1280; this.demoCanvas.height = 720; }

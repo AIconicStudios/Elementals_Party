@@ -103,6 +103,8 @@ const Shell = {
     g.setTransform(1, 0, 0, 1, 0, 0);
     this.bg(g);
     const fn = this['scr_' + this.screen]; if (fn) fn.call(this, g, dt);
+    // every screen change fades in softly from the dark purple (no hard cut)
+    if (this.st < 0.24) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.pow(1 - this.st / 0.24, 1.6) * 0.85; g.fillStyle = '#1a0e3a'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
     // mouse: hover moves the selection, a click activates
     if (this.mouse.click) {
       this.mouse.click = false;
@@ -136,7 +138,10 @@ const Shell = {
   },
   panel(g, x, y, w, h, col = 'rgba(20,10,50,0.72)', edge = 'rgba(255,255,255,0.18)') { g.save(); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 18; g.shadowOffsetY = 6; g.fillStyle = col; this.rr(g, x, y, w, h, 22); g.fill(); g.restore(); g.strokeStyle = edge; g.lineWidth = 2; this.rr(g, x, y, w, h, 22); g.stroke(); },
   button(g, x, y, w, h, label, on, col = '#ffcc33', sub) {
-    const k = on ? 1 + 0.03 * Math.sin(this.t * 8) : 1;
+    // a freshly selected button pops a little, then settles into the gentle pulse
+    const B = this._btnOn || (this._btnOn = new Map()), key = label + '@' + x + ',' + y;
+    let pop = 0; if (on) { const e = B.get(key); if (!e || this.t - e.seen > 0.1) B.set(key, { since: this.t, seen: this.t }); else e.seen = this.t; const a = this.t - B.get(key).since; pop = a < 0.3 ? Math.sin(a / 0.3 * Math.PI) * 0.07 : 0; if (B.size > 300) B.clear(); }
+    const k = on ? 1 + 0.03 * Math.sin(this.t * 8) + pop : 1;
     g.save(); g.translate(x + w / 2, y + h / 2); g.scale(k, k); g.translate(-w / 2, -h / 2);
     g.save(); g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = on ? 22 : 10; g.shadowOffsetY = 5;
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, on ? Char.shade(col, 0.35) : '#4a3a8a'); gr.addColorStop(1, on ? col : '#2d2166');
@@ -611,7 +616,17 @@ const Shell = {
         this.text(g, game.fmt ? game.fmt(res.scores[i]) : String(Math.round(res.scores[i] * 100) / 100), 600, y + 46, 22, '#fff', 'center', '', null);
         if (ch && L.stars) this.text(g, L.stars[i] ? '+' + '★'.repeat(L.stars[i]) : '', 720, y + 48, 26, '#ffd34d', 'center', 'bold');
       });
-      if (!ch) { const w = order[0]; this.panel(g, 820, 110, 420, 330); Char.win(g, 1010, 250, 70, this.seats[w].char, this.t); this.text(g, `${ELEMENTS[this.seats[w].char].mascot} wins!`, 1030, 420, 26, ELEMENTS[this.seats[w].char].color); }
+      if (!ch) { this.panel(g, 820, 110, 420, 330);
+        // every gold medallist celebrates: a team win shows the whole team, a tie shows everyone who tied
+        const W = order.filter(i => place[i] === 1), n = W.length, T = L.opts.teams, name = i => ELEMENTS[this.seats[i].char].mascot;
+        if (n === 1) { Char.win(g, 1010, 250, 70, this.seats[W[0]].char, this.t); this.text(g, `${name(W[0])} wins!`, 1030, 420, 26, ELEMENTS[this.seats[W[0]].char].color); }
+        else {
+          const rr = n === 2 ? 50 : 36, gap = n === 2 ? 180 : 125;
+          W.forEach((i, k) => Char.win(g, 1030 + (k - (n - 1) / 2) * gap - rr * 0.3, 270, rr, this.seats[i].char, this.t + k * 0.4));
+          const team = T && W.every(i => T[i] === T[W[0]]);
+          const msg = team ? `Team ${MG.TEAMN[T[W[0]]]} wins!` : n === 2 ? `${name(W[0])} & ${name(W[1])} tie!` : `${n}-way tie!`;
+          this.text(g, msg, 1030, 420, 26, team ? MG.TEAMC[T[W[0]]] : '#ffe680');
+        } }
       if (ch && this.ch) {
         this.panel(g, 820, 110, 420, 330); this.text(g, 'Challenge standings', 1030, 150, 22, '#ffe680');
         const pts = this.ch.pts; [0, 1, 2, 3].sort((a, b) => pts[b] - pts[a] || a - b).forEach((i, k) => { this.hero(g, 870, 200 + k * 62, 20, this.seats[i].char, { t: this.t + i }); this.text(g, ELEMENTS[this.seats[i].char].mascot, 910, 208 + k * 62, 22, ELEMENTS[this.seats[i].char].color, 'left', 'bold'); this.text(g, '★ ' + pts[i], 1180, 208 + k * 62, 24, '#ffd34d', 'center', 'bold'); });
