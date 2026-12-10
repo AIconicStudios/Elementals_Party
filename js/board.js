@@ -579,7 +579,9 @@ const Board = {
     const hw = 640 / this.camZ, hh = 360 / this.camZ; const X = BD.BX || { x0: 0, x1: BD.W, y0: 0, y1: BD.H }, mx = (X.x0 + X.x1) / 2, my = (X.y0 + X.y1) / 2; this.cam.x = clamp(this.cam.x, Math.min(mx, X.x0 + hw - 40), Math.max(mx, X.x1 - hw + 40)); this.cam.y = clamp(this.cam.y, Math.min(my, X.y0 + hh - 60), Math.max(my, X.y1 - hh + 60));
     // tokens
     this.tok.forEach((T, i) => {
-      if (T.to) { T.hopT += dt / (0.24 * this.sp()); const q = Math.min(1, T.hopT); T.x = T.from.x + (T.to.x - T.from.x) * q; T.y = T.from.y + (T.to.y - T.from.y) * q; T.hop = Math.sin(q * Math.PI) * 26; if (q >= 1) { T.to = null; T.hop = 0; const r = T.res; T.res = null; r && r(); } }
+      // eased hop: a quick push off, a float at the top, a soft landing that squashes for a moment
+      if (T.to) { T.hopT += dt / (0.26 * this.sp()); const q = Math.min(1, T.hopT), e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2; T.x = T.from.x + (T.to.x - T.from.x) * e; T.y = T.from.y + (T.to.y - T.from.y) * e; T.hop = Math.sin(q * Math.PI) * 28; if (q >= 1) { T.to = null; T.hop = 0; T.land = 1; const r = T.res; T.res = null; r && r(); } }
+      if (T.land) T.land = Math.max(0, T.land - dt / 0.22);
     });
     this.floats.forEach(f => f.t += dt); this.floats = this.floats.filter(f => f.t < 1.4);
     this.pulseT = Math.max(0, this.pulseT - dt * 1.5);
@@ -656,11 +658,17 @@ const Board = {
     this.drawUI(g, t);
     if (this.paused) this.drawPause(g);
   },
+  // tokens sharing a space slide aside (and back together) instead of jumping
+  stackOff(T, ox, oy) { const now = this.t || 0, dt = Math.min(0.1, Math.max(0, now - (T.sot === undefined ? now : T.sot))); T.sot = now;
+    if (T.sox === undefined) { T.sox = ox; T.soy = oy; } const k = 1 - Math.exp(-dt * 12); T.sox += (ox - T.sox) * k; T.soy += (oy - T.soy) * k; return { x: T.sox, y: T.soy }; },
   drawToken(g, p, x, y, hop, t, face = 1) {
     const cur = this.current === p.i, s = 72;
     const sh = g.createRadialGradient(x + 8, y + 6, 2, x + 8, y + 6, 32 - hop * 0.2); sh.addColorStop(0, 'rgba(0,0,0,0.42)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.beginPath(); g.ellipse(x + 8, y + 6, 32 - hop * 0.2, 11, 0, 0, 7); g.fill();
     if (cur) { MGH.glow(g, x, y + 2, 44, p.color + '55'); g.strokeStyle = p.color; g.lineWidth = 4; g.beginPath(); g.ellipse(x, y + 2, 38 + Math.sin(t * 6) * 3, 15, 0, 0, 7); g.stroke(); }
     g.save();
+    // squash and stretch: squat on landing, stretch tall in the air
+    { const T = this.tok && this.tok[p.i], land = T && T.land ? Math.sin(T.land * Math.PI) : 0, air = T && T.to ? Math.sin(Math.min(1, T.hopT) * Math.PI) : 0, sq = land * 0.13 - air * 0.06;
+      if (sq) { g.translate(x, y - hop); g.scale(1 + sq, 1 - sq); g.translate(-x, -(y - hop)); } }
     Char.draw(g, x, y - 68 - hop + Math.sin(t * 2.4 + p.i) * 1.5, s * 0.62, p.el.id, p.color, { mood: MGH.persona(p.mood || (cur ? 'happy' : 'neutral'), p.el.id), seed: p.i * 1.7, look: { x: face * 0.6, y: 0.2 }, t: t + p.i, walk: hop > 0 ? 1 : 0, noShadow: true });
     g.restore();
     if (cur) { const ay = y - 162 - hop + Math.sin(t * 5) * 4; g.fillStyle = p.color; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 12, ay); g.lineTo(x + 12, ay); g.lineTo(x, ay + 14); g.closePath(); g.fill(); g.stroke(); }

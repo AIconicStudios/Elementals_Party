@@ -51,7 +51,13 @@
   }
   function token(g, p, T, t, cur, ox, oy) {
     const x = T.x + ox, y0 = T.y + oy - (T.hop || 0), col = p.color, R = 40, y = y0 - 46;
-    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(T.x + ox, T.y + oy + 6, 38, 13, 0, 0, 7); g.fill();
+    // squash on landing, stretch in the air (the shadow stays put)
+    const land = T.land ? Math.sin(T.land * Math.PI) : 0, air = T.to ? Math.sin(Math.min(1, T.hopT || 0) * Math.PI) : 0, sq = land * 0.14 - air * 0.06;
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(T.x + ox, T.y + oy + 6, 38 * (1 - air * 0.25), 13 * (1 - air * 0.25), 0, 0, 7); g.fill();
+    g.save(); if (sq) { g.translate(x, y0); g.scale(1 + sq, 1 - sq); g.translate(-x, -y0); }
+    const _r = token2(g, p, T, t, cur, ox, oy, x, y0, col, R, y); g.restore(); return _r;
+  }
+  function token2(g, p, T, t, cur, ox, oy, x, y0, col, R, y) {
     if (cur) { const k = 0.5 + 0.5 * Math.sin(t * 6); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.ellipse(T.x + ox, T.y + oy + 4, 50 + k * 6, 18 + k * 2, 0, 0, 7); g.stroke(); }
     g.fillStyle = Char.shade(col, -0.35); g.beginPath(); g.ellipse(x, y + 12, R, R * 0.5, 0, 0, 7); g.fill(); g.fillRect(x - R, y, R * 2, 12);
     g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, y, R - 6, 0, 7); g.fill();
@@ -101,7 +107,7 @@
       g.save(); g.translate(ax, ay); g.rotate(a); g.globalAlpha = o && o.off ? 0.4 : on ? 1 : 0.65; g.fillStyle = on ? '#fff27a' : '#ffffff'; g.strokeStyle = NAVY; g.lineWidth = 6; g.beginPath(); g.moveTo(-26, -20); g.lineTo(10, -20); g.lineTo(10, -38); g.lineTo(48, 0); g.lineTo(10, 38); g.lineTo(10, 20); g.lineTo(-26, 20); g.closePath(); g.fill(); g.stroke(); g.restore(); }); }
     // tokens: round colour chips
     const list = G.players.map((p, i) => ({ p, i, T: this.tok[i] })).sort((a, b) => a.T.y - b.T.y);
-    list.forEach(({ p, i, T }) => { const same = G.players.filter(q => q.pos === p.pos), k = same.indexOf(p), n = same.length; const ox = T.to ? 0 : n > 1 ? (k - (n - 1) / 2) * 56 : 0, oy = T.to ? 0 : n > 1 ? (k % 2) * 14 : 0; token(g, p, T, t, this.current === i, ox, oy); });
+    list.forEach(({ p, i, T }) => { const same = G.players.filter(q => q.pos === p.pos), k = same.indexOf(p), n = same.length; const ox = T.to ? 0 : n > 1 ? (k - (n - 1) / 2) * 56 : 0, oy = T.to ? 0 : n > 1 ? (k % 2) * 14 : 0; const so = this.stackOff(T, ox, oy); token(g, p, T, t, this.current === i, so.x, so.y); });
     // shared effects (coins, stars, reach rings, emotes, floating numbers) without the classic look's water shimmer
     const wf = this.waterFx; this.waterFx = () => {}; if (this.worldFx) this.worldFx(g, t); this.waterFx = wf;
     this.floats.forEach(f => { if (this.drawFloat) this.drawFloat(g, f); });
