@@ -90,7 +90,7 @@
     rocket: 'Mash A for ten seconds to fuel your rocket. Most fuel flies highest.',
     hotpotato: 'Point at a player and press A to throw the bomb. Holding it when it pops = out.',
     shells: 'Follow the gem under the cups, then press the cup\'s button: Y top, B right, A bottom, X left.',
-    bobsled: '2v2. Push: tap A and B in turn. Then press LEFT or RIGHT when each curve arrow reaches your marker.',
+    bobsled: '2v2. Push: tap A on the beat. Then press LEFT or RIGHT when each curve arrow reaches your marker.',
     tightrope: 'Walkers: hold A to walk, LB/RB to lean left/right, B to brace. Fan: pick a rope (up/down), A to blow.',
     dodgeball: '2v2. Run over a ball, A to throw. B to dodge-dive (2 dodges that refill).',
     penalty: '1 vs 3. Shooter and keeper pick secretly: X left, Y middle, B right. Same spot = save. Shooters need 6.',

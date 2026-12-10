@@ -103,7 +103,7 @@
   // ---- 2) barbed-wire crawl: crawl in rhythm, freeze when the flare goes up
   const CRAWL = 40;
   const crawl = {
-    name: 'Barbed Crawl', icon: '🪖', how: 'Night crawl under the wire by pressing A and B in turn (left arm, right arm) in a STEADY rhythm. When a FLARE shoots up, FREEZE! Any move while the field is lit and you are spotted — sent back 4 m.',
+    name: 'Barbed Crawl', icon: '🪖', how: 'Night crawl under the wire by tapping A on the beat — each time the marker crosses the green zone. When a FLARE shoots up, FREEZE! Any move while the field is lit and you are spotted — sent back 4 m.',
     init(m, S, T) { T.p = [0, 1, 2, 3].map(() => ({ d: 0, v: 0, fin: 0, stun: 0, lastKey: null, late: R.range(0.15, 0.45) })); T.go = 2.2; T.fl = 'dark'; T.ft = R.range(2.5, 4); },
     update(m, S, T, dt, t) {
       tickMsgs(T, dt);
