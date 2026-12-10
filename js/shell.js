@@ -253,6 +253,7 @@ const Shell = {
         const NC = ELEMENTS.length; if (e.left) s.cur = (s.cur + NC - 1) % NC; if (e.right) s.cur = (s.cur + 1) % NC;
         if (e.up) s.cur = (s.cur + NC - 11) % NC; if (e.down) s.cur = (s.cur + 11) % NC;
         if (e.left || e.right || e.up || e.down) Sfx.tone(880, 0.03, 'triangle', 0.03);
+        if ((e.y || e.x) && Char.cycleAttire(s.cur, e.y ? 1 : -1)) { s.attT = this.t; Sfx.tone(e.y ? 660 : 560, 0.06, 'triangle', 0.06); Sfx.tone(e.y ? 990 : 840, 0.08, 'sine', 0.04); }
         if (e.a) { if (this.takenBy(s.cur, si) >= 0) Sfx.bad(); else { s.char = s.cur; s.picked = true; Sfx.select(s.char); } }
         if (e.b) { s.dev = null; s.char = null; Sfx.tone(300, 0.1, 'triangle', 0.06); }
       } else {
@@ -271,6 +272,7 @@ const Shell = {
       this.hero(g, p.x + p.w / 2, p.y + 56, 28, c, { mood: tk >= 0 ? 'cheer' : 'happy', t: this.t + c, noShadow: true });
       g.restore();
       this.text(g, ELEMENTS[c].mascot, p.x + p.w / 2, p.y + p.h - 8, 17, '#fff', 'center', 'bold');
+      if (Char.attireCount(c) > 1) { g.fillStyle = 'rgba(20,10,50,0.55)'; this.rr(g, p.x + 5, p.y + 5, 30, 20, 8); g.fill(); this.text(g, '👕' + (Char.attire[c] ? Char.attire[c] + 1 : ''), p.x + 20, p.y + 20, 12, '#fff', 'center', '', null); }
       if (tk >= 0) { g.fillStyle = 'rgba(0,0,0,0.35)'; this.rr(g, p.x, p.y, p.w, p.h, 16); g.fill(); g.fillStyle = SEATC[tk]; this.rr(g, p.x + p.w - 46, p.y + 6, 40, 24, 10); g.fill(); this.text(g, 'P' + (tk + 1), p.x + p.w - 26, p.y + 24, 16, '#fff', 'center', 'bold', null); }
       this.hit(p.x, p.y, p.w, p.h, () => this.mousePick(c));
     }
@@ -294,7 +296,15 @@ const Shell = {
       }
       const c = s.picked ? s.char : s.cur;
       if (s.picked) { s.pickT = s.pickT || this.t; Char.win(g, x + 66, y + 96, 40, c, this.t - s.pickT); } else { s.pickT = 0; this.hero(g, x + 70, y + 102, 44, c, { mood: 'happy', t: this.t + i, look: { x: 0.6, y: 0 } }); }
-      this.text(g, ELEMENTS[c].mascot, x + 190, y + 50, 28, ELEMENTS[c].color, 'center', 'bold');
+      if (Char.attireCount(c) > 1) {
+        const n = Char.attireCount(c), k = (Char.attire[c] || 0), pop = s.attT ? Math.max(0, 1 - (this.t - s.attT) * 4) : 0;
+        g.save(); g.translate(x + 190, y + 18); g.scale(1 + pop * 0.12, 1 + pop * 0.12);
+        g.fillStyle = 'rgba(255,255,255,' + (0.12 + pop * 0.25) + ')'; this.rr(g, -104, -13, 208, 24, 12); g.fill();
+        this.text(g, (s.picked ? '👕 ' : '◀Ⓧ ') + Char.attireName(c) + ' ' + (k + 1) + '/' + n + (s.picked ? '' : ' Ⓨ▶'), 0, 5, 13, '#ffe680', 'center', 'bold', null);
+        g.restore();
+        if (!s.picked) this.hit(x + 86, y + 5, 208, 26, () => { if (Char.cycleAttire(c, 1)) { s.attT = this.t; Sfx.tone(660, 0.06, 'triangle', 0.06); } });
+      }
+      this.text(g, ELEMENTS[c].mascot, x + 190, y + 52, 28, ELEMENTS[c].color, 'center', 'bold');
       this.text(g, ELEMENTS[c].glyph + ' ' + ELEMENTS[c].name, x + 190, y + 78, 17, '#fff', 'center', '', null);
       this.wrap(g, BIO[c], x + 190, y + 102, 170, 18, 14, '#d8ccff', 'center');
       if (s.picked) this.text(g, '✔ READY', x + 190, y + h - 14, 22, '#7f7', 'center', 'bold');
