@@ -306,7 +306,7 @@ const Shell = {
       }
       this.text(g, ELEMENTS[c].mascot, x + 190, y + 52, 28, ELEMENTS[c].color, 'center', 'bold');
       this.text(g, ELEMENTS[c].glyph + ' ' + ELEMENTS[c].name, x + 190, y + 78, 17, '#fff', 'center', '', null);
-      this.wrap(g, BIO[c], x + 190, y + 102, 170, 18, 14, '#d8ccff', 'center');
+      this.wrap(g, BIO[c], x + 192, y + 102, 194, 17, 14, '#d8ccff', 'center');
       if (s.picked) this.text(g, '✔ READY', x + 190, y + h - 14, 22, '#7f7', 'center', 'bold');
       else this.text(g, this.takenBy(c, i) >= 0 ? 'Taken!' : 'Ⓐ pick  Ⓑ leave', x + 190, y + h - 14, 16, this.takenBy(c, i) >= 0 ? '#ff8a8a' : '#fff', 'center', 'bold', null);
     });

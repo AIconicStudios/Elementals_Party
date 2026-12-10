@@ -155,6 +155,7 @@
       g.beginPath(); g.moveTo(-rx * 0.1, -ry * 0.8); g.lineTo(rx * 0.55, -ry * 2.9); g.quadraticCurveTo(rx * 1.2, -ry * 2.2, rx * 1.85, -ry * 2.75); g.quadraticCurveTo(rx * 1.55, -ry * 1.3, rx * 0.8, -ry * 0.55); g.closePath(); g.fill(); g.stroke();
       g.strokeStyle = 'rgba(255,120,140,0.5)'; g.lineWidth = Math.max(0.6, r * 0.02); g.beginPath(); g.moveTo(rx * 0.2, -ry * 1.0); g.lineTo(rx * 0.6, -ry * 2.6); g.moveTo(rx * 0.7, -ry * 0.9); g.lineTo(rx * 1.5, -ry * 2.4); g.stroke(); }
     if (el === 32 && r > 5) this.cape(g, r, 0, 0, t, 5, ['#9a6aff', '#4a1a9a', '#2a0a5a']);
+    if (!Char.OUTFIT[el].custom) return out0(g, r, el); // an alternate attire: a standard outfit style
     g.save(); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.clip(); BODY[el].call(this, g, r, rx, ry, t);
     // soft volume
     const sg = g.createRadialGradient(-rx * 0.4, -ry * 0.5, r * 0.05, 0, 0, rx * 1.1); sg.addColorStop(0, 'rgba(255,255,255,0.22)'); sg.addColorStop(0.6, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(0,0,0,0.22)'); g.fillStyle = sg; g.fillRect(-rx * 1.2, -ry * 1.2, rx * 2.4, ry * 2.4);
