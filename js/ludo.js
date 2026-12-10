@@ -6,8 +6,9 @@
 //  • Go once round, up your coloured home column and into the middle (exact roll needed).
 //  • KILL a rival by landing on it, by COUNTING BACK onto it (from anywhere — out of a home column, back past your own
 //    start, using one roll or several added together) or by a SLIDE: level with it across a lane, middle square empty.
-//    The killer always takes the victim's square and keeps its progress — count back past your own start and the lap is
-//    done: it heads straight up its home column from there.
+//    The killer always takes the victim's square and keeps its progress: 2+ squares behind your start is the end of your
+//    route (straight into your home column next), but the ONE square just behind your start isn't on it — from there
+//    the token goes round again.
 //  • Home columns aren't safe: you can count into a rival's column (or deeper into it) to make a kill. Your token then sits
 //    there and counts back out later. Kill a rival sitting in YOUR column and you're in your home column.
 //  • Each landing kills once: land on a rival OR slide across to one — never both. A slide kill is always a choice.
@@ -56,8 +57,8 @@ const Ludo = (() => {
   // ---------------------------------------------------------------- positions
   // A token's position p (per player pi): -1 = resting in the yard · 0..50 = steps along its own route round the track ·
   // 51..55 = its own home column · 56 = home. Two extra places only reachable by kills:
-  //   PRE (99) = the track square just behind its own start (counting back past the start lands there). A kill there
-  //              counts as having travelled the whole way round, so from it the token heads straight into its home column · 100 + q*5 + d = inside RIVAL q's home column, d squares in (it got there by a kill).
+  //   PRE (99) = the track square just behind its own start (counting back past the start lands there). It is NOT on
+  //              your home route (that turns off 2 squares behind your start), so from it the token goes round again · 100 + q*5 + d = inside RIVAL q's home column, d squares in (it got there by a kill).
   const PRE = 99, colCode = (q, d) => 100 + q * 5 + d, mouth = q => (START[q] + 50) % 52;
   const absOfP = (pi, p) => (p === PRE ? (START[pi] + 51) % 52 : p >= 0 && p <= 50 ? (START[pi] + p) % 52 : -1);
   const colOfP = (pi, p) => (p >= 51 && p <= 55 ? { q: pi, d: p - 51 } : p >= 100 ? { q: Math.floor((p - 100) / 5), d: (p - 100) % 5 } : null);
@@ -65,7 +66,7 @@ const Ludo = (() => {
   const pFromAbs = (pi, a) => { const d = (a - START[pi] + 52) % 52; return d === 51 ? PRE : d; };
   const onBoard = p => p >= 0 && p !== 56;
   // how far along a position is (for the computer players and tie-breaks)
-  const prg = (pi, p) => (p < 0 ? -6 : p === PRE ? 50 : p >= 100 ? pFromAbs(pi, mouth(Math.floor((p - 100) / 5))) : p);
+  const prg = (pi, p) => (p < 0 ? -6 : p === PRE ? 0 : p >= 100 ? pFromAbs(pi, mouth(Math.floor((p - 100) / 5))) : p);
   function cellOf(pi, k) {
     const p = L.P[pi].toks[k], cl = cellP(pi, p); if (!cl) return null;
     const a = absOfP(pi, p); return { c: cl[0], r: cl[1], abs: a >= 0 ? a : undefined, home: a < 0 };
@@ -135,7 +136,7 @@ const Ludo = (() => {
       if (!left) { out.push({ path, ko }); return; }
       const nx = [];
       if (mode === 'in') { const cq = colOfP(pi, cur); if (cq && cq.q !== pi && cq.d < 4) nx.push([colCode(cq.q, cq.d + 1), 'in', true]); }
-      else if (cur === PRE) nx.push([51, 'norm', ko]);
+      else if (cur === PRE) nx.push([0, 'norm', ko]);
       else if (cur >= 100) { const cq = colOfP(pi, cur); nx.push([cq.d > 0 ? colCode(cq.q, cq.d - 1) : pFromAbs(pi, mouth(cq.q)), 'norm', ko]); }
       else if (cur >= 0 && cur < 56) {
         nx.push([cur + 1, 'norm', ko]);
@@ -417,7 +418,7 @@ const Ludo = (() => {
       const v = await choose(pi, '❄️ Who skips their next turn?', opts, () => L.P.filter(Q => Q.i !== pi && !Q.fin).sort((a, b) => prog(b) - prog(a))[0].i);
       L.P[v].frozen = true; await banner(`❄️ ${L.P[v].name} is frozen!`, 'They skip their next turn.', 1200); return {}; }
     if (id === 'shield') { const c = mine(o => o.p >= 0 && o.p !== 56);
-      const v = await choose(pi, '🛡️ Shield which token?', c.map(o => ({ label: `🛡️ Token ${o.k + 1} (${o.p > 50 && o.p < 99 ? "home column" : o.p === PRE ? "lap done — heading home" : o.p >= 100 ? "in a rival column" : `${o.p} steps out`})`, value: o.k, tok: o.k })), () => c.slice().sort((a, b) => b.p - a.p)[0].k);
+      const v = await choose(pi, '🛡️ Shield which token?', c.map(o => ({ label: `🛡️ Token ${o.k + 1} (${o.p > 50 && o.p < 99 ? "home column" : o.p === PRE ? "just behind start" : o.p >= 100 ? "in a rival column" : `${o.p} steps out`})`, value: o.k, tok: o.k })), () => c.slice().sort((a, b) => b.p - a.p)[0].k);
       P.shield[v] = 2; return {}; }
     if (id === 'bomb') { const c = mine(o => o.p >= 1 && o.p <= 50 && !SAFE.has((START[pi] + o.p) % 52));
       const v = await choose(pi, '💣 Plant the bomb under which token?', c.map(o => ({ label: `💣 Under token ${o.k + 1}`, value: o.k, tok: o.k })), () => c.slice().sort((a, b) => threatAt(pi, (START[pi] + b.p) % 52) - threatAt(pi, (START[pi] + a.p) % 52))[0].k);
