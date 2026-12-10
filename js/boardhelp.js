@@ -68,13 +68,22 @@
 
   // pause menu: resume, help, map, quit
   Board.drawPause = function (g) {
-    g.fillStyle = 'rgba(10,6,30,0.7)'; g.fillRect(0, 0, 1280, 720);
-    Shell.text(g, 'Paused', 640, 200, 44, '#ffe680');
-    const opts = ['▶ Resume', '📖 Help', '🗺️ Look at the map', '💾 Save & quit', '🗑️ Quit without saving'], n = opts.length; this.pauseSel = (this.pauseSel || 0) % n;
-    opts.forEach((o, k) => { Shell.button(g, 470, 226 + k * 76, 340, 60, o, this.pauseSel === k, k >= 3 ? '#ff9a9a' : k ? '#9fd8ff' : '#7cf06a'); Shell.hit(470, 226 + k * 76, 340, 60, () => this.pauseDo(k), () => { this.pauseSel = k; }); });
+    g.fillStyle = 'rgba(10,6,30,0.72)'; g.fillRect(0, 0, 1280, 720);
+    Shell.text(g, '⏸ Paused', 640, 96, 44, '#ffe680');
+    // k = what pauseDo does (0 resume, 1 help, 2 map, 3 save & quit, 4 quit); the rest adjust with ◀ ▶
+    const rows = [
+      { label: '▶ Resume', col: '#7cf06a', k: 0 }, { label: '📖 Help', col: '#9fd8ff', k: 1 }, { label: '🗺️ Look at the map', col: '#9fd8ff', k: 2 },
+      ...Shell.quickRows(),
+      { label: '💾 Save & quit', col: '#ff9a9a', k: 3 }, { label: '🗑️ Quit without saving', col: '#ff9a9a', k: 4 },
+    ], n = rows.length; this.pauseSel = (this.pauseSel || 0) % n;
+    const act = o => { if (o.lr) o.lr(1); else this.pauseDo(o.k); };
+    rows.forEach((o, k) => { const y = 124 + k * 66; Shell.button(g, 450, y, 380, 56, o.label, this.pauseSel === k, o.col || '#ffcc33'); Shell.hit(450, y, 380, 56, () => { this.pauseSel = k; act(o); }, () => { this.pauseSel = k; }); });
     if (Shell.any('up')) this.pauseSel = (this.pauseSel + n - 1) % n; if (Shell.any('down')) this.pauseSel = (this.pauseSel + 1) % n;
-    if (Shell.any('a') && performance.now() - this.pauseWall > 250) this.pauseDo(this.pauseSel);
+    const cur = rows[this.pauseSel];
+    if (cur.lr) { const d = Shell.any('left') ? -1 : Shell.any('right') ? 1 : 0; if (d) { cur.lr(d); Sfx.tone(d > 0 ? 990 : 760, 0.05, 'triangle', 0.06); } }
+    if (Shell.any('a') && performance.now() - this.pauseWall > 250) act(cur);
     if (Shell.any('b') && performance.now() - this.pauseWall > 400) this.pauseDo(0);
+    Shell.hints(g, [['A', 'Choose'], ['◀▶', 'Adjust'], ['B', 'Resume']], 706);
   };
   Board.pauseDo = function (k) { this.paused = false; Settings.paused = false; if (k === 1) this.openOverlay('help'); if (k === 2) this.openOverlay('map'); if (k === 3) this.quit(); if (k === 4) { this.quit(); if (typeof BSave !== 'undefined') { const f = BSave.force; BSave.force = true; BSave.clear(); BSave.force = f; } } };
 

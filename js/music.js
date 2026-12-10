@@ -227,7 +227,7 @@ const Music = (() => {
       this.metalBuf = mb;
     },
 
-    level() { return (Settings.music ? 0.5 : 0) * this.duck; },
+    level() { return (Settings.music ? 0.5 * (Settings.musicVol ?? 1) : 0) * this.duck; },
     // a quick dip under each sound effect so the effects always cut through the music
     dip() { const c = this.c; if (!c || !this.dk) return; const now = c.currentTime; if (this._dipT && now - this._dipT < 0.05) return; this._dipT = now; const g = this.dk.gain; g.cancelScheduledValues(now); g.setValueAtTime(Math.max(0.3, g.value), now); g.linearRampToValueAtTime(0.5, now + 0.02); g.linearRampToValueAtTime(1, now + 0.45); },
     isMini(n) { return n === 'mini' || n === 'mini2'; },

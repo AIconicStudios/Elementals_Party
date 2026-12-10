@@ -53,12 +53,14 @@ const Shell = {
     this.ch = rd('ff_challenge', null);
     const set = rd('ff_settings', {});
     if (set.music === false) Settings.music = false; if (set.sound === false) Settings.sound = false; if (set.voice === false) Settings.voice = false; if (set.practice === false) Settings.practice = false;
+    if (typeof set.sfxVol === 'number') Settings.sfxVol = set.sfxVol; if (typeof set.musicVol === 'number') Settings.musicVol = set.musicVol;
+    if (set.shake === false) Settings.shake = false; if (typeof set.speed === 'number') Settings.speed = set.speed;
   },
   save(k) {
     try {
       if (k === 'rec') localStorage.setItem('ff_records', JSON.stringify(this.rec));
       if (k === 'ch') localStorage.setItem('ff_challenge', JSON.stringify(this.ch));
-      if (k === 'set') localStorage.setItem('ff_settings', JSON.stringify({ music: Settings.music, sound: Settings.sound, voice: Settings.voice !== false, practice: Settings.practice !== false }));
+      if (k === 'set') localStorage.setItem('ff_settings', JSON.stringify({ music: Settings.music, sound: Settings.sound, voice: Settings.voice !== false, practice: Settings.practice !== false, sfxVol: Settings.sfxVol, musicVol: Settings.musicVol, shake: Settings.shake !== false, speed: Settings.speed }));
     } catch (e) { /* private window: nothing persists */ }
   },
 
@@ -141,8 +143,8 @@ const Shell = {
     g.fillStyle = gr; this.rr(g, 0, 0, w, h, h / 2.4); g.fill(); g.restore();
     g.strokeStyle = on ? '#fff' : 'rgba(255,255,255,0.25)'; g.lineWidth = on ? 4 : 2; this.rr(g, 0, 0, w, h, h / 2.4); g.stroke();
     g.fillStyle = 'rgba(255,255,255,0.25)'; this.rr(g, 8, 5, w - 16, h * 0.38, h / 4); g.fill();
-    this.text(g, label, w / 2, h / 2 + (sub ? 2 : 10), Math.min(30, h * 0.48), on ? '#2a1450' : '#fff', 'center', 'bold', on ? null : 'rgba(0,0,0,0.5)');
-    if (sub) this.text(g, sub, w / 2, h - 10, 14, on ? '#3a2470' : '#c8bdf0', 'center', '', null);
+    this.text(g, label, w / 2, sub ? h * 0.5 : h / 2 + 10, Math.min(30, h * (sub ? 0.42 : 0.48)), on ? '#2a1450' : '#fff', 'center', 'bold', on ? null : 'rgba(0,0,0,0.5)');
+    if (sub) this.text(g, sub, w / 2, h - 7, 14, on ? '#3a2470' : '#c8bdf0', 'center', '', null);
     g.restore();
   },
   // a round controller-button picture with its letter
@@ -330,7 +332,9 @@ const Shell = {
       const yy = y + k * gap; this.button(g, x, yy, w, h, it.label, k === this.sel, it.col || '#ffcc33', it.sub);
       this.hit(x, yy, w, h, () => { this.sel = k; it.fn(); }, () => { this.sel = k; });
     });
-    if (this.any('a') && items[this.sel]) { Sfx.tone(700, 0.08, 'triangle', 0.07); items[this.sel].fn(); }
+    const cur = items[this.sel];
+    if (cur && cur.lr) { const d = this.any('left') ? -1 : this.any('right') ? 1 : 0; if (d) { cur.lr(d); Sfx.tone(d > 0 ? 990 : 760, 0.05, 'triangle', 0.06); } }
+    if (this.any('a') && cur) { Sfx.tone(700, 0.08, 'triangle', 0.07); (cur.fn || (() => cur.lr && cur.lr(1)))(); }
   },
   scr_menu(g) {
     this.logo(g, 640, 92, 0.62);
@@ -646,47 +650,89 @@ const Shell = {
   },
 
   // ------------------------------------------------------------------ SETTINGS + CONTROLS
+  // sound / music / board speed rows any pause menu can show (◀ ▶ adjusts)
+  quickRows() {
+    const pct = v => `${Math.round(v * 100)}%`, step = (v, d) => Math.round(clamp(v + d * 0.1, 0, 1) * 10) / 10, save = () => this.save('set');
+    const SP = [[1.3, 'Relaxed'], [1, 'Normal'], [0.65, 'Fast'], [0.4, 'Very fast']], si = Math.max(0, SP.findIndex(x => Math.abs(x[0] - Settings.speed) < 0.01));
+    return [
+      { label: `🔊 Sound ◀ ${Settings.sound ? pct(Settings.sfxVol) : 'OFF'} ▶`, lr: d => { Settings.sound = true; Settings.sfxVol = step(Settings.sfxVol, d); if (!Settings.sfxVol) Settings.sound = false; Sfx.applyVol(); save(); } },
+      { label: `🎵 Music ◀ ${Settings.music ? pct(Settings.musicVol) : 'OFF'} ▶`, lr: d => { Settings.music = true; Settings.musicVol = step(Settings.musicVol, d); if (!Settings.musicVol) Settings.music = false; Music.refresh(); save(); } },
+      { label: `⏩ Board speed ◀ ${SP[si][1]} ▶`, lr: d => { Settings.speed = SP[(si + d + SP.length) % SP.length][0]; save(); } },
+    ];
+  },
   scr_settings(g) {
-    this.text(g, '⚙️ Settings', 640, 64, 44, '#ffe680');
-    const on = v => (v ? 'ON' : 'OFF');
+    this.text(g, '⚙️ Settings', 640, 60, 44, '#ffe680');
+    const on = v => (v ? 'ON' : 'OFF'), pct = v => `${Math.round(v * 100)}%`, bar = v => '●'.repeat(Math.round(v * 10)) + '○'.repeat(10 - Math.round(v * 10));
+    const step = (v, d) => Math.round(clamp(v + d * 0.1, 0, 1) * 10) / 10;
+    const SPEEDS = [[1.3, 'Relaxed'], [1, 'Normal'], [0.65, 'Fast'], [0.4, 'Very fast']], si = Math.max(0, SPEEDS.findIndex(x => Math.abs(x[0] - Settings.speed) < 0.01));
+    const fs = !!document.fullscreenElement;
     const items = [
-      { label: `🔊 Sound: ${on(Settings.sound)}`, fn: () => { Settings.sound = !Settings.sound; this.save('set'); } },
-      { label: `🎵 Music: ${on(Settings.music)}`, fn: () => { Settings.music = !Settings.music; Music.refresh(); this.save('set'); } },
+      { label: `🔊 Sound effects: ${Settings.sound ? `◀ ${bar(Settings.sfxVol)} ${pct(Settings.sfxVol)} ▶` : 'OFF'}`, sub: 'A turns sound on/off · ◀ ▶ volume', fn: () => { Settings.sound = !Settings.sound; this.save('set'); }, lr: d => { Settings.sound = true; Settings.sfxVol = step(Settings.sfxVol, d); if (!Settings.sfxVol) Settings.sound = false; Sfx.applyVol(); this.save('set'); } },
+      { label: `🎵 Music: ${Settings.music ? `◀ ${bar(Settings.musicVol)} ${pct(Settings.musicVol)} ▶` : 'OFF'}`, sub: 'A turns music on/off · ◀ ▶ volume', fn: () => { Settings.music = !Settings.music; Music.refresh(); this.save('set'); }, lr: d => { Settings.music = true; Settings.musicVol = step(Settings.musicVol, d); if (!Settings.musicVol) Settings.music = false; Music.refresh(); this.save('set'); } },
+      { label: `🗣️ Character voices: ${on(Settings.voice !== false)}`, sub: 'The little chirps heroes make', fn: () => { Settings.voice = Settings.voice === false; this.save('set'); if (Settings.voice) Sfx.voice && Sfx.voice(0, 'cheer'); } },
+      { label: `⏩ Board speed: ◀ ${SPEEDS[si][1]} ▶`, sub: 'How fast board turns, dice and moves play out', lr: d => { Settings.speed = SPEEDS[(si + d + SPEEDS.length) % SPEEDS.length][0]; this.save('set'); } },
+      { label: `💥 Screen shake: ${on(Settings.shake !== false)}`, sub: 'Shake on hits and explosions', fn: () => { Settings.shake = Settings.shake === false; this.save('set'); if (Settings.shake) MGH.shake(8); } },
       { label: `🏃 Practice before games: ${on(Settings.practice !== false)}`, sub: 'START / SELECT ends practice', fn: () => { Settings.practice = Settings.practice === false; this.save('set'); } },
-      { label: '🎮 Controls…', sub: 'Change any player’s buttons', fn: () => { this.ctl = { seat: 0, row: 0, listen: null }; this.go('controls'); } },
+      { label: `🖥️ Fullscreen: ${on(fs)}`, sub: 'F11 works too', fn: () => { try { if (fs) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* not allowed here */ } } },
+      { label: '🎮 Controls…', sub: 'Change any player’s keys or gamepad buttons', fn: () => { this.ctl = { seat: 0, row: 0, listen: null }; this.go('controls'); } },
+      { label: '↺ Reset settings', sub: 'Sound, music, speed and shake back to normal', fn: () => { Object.assign(Settings, { sound: true, music: true, voice: true, sfxVol: 1, musicVol: 1, shake: true, speed: 1, practice: true }); Sfx.applyVol(); Music.refresh(); this.save('set'); }, col: '#ff9ad0' },
       { label: '◀ Back', fn: () => this.go('menu'), col: '#c8b8ff' },
     ];
-    this.menuList(g, items, 340, 120, 600, 70, 86);
-    this.hints(g, [['A', 'Change'], ['B', 'Back']]);
+    this.menuList(g, items, 330, 94, 620, 56, 58);
+    this.hints(g, [['A', 'Change'], ['◀▶', 'Adjust'], ['B', 'Back']]);
     if (this.any('b')) this.go('menu');
   },
   scr_controls(g) {
-    const C = this.ctl, i = C.seat, acts = Input.ACTIONS, rows = acts.length + 1;
-    this.text(g, `🎮 Controls · Player ${i + 1}`, 640, 56, 38, '#ffe680');
-    this.text(g, '◀ ▶ change player · A on a row, then press the new key or gamepad button · Esc cancels', 640, 88, 16, '#d8ccff', 'center', '', null);
+    const C = this.ctl, i = C.seat, acts = Input.ACTIONS, rows = acts.length + 1, DIR = ['up', 'down', 'left', 'right'];
+    const NAME = { up: '⬆ Up', down: '⬇ Down', left: '⬅ Left', right: '➡ Right', a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', start: 'Start', select: 'Select' };
+    this.text(g, `🎮 Controls · ◀ Player ${i + 1} ▶`, 640, 54, 38, '#ffe680');
+    this.text(g, 'A: set a new key / button · X: add an extra key · Y: clear the keys · Esc or wait cancels', 640, 86, 16, '#d8ccff', 'center', '', null);
+    const note = m => { C.note = m; C.noteT = this.t; };
+    // put keyboard key `code` on this seat's action, taking it off anything else that used it
+    const bindKey = (act, code, add) => {
+      let took = '';
+      const cur = (Input.maps[i][act] || []).filter(c => c !== code);
+      Input.maps.forEach((m, si) => acts.forEach(a2 => { if ((si !== i || a2 !== act) && (m[a2] || []).includes(code)) { m[a2] = m[a2].filter(c => c !== code);
+        // that slot would be left with no key: it gets the key this one is giving up (a swap)
+        if (!m[a2].length && !add && cur.length) { m[a2] = [cur[0]]; took = `swapped with P${si + 1} ${NAME[a2]}, now ${Input.keyLabel(cur[0])}`; } else took = `taken off P${si + 1} ${NAME[a2]}`; } }));
+      Input.maps[i][act] = add ? cur.concat([code]).slice(-3) : [code]; Input.saveControls();
+      note(`${Input.keyLabel(code)} → P${i + 1} ${NAME[act]}${took ? ` (${took})` : ''}`);
+    };
+    const bindPad = (act, k) => {
+      const pm = Input.padMaps[i], other = Object.keys(pm).find(a2 => a2 !== act && pm[a2] === k), old = pm[act];
+      pm[act] = k; if (other) pm[other] = old; Input.saveControls();
+      note(`${Input.PADNAMES[k] || '#' + k} → P${i + 1} ${NAME[act]}${other ? ` (swapped with ${NAME[other]})` : ''}`);
+    };
+    const held = () => Input.pads().flatMap(p => p.buttons.map((b, n) => b.pressed ? n : -1)).filter(n => n >= 0);
     if (C.listen !== null) {
-      // waiting for a key or a gamepad button
       const act = acts[C.listen];
-      if (Input.lastKey && Input.lastKey !== C.startKey) { if (Input.lastKey === 'Escape') C.listen = null; else { Input.maps[i][act] = [Input.lastKey]; Input.saveControls(); Sfx.tone(880, 0.1, 'triangle', 0.07); C.listen = null; } Input.lastKey = null; }
-      else { Input.pads().some(p => { const k = p.buttons.findIndex((b, n) => b.pressed && !(C.padPrev || []).includes(n)); if (k >= 0 && !['up', 'down', 'left', 'right'].includes(act)) { Input.padMaps[i][act] = k; Input.saveControls(); Sfx.tone(880, 0.1, 'triangle', 0.07); C.listen = null; return true; } return false; }); }
-      if (C.listen !== null) C.padPrev = Input.pads().flatMap(p => p.buttons.map((b, n) => b.pressed ? n : -1)).filter(n => n >= 0);
-    } else {
+      if (this.t - C.listenT > 8) { C.listen = null; note('Cancelled — nothing changed'); }
+      else if (Input.lastKey) { const code = Input.lastKey; Input.lastKey = null; if (code === 'Escape') { C.listen = null; note('Cancelled — nothing changed'); } else { bindKey(act, code, C.add); Sfx.tone(880, 0.1, 'triangle', 0.07); C.listen = null; } }
+      else if (!DIR.includes(act)) { const now = held(), k = now.find(n => !(C.padPrev || []).includes(n) && n < 12); if (k !== undefined) { bindPad(act, k); Sfx.tone(880, 0.1, 'triangle', 0.07); C.listen = null; } }
+      if (C.listen !== null) C.padPrev = held(); else C.cool = this.t;
+    } else if (this.t - (C.cool || 0) > 0.25) {
       if (this.any('left')) C.seat = (C.seat + 3) % 4; if (this.any('right')) C.seat = (C.seat + 1) % 4;
       if (this.any('up')) C.row = (C.row + rows - 1) % rows; if (this.any('down')) C.row = (C.row + 1) % rows;
-      if (this.any('a')) { if (C.row === acts.length) { Input.resetControls(i); Sfx.tone(600, 0.1, 'triangle', 0.06); } else { C.listen = C.row; Input.lastKey = null; C.startKey = null; C.padPrev = Input.pads().flatMap(p => p.buttons.map((b, n) => b.pressed ? n : -1)).filter(n => n >= 0); } }
-      if (this.any('b')) { this.go('settings'); return; }
+      const start = add => { C.listen = C.row; C.add = add; C.listenT = this.t; Input.lastKey = null; C.padPrev = held(); };
+      if (this.any('a')) { if (C.row === acts.length) { Input.resetControls(i); Sfx.tone(600, 0.1, 'triangle', 0.06); note(`Player ${i + 1} is back to the default controls`); } else start(false); }
+      else if (this.any('x') && C.row < acts.length) start(true);
+      else if (this.any('y') && C.row < acts.length) { Input.maps[i][acts[C.row]] = []; Input.saveControls(); note(`P${i + 1} ${NAME[acts[C.row]]}: keyboard keys cleared`); }
+      else if (this.any('b')) { this.go('settings'); return; }
     }
-    this.panel(g, 240, 104, 800, 580);
-    this.text(g, 'Action', 330, 140, 18, '#ffe680', 'left'); this.text(g, 'Keyboard', 620, 140, 18, '#ffe680'); this.text(g, 'Gamepad', 880, 140, 18, '#ffe680');
+    this.panel(g, 220, 100, 840, 556);
+    this.text(g, 'Action', 300, 132, 18, '#ffe680', 'left'); this.text(g, 'Keyboard', 610, 132, 18, '#ffe680'); this.text(g, 'Gamepad', 900, 132, 18, '#ffe680');
     acts.forEach((a, k) => {
-      const y = 152 + k * 34, on = C.row === k;
-      if (on) { g.fillStyle = C.listen === k ? 'rgba(255,90,90,0.4)' : 'rgba(255,204,51,0.3)'; this.rr(g, 270, y, 740, 30, 10); g.fill(); }
-      this.text(g, a.toUpperCase(), 330, y + 22, 17, '#fff', 'left', 'bold', null);
-      this.text(g, C.listen === k ? 'press a key / button…' : (Input.maps[i][a] || []).map(c => Input.keyLabel(c)).join(' / '), 620, y + 22, 17, '#fff', 'center', '', null);
-      this.text(g, ['up', 'down', 'left', 'right'].includes(a) ? 'stick / d-pad' : (Input.PADNAMES[Input.padMaps[i][a]] || '#' + Input.padMaps[i][a]), 880, y + 22, 17, '#8fe0ff', 'center', '', null);
-      this.hit(270, y, 740, 30, () => { C.row = k; C.listen = k; Input.lastKey = null; C.padPrev = []; });
+      const y = 140 + k * 31, on = C.row === k;
+      if (on) { g.fillStyle = C.listen === k ? 'rgba(255,90,90,0.4)' : 'rgba(255,204,51,0.3)'; this.rr(g, 250, y + 1, 780, 28, 10); g.fill(); }
+      this.text(g, NAME[a], 300, y + 21, 17, '#fff', 'left', 'bold', null);
+      const keys = (Input.maps[i][a] || []).map(c => Input.keyLabel(c)).join(' / ') || '— none —';
+      this.text(g, C.listen === k ? `press a key${DIR.includes(a) ? '' : ' or button'}… (${Math.max(0, Math.ceil(8 - (this.t - C.listenT)))})` : keys, 610, y + 21, 17, keys === '— none —' && C.listen !== k ? '#ff9a9a' : '#fff', 'center', '', null);
+      this.text(g, DIR.includes(a) ? 'stick / d-pad' : (Input.PADNAMES[Input.padMaps[i][a]] || '#' + Input.padMaps[i][a]), 900, y + 21, 17, '#8fe0ff', 'center', '', null);
+      this.hit(250, y, 780, 31, () => { C.row = k; C.listen = k; C.add = false; C.listenT = this.t; Input.lastKey = null; C.padPrev = held(); });
     });
-    const y = 152 + acts.length * 34; if (C.row === acts.length) { g.fillStyle = 'rgba(255,204,51,0.3)'; this.rr(g, 270, y, 740, 30, 10); g.fill(); }
-    this.text(g, '↺ Reset this player to the defaults', 640, y + 22, 17, '#ffe680', 'center', 'bold', null);
+    const y = 140 + acts.length * 31; if (C.row === acts.length) { g.fillStyle = 'rgba(255,204,51,0.3)'; this.rr(g, 250, y + 1, 780, 28, 10); g.fill(); }
+    this.text(g, '↺ Reset this player to the defaults', 640, y + 21, 17, '#ffe680', 'center', 'bold', null);
+    if (C.note && this.t - C.noteT < 3) this.text(g, C.note, 640, 648, 17, '#7cf06a', 'center', 'bold', null);
+    this.hints(g, [['A', 'Set'], ['X', 'Add key'], ['Y', 'Clear'], ['B', 'Back']]);
   },
 };

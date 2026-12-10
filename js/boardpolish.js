@@ -63,7 +63,7 @@
   const draw0 = Board.draw;
   Board.draw = function (g, dt) {
     draw0.call(this, g, dt);
-    const G = this.game; if (!G || this.help || this.mapView || Shell.screen !== 'board') return;
+    const G = this.game; if (!G || this.help || this.mapView || this.paused || Shell.screen !== 'board') return;
     const f = Board.forecast(G); if (!f.length) return;
     const k = Math.floor((this.t || 0) / 4) % f.length, txt = 'Coming up · ' + f[k];
     g.save(); g.font = 'bold 15px Georgia'; const w = Math.min(760, g.measureText(txt).width + 40);

@@ -12,7 +12,10 @@ const Settings = {
   speed: 1,          // animation delay multiplier (0 = instant)
   sound: true,
   music: true,
-  voice: true,       // characters speak short lines aloud (the computer's own speech voices)
+  voice: true,       // characters chirp little voice lines
+  sfxVol: 1,         // sound-effect volume 0..1
+  musicVol: 1,       // music volume 0..1
+  shake: true,       // screen shake on hits and explosions
   test: false,       // headless test mode (minigames simulated instantly)
 };
 
@@ -59,7 +62,7 @@ const Sfx = {
     const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 55;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 9500;
     const air = c.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 4000; air.gain.value = 2.5;
-    this.bus = c.createGain(); this.bus.gain.value = 3.4;
+    this.bus = c.createGain(); this.bus.gain.value = 3.4 * (Settings.sfxVol ?? 1);
     this.bus.connect(hp); hp.connect(lp); lp.connect(air); air.connect(comp); comp.connect(lim); lim.connect(c.destination);
     const rl = Math.floor(c.sampleRate * 0.9), ir = c.createBuffer(2, rl, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let k = 0; k < rl; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / rl, 3.2); }
@@ -188,7 +191,9 @@ const Sfx = {
     src.connect(g); g.connect(this.bus); o.start(t); o.stop(t + dur + 0.05);
     if (V.breath) this.noise(dur, 2800, V.breath, 'bandpass', at, 0, 2);
   },
+  applyVol() { if (this.bus) this.bus.gain.value = 3.4 * (Settings.sfxVol ?? 1); },
   voice(el, kind) {
+    if (Settings.voice === false) return;
     if (el < 0 || el > 3) return;
     const S = (a, v, p0, p1, d, vol) => this.syl(el, a, v, p0, p1, d, vol);
     switch (kind) {
@@ -211,6 +216,7 @@ const Sfx = {
   // cartoon "talking": babbled syllables timed to a speech bubble, with each clan's own attitude
   talking: 0,
   babble(el, text, mood = 'happy') {
+    if (Settings.voice === false) return;
     if (el < 0 || el > 3 || !this.ok() || this.talking >= 2) return;
     const letters = String(text).replace(/[^a-z]/gi, '');
     const cfg = [ { step: 0.075, max: 9, wob: 0.18 }, { step: 0.09, max: 9, wob: 0.22 }, { step: 0.065, max: 10, wob: 0.14 }, { step: 0.13, max: 5, wob: 0.06 } ][el];

@@ -165,7 +165,7 @@ const MG = {
         if (this.paused) {
           const btns = this.pauseBtns(), n = btns.length;
           if (pin.up || pin.down) { this.pauseSel = ((this.pauseSel || 0) + (pin.up ? n - 1 : 1)) % n; this.pauseUI(true); }
-          if (pin.a) { const id = btns[this.pauseSel || 0].id; if (id === 'mgResume') { this.paused = false; this.pauseUI(false); } else if (id === 'mgSkipPr') this.onSkipPractice(); else if (id === 'mgHow') { this.paused = false; this.pauseUI(false); this.howOpen = true; this.howT = 0; } else if (id === 'mgRestart') { this.onRestartClick(); } else { this.onQuitClick(); return; } }
+          if (pin.a) { const id = btns[this.pauseSel || 0].id; if (id === 'mgResume') { this.paused = false; this.pauseUI(false); } else if (id === 'mgSkipPr') this.onSkipPractice(); else if (id === 'mgHow') { this.paused = false; this.pauseUI(false); this.howOpen = true; this.howT = 0; } else if (id === 'mgRestart') { this.onRestartClick(); } else if (id === 'mgSound' || id === 'mgMusic') this.togAudio(id); else { this.onQuitClick(); return; } }
           if (!layer.classList.contains('hidden')) requestAnimationFrame(frame);
           return;
         }
@@ -342,8 +342,12 @@ const MG = {
     return { toggle: escTap || e('start') || (this.paused && e('b')), up: e('up'), down: e('down'), a: e('a'), start: e('start'), esc: escTap };
   },
   pauseBtns() { return [...document.querySelectorAll('#mgPause button')].filter(b => !b.classList.contains('hidden')); },
+  // the pause menu's sound / music switches (saved like the Settings screen)
+  togAudio(id) { if (id === 'mgSound') Settings.sound = !Settings.sound; else { Settings.music = !Settings.music; Music.refresh(); } if (typeof Shell !== 'undefined') Shell.save('set'); this.pauseUI(true); },
   pauseUI(on) {
     const el = document.getElementById('mgPause'); if (!el) return;
+    const sb = document.getElementById('mgSound'), mb = document.getElementById('mgMusic');
+    if (sb) sb.textContent = `${Settings.sound ? '🔊' : '🔇'} Sound: ${Settings.sound ? 'ON' : 'OFF'}`; if (mb) mb.textContent = `🎵 Music: ${Settings.music ? 'ON' : 'OFF'}`;
     el.classList.toggle('hidden', !on);
     this.pauseBtns().forEach((b, k) => b.classList.toggle('navsel', k === (this.pauseSel || 0)));
   },
@@ -365,7 +369,7 @@ const MG = {
     this.stepFx(dt);
     Char._aw = this.AUTOWALK.has(game.id) ? (Char._aw && Char._awId === game.id ? Char._aw : {}) : null; Char._awId = game.id; Char._awF = (Char._awF || 0) + 1; Char._awT = m.t;
     g.save();
-    if (this.shakeAmt > 0) g.translate(R.range(-1, 1) * this.shakeAmt, R.range(-1, 1) * this.shakeAmt);
+    if (this.shakeAmt > 0 && Settings.shake !== false) g.translate(R.range(-1, 1) * this.shakeAmt, R.range(-1, 1) * this.shakeAmt);
     this.viewT(g, game);
     Char.mgFull = true; game.draw(m, S, g); Char.mgFull = false;
     this.drawFx(g);

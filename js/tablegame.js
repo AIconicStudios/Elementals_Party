@@ -101,8 +101,12 @@ const TG = (() => {
     if (!S.paused && (esc || Shell.any('start') || S.pauseClick)) { S.paused = true; S.pauseSel = 0; S.pauseT = 0; S.pauseClick = false; Sfx.click && Sfx.click(); return true; }
     S.pauseClick = false;
     if (S.paused) { S.pauseT += dt;
-      if (Shell.any('up')) { S.pauseSel = (S.pauseSel + 2) % 3; Sfx.click && Sfx.click(); } if (Shell.any('down')) { S.pauseSel = (S.pauseSel + 1) % 3; Sfx.click && Sfx.click(); }
-      const pick = S.pauseDo !== undefined ? S.pauseDo : (S.pauseT > 0.25 && Shell.any('a')) ? S.pauseSel : (S.pauseT > 0.25 && (Shell.any('b') || Shell.any('start') || esc)) ? 0 : -1; S.pauseDo = undefined;
+      // rows: 0 resume · 1-3 sound / music / speed (◀ ▶) · 4 save & quit · 5 quit without saving
+      const NR = 6, QR = Shell.quickRows();
+      if (Shell.any('up')) { S.pauseSel = (S.pauseSel + NR - 1) % NR; Sfx.click && Sfx.click(); } if (Shell.any('down')) { S.pauseSel = (S.pauseSel + 1) % NR; Sfx.click && Sfx.click(); }
+      const qr = QR[S.pauseSel - 1]; if (qr) { const d = Shell.any('left') ? -1 : Shell.any('right') ? 1 : 0; if (d) { qr.lr(d); Sfx.tone && Sfx.tone(d > 0 ? 990 : 760, 0.05, 'triangle', 0.06); } }
+      let pick = S.pauseDo !== undefined ? S.pauseDo : (S.pauseT > 0.25 && Shell.any('a')) ? S.pauseSel : (S.pauseT > 0.25 && (Shell.any('b') || Shell.any('start') || esc)) ? 0 : -1; S.pauseDo = undefined;
+      if (pick >= 1 && pick <= 3) { QR[pick - 1].lr(1); pick = -1; } else if (pick >= 4) pick -= 3;
       if (pick === 0) { S.paused = false; Sfx.click && Sfx.click(); }
       if (pick === 1) { quit(S); return false; }
       if (pick === 2) { quit(S); if (typeof BSave !== 'undefined' && !Settings.test) { try { localStorage.removeItem(BSave.KEY); } catch (e) { /* */ } } return false; }
@@ -222,9 +226,9 @@ const TG = (() => {
       T(g, B.title, 640, 342, 28, '#ffe680', 'center'); if (B.sub) wrap(g, B.sub, 640, 372, 560, 20, 16, '#fff', 'center'); g.restore(); }
     if (S.phase !== 'end' && !S.paused) { g.fillStyle = 'rgba(14,10,36,0.9)'; rr(g, 1166, 154, 90, 30, 12); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 1.5; g.stroke(); T(g, '⏸ Pause', 1211, 175, 14, '#fff', 'center'); Shell.hit(1166, 154, 90, 30, () => { S.pauseClick = true; }); }
     if (S.paused) { g.fillStyle = 'rgba(10,6,30,0.72)'; g.fillRect(0, 0, 1280, 720);
-      Shell.text(g, 'Paused', 640, 250, 44, '#ffe680');
-      ['▶ Resume', '💾 Save & quit', '🗑️ Quit without saving'].forEach((o, k) => { Shell.button(g, 470, 290 + k * 80, 340, 62, o, S.pauseSel === k, k ? '#ff9a9a' : '#7cf06a'); Shell.hit(470, 290 + k * 80, 340, 62, () => { S.pauseDo = k; }, () => { S.pauseSel = k; }); });
-      T(g, 'Ⓐ choose  ·  Ⓑ / Start / Esc resume', 640, 548, 16, '#c8c0ff', 'center'); }
+      Shell.text(g, '⏸ Paused', 640, 150, 44, '#ffe680');
+      ['▶ Resume', ...Shell.quickRows().map(r => r.label), '💾 Save & quit', '🗑️ Quit without saving'].forEach((o, k) => { const y = 180 + k * 70; Shell.button(g, 450, y, 380, 58, o, S.pauseSel === k, k >= 4 ? '#ff9a9a' : k ? '#ffcc33' : '#7cf06a'); Shell.hit(450, y, 380, 58, () => { S.pauseDo = k; }, () => { S.pauseSel = k; }); });
+      T(g, 'Ⓐ choose  ·  ◀ ▶ adjust  ·  Ⓑ / Start / Esc resume', 640, 620, 16, '#c8c0ff', 'center'); }
     if (S.phase === 'end') {
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, 0, 1280, 720); g.fillStyle = 'rgba(20,12,44,0.95)'; rr(g, 360, 120, 560, 480, 24); g.fill(); g.strokeStyle = '#ffe680'; g.lineWidth = 4; rr(g, 360, 120, 560, 480, 24); g.stroke();
       T(g, `🏆 ${S.P[S.winner] ? S.P[S.winner].name : ''} wins ${title}!`, 640, 180, 32, '#ffe680', 'center');
