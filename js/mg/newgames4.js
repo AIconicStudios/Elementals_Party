@@ -153,14 +153,29 @@
     const path = []; let c = goal ? id(...goal) : -1; while (c >= 0) { const k = c % NA, j = Math.floor(c / NA) % NY, i = Math.floor(c / NA / NY); path.unshift({ x: i * ST, y: j * ST, a: ang(k) }); c = prev[c]; }
     return (SM_PATH = path); };
   const sofaArt = (g, ax, ay, bx, by, col, cracks, t) => {
-    const cx = (ax + bx) / 2, cy = (ay + by) / 2, a = Math.atan2(by - ay, bx - ax), L = Math.hypot(bx - ax, by - ay);
+    const cx = (ax + bx) / 2, cy = (ay + by) / 2, a = Math.atan2(by - ay, bx - ax), L = Math.hypot(bx - ax, by - ay), sh = k => Char.shade(col, k);
     g.save(); g.translate(cx, cy); g.rotate(a);
-    g.fillStyle = 'rgba(0,0,0,0.25)'; H.rr(g, -L / 2 - 4, -18, L + 8, 44, 10); g.fill();
-    const gr = g.createLinearGradient(0, -22, 0, 22); gr.addColorStop(0, Char.shade(col, 0.3)); gr.addColorStop(1, Char.shade(col, -0.35)); g.fillStyle = gr; H.rr(g, -L / 2, -22, L, 40, 10); g.fill();
-    g.fillStyle = Char.shade(col, -0.2); H.rr(g, -L / 2, -22, L, 12, 6); g.fill();
-    g.fillStyle = Char.shade(col, 0.15); for (let k = 0; k < 3; k++) { H.rr(g, -L / 2 + 14 + k * (L - 28) / 3, -8, (L - 28) / 3 - 4, 22, 5); g.fill(); }
-    g.fillStyle = Char.shade(col, -0.3); H.rr(g, -L / 2 - 6, -20, 14, 38, 6); g.fill(); H.rr(g, L / 2 - 8, -20, 14, 38, 6); g.fill();
-    g.strokeStyle = 'rgba(40,20,10,0.6)'; g.lineWidth = 2; for (let k = 0; k < cracks; k++) { const x = -L / 3 + k * L / 3; g.beginPath(); g.moveTo(x, -18); g.lineTo(x + 6, -6); g.lineTo(x - 4, 4); g.lineTo(x + 3, 14); g.stroke(); }
+    // soft floor shadow and four little wooden feet
+    g.fillStyle = 'rgba(0,0,0,0.28)'; H.rr(g, -L / 2 - 4, -16, L + 10, 44, 12); g.fill();
+    g.fillStyle = '#5a3a20'; [[-L / 2 + 2, -22], [L / 2 - 8, -22], [-L / 2 + 2, 14], [L / 2 - 8, 14]].forEach(([x, y]) => { g.fillRect(x, y, 6, 8); });
+    // base frame
+    const base = g.createLinearGradient(0, -22, 0, 20); base.addColorStop(0, sh(0.15)); base.addColorStop(1, sh(-0.4)); g.fillStyle = base; H.rr(g, -L / 2, -22, L, 42, 10); g.fill();
+    // raised backrest along one side, with a piped edge
+    const back = g.createLinearGradient(0, -24, 0, -8); back.addColorStop(0, sh(0.05)); back.addColorStop(1, sh(-0.35)); g.fillStyle = back; H.rr(g, -L / 2 + 2, -24, L - 4, 15, 7); g.fill();
+    g.strokeStyle = sh(0.4); g.lineWidth = 1.5; g.beginPath(); g.moveTo(-L / 2 + 10, -22); g.lineTo(L / 2 - 10, -22); g.stroke();
+    // seat cushions: puffy, with seams, sheen and a button each
+    const n = L > 150 ? 3 : 2, cw = (L - 36) / n;
+    for (let k = 0; k < n; k++) { const x = -L / 2 + 18 + k * cw;
+      const cg = g.createLinearGradient(0, -9, 0, 15); cg.addColorStop(0, sh(0.35)); cg.addColorStop(1, sh(-0.08)); g.fillStyle = cg; H.rr(g, x + 1, -9, cw - 3, 24, 7); g.fill();
+      g.strokeStyle = sh(-0.45); g.lineWidth = 1.2; H.rr(g, x + 1, -9, cw - 3, 24, 7); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.28)'; H.rr(g, x + 5, -7, cw - 12, 5, 3); g.fill();
+      g.fillStyle = sh(-0.4); g.beginPath(); g.arc(x + cw / 2, 3, 1.8, 0, TAU); g.fill(); }
+    // puffy rolled armrests
+    [-1, 1].forEach(sd => { const x = sd < 0 ? -L / 2 - 6 : L / 2 - 10, ag = g.createLinearGradient(x, 0, x + 16, 0); ag.addColorStop(0, sd < 0 ? sh(0.25) : sh(-0.15)); ag.addColorStop(1, sd < 0 ? sh(-0.2) : sh(-0.45)); g.fillStyle = ag; H.rr(g, x, -22, 16, 42, 8); g.fill(); g.strokeStyle = sh(-0.5); g.lineWidth = 1.2; H.rr(g, x, -22, 16, 42, 8); g.stroke(); });
+    // a cheerful throw pillow
+    g.save(); g.translate(-L / 2 + 26, -6); g.rotate(-0.35); g.fillStyle = '#fff3c8'; H.rr(g, -8, -7, 16, 14, 4); g.fill(); g.fillStyle = '#e8a83a'; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill(); g.restore();
+    // bumps leave scuffs and tears
+    g.strokeStyle = 'rgba(40,20,10,0.55)'; g.lineWidth = 1.6; for (let k = 0; k < cracks; k++) { const x = -L / 4 + k * L / 4; g.beginPath(); g.moveTo(x, -6); g.lineTo(x + 5, 1); g.lineTo(x - 3, 6); g.lineTo(x + 2, 12); g.stroke(); g.fillStyle = '#f4ecd8'; g.beginPath(); g.arc(x + 4, 4, 2, 0, TAU); g.fill(); }
     g.restore();
   };
   MG.def({
@@ -444,10 +459,13 @@
         g.beginPath(); for (let k = 0; k < PW.rows; k++) { const x = cx + rAt(S.tgt[k]); k ? g.lineTo(x, yAt(k)) : g.moveTo(x, yAt(k)); } g.stroke(); g.setLineDash([]);
         // potter's hands at the working height
         const hy = by - P.hy * PW.h, k = Math.round(P.hy * (PW.rows - 1)), hr = rAt(P.r[k]);
-        [-1, 1].forEach(sd => { g.save(); g.translate(cx + sd * (hr + 10), hy); g.scale(sd, 1); g.fillStyle = '#f0c8a0'; g.beginPath(); g.ellipse(4, 0, 12, 9, 0, 0, TAU); g.fill(); g.fillStyle = col; g.fillRect(12, -8, 16, 16); g.restore(); });
+        // the potter's own floating gloves cup the clay (open hands, pressing in when shaping)
+        { const C = CLAN[m.players[i].el.id] || GENERIC, press = S.ph === 'shape' ? clamp(P.act, -1, 1) * 3 : 0, wob = Math.sin(t * 9 + i) * 1.2;
+          [-1, 1].forEach(sd => { const hx = cx + sd * (hr + 13 - press), rot = sd < 0 ? Math.PI : 0;
+            Char.mitt(g, 46, C, hx, hy + wob * sd, rot + sd * 0.12, true, 'happy', sd < 0, true); }); }
         if (Math.abs(P.act) > 0.15 && S.ph === 'shape') { g.fillStyle = 'rgba(200,140,100,0.6)'; for (let q = 0; q < 3; q++) g.fillRect(cx + (Math.random() - 0.5) * hr * 2, hy + Math.random() * 6, 2, 2); }
         // the potter sits behind the wheel
-        H.av(g, m, i, cx + 96, by + 70, 18, P.acc >= 85 ? 'cheer' : 'determined', { look: { x: -1, y: -0.5 } });
+        H.av(g, m, i, cx + 100, by + 70, 20, P.acc >= 85 && S.ph === 'judge' ? 'cheer' : 'determined', { look: { x: -1, y: -0.5 }, noArms: S.ph === 'shape' });
         g.fillStyle = 'rgba(40,24,10,0.8)'; H.rr(g, cx - 120, 172, 240, 34, 12); g.fill(); g.strokeStyle = col; g.lineWidth = 2; g.stroke();
         H.text(g, `${m.players[i].name.slice(0, 8)}  ${P.acc}%`, cx, 195, 17, col, 'center', 'bold');
         if (S.ph === 'judge') H.text(g, P.acc >= 90 ? 'Masterpiece!' : P.acc >= 75 ? 'Lovely!' : 'Wobbly…', cx, 240, 22, '#5a2a10', 'center', 'bold');
@@ -533,7 +551,7 @@
         H.text(g, m.players[i].name, ox + 44, oy + 24, 16, col, 'left', 'bold'); H.text(g, `🔦 ${P.sc}`, ox + 620, oy + 24, 17, '#ffe8b0', 'right', 'bold');
         const e = this.err(S, P), close = clamp(1 - e / 0.9, 0, 1); g.fillStyle = 'rgba(0,0,0,0.5)'; H.rr(g, ox + 270, oy + 296, 330, 18, 9); g.fill(); g.fillStyle = close > 0.82 ? '#7ae07a' : close > 0.5 ? '#ffd34d' : '#ff7a5a'; H.rr(g, ox + 272, oy + 298, 326 * close, 14, 7); g.fill();
         H.text(g, 'match', ox + 250, oy + 310, 13, '#e8e0d0', 'right', 'bold');
-        if (P.ok > 0) { g.fillStyle = `rgba(160,255,160,${P.ok * 0.3})`; g.fillRect(ox, oy, 640, 340); H.text(g, 'MATCH!', ox + 435, oy + 160, 36, '#dfffe0', 'center', 'bold'); }
+        if (P.ok > 0) { g.fillStyle = `rgba(160,255,160,${P.ok * 0.3})`; g.fillRect(ox, oy, 640, 340); g.save(); g.font = 'bold 40px Georgia, serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText('MATCH!', ox + 435, oy + 160); g.fillStyle = '#1f8a3a'; g.fillText('MATCH!', ox + 435, oy + 160); g.restore(); }
         if (P.wait > 0) H.text(g, 'Not quite…', ox + 435, oy + 250, 20, '#ffb0a0', 'center', 'bold');
         g.restore(); g.strokeStyle = '#05030a'; g.lineWidth = 4; g.strokeRect(ox, oy, 640, 340);
       });
