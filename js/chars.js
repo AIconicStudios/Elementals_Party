@@ -191,11 +191,14 @@ const Char = {
   ],
   fullBody(g, r, el, C, skin, mood, faceMood, o, t, seed, walk, out, squash, face, idle, color) {
     const h = r * 0.7, hy = -r * 0.32, tx = r * 0.01, ty = hy + h * 1.3, ground = r * 1.25;
-    const P = o.noArms ? null : (o.hands || (o.hold ? this.holdPose(o.holdPose || 'aim', t, seed, walk) : null) || this.handPose(faceMood, t, seed, walk, idle));
+    let P = o.noArms ? null : (o.hands || (o.hold ? this.holdPose(o.holdPose || 'aim', t, seed, walk) : null) || this.handPose(faceMood, t, seed, walk, idle));
+    if (P && !o.noSmooth) P = this.smoothHands(P, el + '|' + seed + '|' + Math.round(r / 3) + (o.key !== undefined ? '|' + o.key : ''),
+      faceMood + '|' + (idle.pose || '') + '|' + (o.hold ? 'h' + (o.holdPose || 'aim') : '') + (o.hands ? 'c' : '') + (walk > 0.1 ? 'w' : 's') + (P.wave ? 'v' : ''));
     // far hand, then the feet, then the cape (all behind the torso)
     if (P) this.floatHand(g, h, C, tx + P.f.x * h, ty + P.f.y * h, P.f, false, faceMood);
     if (!o.noFeet) {
-      const F = o.feet || this.footPose(t, seed, walk, out, mood);
+      let F = o.feet || this.footPose(t, seed, walk, out, mood);
+      if (!o.feet && !o.noSmooth) F = this.smoothFeet(F, el + '|' + seed + '|' + Math.round(r / 3) + (o.key !== undefined ? '|' + o.key : ''), (walk > 0.1 ? 'w' : 's') + (out ? 'o' : '') + (mood === 'cheer' ? 'c' : ''));
       for (const [k, near] of [[1, false], [0, true]]) {
         const sr = h * 0.82;
         g.save(); g.translate(F[k].x * h, ground - F[k].lift * h - sr * 0.05);
@@ -232,6 +235,45 @@ const Char = {
     g.save(); g.translate(0, hy); if (!o.simple) this.flair(g, h, el, t, seed); this.moodFx(g, h, faceMood, t, seed); g.restore();
     if (!o.simple) this.flourish(g, r, el, faceMood, t, seed);
     if (idle.pose) this.poseFx(g, r, el, idle.pose, idle.pp, t, false);
+  },
+  // Pose changes (mood, action, starting to walk, grabbing something) glide instead of snapping: when the pose changes,
+  // the jump is kept as an offset that eases away over ~0.2 s. Continuous motion (walk swing, cheering) stays crisp.
+  _hs: new Map(), _hsFrame: 0,
+  smoothHands(P, key, sig) {
+    const now = this.T(), M = this._hs; let S = M.get(key);
+    const pk = H => [H.x, H.y, H.d];
+    if (!S) { if (M.size > 400) M.clear(); M.set(key, { sig, n: pk(P.n), f: pk(P.f), on: [0, 0, 0], of: [0, 0, 0], tm: now, fr: this._hsFrame }); return P; }
+    if (S.fr === this._hsFrame && this._hsFrame > 0) return P; // the same hero drawn twice this frame (a portrait and a card): no blending
+    const gap = now - S.tm, dt = Math.min(0.1, Math.max(0, gap)); S.tm = now; S.fr = this._hsFrame;
+    if (gap > 0.5) { S.on = [0, 0, 0]; S.of = [0, 0, 0]; S.sig = sig; } // not seen for a while: start fresh, no glide
+    const wrap = a => ((a + 540) % 360) - 180;
+    if (S.sig !== sig) { // the pose just changed: remember how far the hands jumped
+      const jn = pk(P.n), jf = pk(P.f);
+      for (let k = 0; k < 3; k++) { const dn = k === 2 ? wrap(S.n[k] - jn[k]) : S.n[k] - jn[k], df = k === 2 ? wrap(S.f[k] - jf[k]) : S.f[k] - jf[k]; S.on[k] += dn; S.of[k] += df; }
+      S.sig = sig;
+    }
+    const decay = Math.exp(-dt * 13);
+    for (let k = 0; k < 3; k++) { S.on[k] *= decay; S.of[k] *= decay; }
+    S.n = pk(P.n); S.f = pk(P.f);
+    const big = Math.abs(S.on[0]) + Math.abs(S.on[1]) + Math.abs(S.of[0]) + Math.abs(S.of[1]);
+    if (big < 0.005 && Math.abs(S.on[2]) + Math.abs(S.of[2]) < 1) return P;
+    const ap = (H, O) => Object.assign({}, H, { x: H.x + O[0], y: H.y + O[1], d: H.d + O[2] });
+    return Object.assign({}, P, { n: ap(P.n, S.on), f: ap(P.f, S.of) });
+  },
+  // feet ease the same way when a hero starts or stops walking (no sliding snap back to the standing stance)
+  _fs: new Map(),
+  smoothFeet(F, key, sig) {
+    const now = this.T(), M = this._fs; let S = M.get(key);
+    const pk = () => [F[0].x, F[0].lift, F[1].x, F[1].lift];
+    if (!S) { if (M.size > 400) M.clear(); M.set(key, { sig, v: pk(), off: [0, 0, 0, 0], tm: now, fr: this._hsFrame }); return F; }
+    if (S.fr === this._hsFrame && this._hsFrame > 0) return F;
+    const gap = now - S.tm, dt = Math.min(0.1, Math.max(0, gap)); S.tm = now; S.fr = this._hsFrame;
+    const v = pk();
+    if (gap > 0.5) { S.off = [0, 0, 0, 0]; S.sig = sig; }
+    if (S.sig !== sig) { for (let k = 0; k < 4; k++) S.off[k] += S.v[k] - v[k]; S.sig = sig; }
+    const decay = Math.exp(-dt * 14); for (let k = 0; k < 4; k++) S.off[k] *= decay; S.v = v;
+    if (Math.abs(S.off[0]) + Math.abs(S.off[1]) + Math.abs(S.off[2]) + Math.abs(S.off[3]) < 0.004) return F;
+    return [Object.assign({}, F[0], { x: F[0].x + S.off[0], lift: Math.max(0, F[0].lift + S.off[1]) }), Object.assign({}, F[1], { x: F[1].x + S.off[2], lift: Math.max(0, F[1].lift + S.off[3]) })];
   },
   // a floating glove placed by the rules of an imaginary arm: cuff toward the body, thumb toward the face on raised open hands,
   // far hand a little smaller (further away)
@@ -1304,3 +1346,4 @@ const Char = {
 };
 function MGHash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 function rrPath(g, x, y, w, h, r) { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+(function tick() { Char._hsFrame++; if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick); })();
