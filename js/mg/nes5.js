@@ -271,7 +271,7 @@
       Char.draw(q, W / 2, oy - r * 1.15, r, id, MWRAP[L.wrap], { mood: md, look: { x: f, y: 0 }, walk: walk ? 1 : 0, t: walk ? (fr + 0.5) * WCYC / 8 : 0, seed: 0, noIdle: true }); SPR.set(key, c); }
     g.drawImage(c, x - W / 2, y - oy, W, H); };
   MG.def({
-    id: 'gotmail', name: 'You Got Mail', type: 'Race', controls: 'Walk + A deliver + B dash', dur: 0,
+    id: 'gotmail', name: 'You Got Mail', type: 'Race', controls: 'Walk + A deliver + B dash', dur: 0, noAutoEnd: true, // 4 rounds: 'done' is per round, not the end of the game
     rows: [['pad', 'Walk left / right along the street'], ['a', 'Hand the letter to the person you are next to'], ['b', 'Dash (short burst, then cools down)']],
     how: 'Each round everyone gets the SAME letter, with a picture of who it is for. Walk up and down the busy street, find that exact person and press A next to them to deliver it. Press B for a quick dash along the street. First to deliver scores 5, then 3, then 2, then 1. Careful: lots of people look alike — check the headwrap colour, hat, top, trousers, trim, gloves and face (moustache or goggles). Give it to the wrong person and you are stuck apologising for a moment. 4 rounds, and every round the lookalikes get closer. Most points wins!',
     wins: 'Most points after 4 rounds.',
