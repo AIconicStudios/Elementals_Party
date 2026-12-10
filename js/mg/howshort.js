@@ -101,7 +101,7 @@
     dance: 'Press LEFT, A, B or RIGHT as each note hits the target. Keep a combo going.',
     fairslice: 'Teams of two share one knife: first player slides the TOP end, second the BOTTOM end. Line up a cut that splits the treat 50 : 50 — no numbers, judge by eye. A = ready. Closest split wins the round.',
     ghosthunt: '1 vs 3. Hunters keep the ghost in their beam and press A to zap (4 wins). Ghost: sneak up, A to BOO (6 wins), B to vanish.',
-    tagsumo: '2v2. Push the other team out. Hold A to wind up, let go to slam — winding up makes you light and fires by itself after 1.4 s. The ring shrinks.',
+    tagsumo: '2v2, first to 3 bouts. A = palm thrust, hold B = brace. Thrust together for a DOUBLE THRUST. Pushed out? Walk the edge to your partner — their touch tags you back in. Win a bout when both rivals are out.',
     firefly: 'Hold A to fly up, let go to drop. Dodge rocks and bats. LB fires a spark to smash one (3 sparks).',
     bubbles: 'Hold A to blow, let go to stop. Get closest to the ring — but bubbles pop a bit past it! Five rounds.',
     tensec: 'Press A at exactly 10 seconds. The clock fades away, so count in your head!',

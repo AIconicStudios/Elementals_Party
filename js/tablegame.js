@@ -56,7 +56,7 @@ const TG = (() => {
   }
   // a 1-on-1 duel minigame between players a and b; resolves to the winner's index, or -1 for a draw / skip
   async function duel(S, a, b) {
-    const id = TG.nextMG(S, g => g.mode === 'duel' && !Shell.isBrawl(g) && !g.noBoard); S.played.push(id);
+    const id = TG.nextMG(S, g => g.mode === 'duel' && !Shell.isBrawl(g) && !g.noBoard, 'duel'); S.played.push(id); // duels have their own deck
     await banner(S, '⚔️ Duel minigame!', `${MG.byId[id].name} — ${S.P[a].name} vs ${S.P[b].name}`, 2000);
     const pl = S.P.map(Q => ({ id: Q.i, name: Q.name, color: Q.color, human: Q.human, el: Q.el })), teams = [-1, -1, -1, -1]; teams[a] = 0; teams[b] = 1;
     let res = null;
@@ -66,13 +66,13 @@ const TG = (() => {
     const sa = res.scores[a], sb = res.scores[b]; return sa > sb ? a : sb > sa ? b : -1;
   }
   // a shuffled deck of every eligible minigame: each one comes up once before any repeats (kept across games, so no favourites)
-  function nextMG(S, elig) {
+  function nextMG(S, elig, kind = 'mg') {
     const all = MG.list.filter(elig).map(g => g.id), ok = new Set(all); let bag = [];
-    try { if (!Settings.test) bag = JSON.parse(localStorage.getItem('ff_mgbag') || '[]'); } catch (e) { bag = []; }
+    try { if (!Settings.test) bag = JSON.parse(localStorage.getItem(kind === 'mg' ? 'ff_mgbag' : 'ff_mgbag_' + kind) || '[]'); } catch (e) { bag = []; }
     bag = (Array.isArray(bag) ? bag : []).filter(id => ok.has(id) && !S.played.slice(-8).includes(id));
     if (!bag.length) { const recent = new Set(S.played.slice(-Math.min(8, all.length - 1))); bag = R.shuffle(all.filter(id => !recent.has(id))).concat(R.shuffle(all.filter(id => recent.has(id)))); }
     const id = bag.shift();
-    try { if (!Settings.test) localStorage.setItem('ff_mgbag', JSON.stringify(bag)); } catch (e) { /* */ }
+    try { if (!Settings.test) localStorage.setItem(kind === 'mg' ? 'ff_mgbag' : 'ff_mgbag_' + kind, JSON.stringify(bag)); } catch (e) { /* */ }
     return id;
   }
   // minigame places -> the play order for the next rounds (ties are broken at random)

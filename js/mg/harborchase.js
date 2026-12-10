@@ -70,7 +70,7 @@
         else if (m.pressed(bi, 'b')) { if (ay > 0.5 && Br.f > 0) { (S.holes = S.holes || []).push({ x: Br.x, f: Br.f, t: 0 }); Br.drop = true; Br.f--; Br.vy = 0; Br.cd = 0.5; if (!m.bot(bi)) Sfx.tone(400, 0.15, 'sine', 0.04, 150); }
           else if (Br.bcd <= 0) { S.bot.push({ x: Br.x + Br.face * 20, f: Br.f, v: Br.face * 380, t: 0 }); Br.bcd = 3.2; Br.cd = 0.4; Br.throwT = 0.3; } } }
       Br.throwT = Math.max(0, (Br.throwT || 0) - dt); (S.holes || []).forEach(h => { h.t += dt; }); S.holes = (S.holes || []).filter(h => h.t < 1.6); (S.chips || []).forEach(c => { c.t += dt; c.vy += 900 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.r += c.vr * dt; }); S.chips = (S.chips || []).filter(c => c.t < 1.4 && c.y < 700);
-      if (Br.wind > 0) { Br.wind -= dt; if (Br.wind <= 0) { Br.swing = 0.18; if (Br.windK !== 'fwd') { const fy = FY[Br.f + (Br.windK === 'up' ? 1 : 0)] || FY[Br.f]; S.chips = S.chips || []; for (let q = 0; q < 10; q++) S.chips.push({ x: Br.x + R.range(-40, 40), y: fy + 6, vx: R.range(-140, 140), vy: Br.windK === 'up' ? R.range(-380, -120) : R.range(-160, 40), r: R.range(0, 6), vr: R.range(-12, 12), t: 0 }); }
+      if (Br.wind > 0) { Br.wind -= dt; if (Br.wind <= 0) { Br.wind = 0; Br.swing = 0.18; if (Br.windK !== 'fwd') { const fy = FY[Br.f + (Br.windK === 'up' ? 1 : 0)] || FY[Br.f]; S.chips = S.chips || []; for (let q = 0; q < 10; q++) S.chips.push({ x: Br.x + R.range(-40, 40), y: fy + 6, vx: R.range(-140, 140), vy: Br.windK === 'up' ? R.range(-380, -120) : R.range(-160, 40), r: R.range(0, 6), vr: R.range(-12, 12), t: 0 }); }
           const hit = Br.windK === 'fwd' ? (!Rn.lad && Rn.f === Br.f && (Rn.x - Br.x) * Br.face > -6 && Math.abs(Rn.x - Br.x) < 70) : (!Rn.lad && Rn.f === Br.f + (Br.windK === 'up' ? 1 : -1) && Math.abs(Rn.x - Br.x) < 64);
           if (hit && Rn.inv <= 0 && S.power <= 0) this.caught(m, S, Br.windK !== 'fwd' ? '(through the floor!)' : ''); else if (!m.bot(bi)) Sfx.tone(160, 0.08, 'square', 0.04); } }
       Br.swing = Math.max(0, (Br.swing || 0) - dt);
@@ -245,7 +245,7 @@
         else if (e.drop) hands = { n: { x: -1, y: -2.6, d: 230, o: true, m: false }, f: { x: 1, y: -2.6, d: 310, o: true, m: false } };
         else if (B) hands = { n: { x: -1.2, y: -0.9, d: 160, o: false, m: false }, f: { x: 0.9, y: -0.9, d: 20, o: false, m: false } };
         g.save(); if (rot || dy) { g.translate(e.x, e.y); g.rotate(rot); g.translate(-e.x, -e.y + dy); }
-        hero(g, m, i, e.x, e.y, big, mood, { look: { x: e.lad ? 0 : f, y: e.lad ? -1 : B && e.windK === 'down' && e.wind > 0 ? 0.6 : 0 }, walk: !e.lad && !e.wind && e.moving ? 1 : 0, t, hands, feet });
+        hero(g, m, i, e.x, e.y, big, mood, { look: { x: e.lad ? 0 : f, y: e.lad ? -1 : B && e.windK === 'down' && e.wind > 0 ? 0.6 : 0 }, walk: !e.lad && !(e.wind > 0) && e.moving ? 1 : 0, t, hands, feet });
         g.restore();
         // punch impact: a sharp white flash and speed lines (no cartoon fists)
         if ((B && e.swing > 0) || (!B && e.punch > 0)) { const up = B ? (e.windK === 'up' ? -1 : e.windK === 'down' ? 1 : 0) : 0, ix = e.x + (up ? 0 : f * (B ? 58 : 44)), iy = up < 0 ? FY[e.f + 1] + 4 : up > 0 ? FY[e.f] + 10 : e.y - big * 1.4, q = 1 - (B ? e.swing / 0.18 : e.punch / 0.15);

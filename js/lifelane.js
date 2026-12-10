@@ -252,7 +252,7 @@ const LifeLane = (() => {
   async function duel(a, b) {
     const pool = MG.list.filter(g => g.mode === 'duel' && !Shell.isBrawl(g) && !g.noBoard).map(g => g.id);
     if (!pool.length) return R.pick([a, b]);
-    const id = R.pick(pool), teams = [-1, -1, -1, -1]; teams[a] = 0; teams[b] = 1;
+    const id = TG.nextMG(L, g => g.mode === 'duel' && !Shell.isBrawl(g) && !g.noBoard, 'duel'); L.played.push(id); const teams = [-1, -1, -1, -1]; teams[a] = 0; teams[b] = 1;
     const pl = L.P.map(Q => ({ id: Q.i, name: Q.name, color: Q.color, human: Q.human, el: Q.el }));
     let res = null;
     if (Settings.test) res = await MG.run(id, pl, [0, 1, 2, 3], { mode: 'duel', teams });

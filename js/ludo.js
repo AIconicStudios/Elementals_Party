@@ -15,7 +15,10 @@
 //    token that has just come out is neutral, and your other tokens can still count back to kill.
 //  • Every roll must be used: if no way of playing uses them all, the whole turn counts for nothing. A token that kills
 //    rests for the rest of the turn, so a kill is only on offer if your other tokens can still use every roll left.
-//  • Only ☆ star squares are safe. BLOCKADE: two or more of your tokens on one track square make a wall nobody can pass.
+//  • A token coming out may also pass a rival on the start square and keep counting. Bombs, like kills, only go off on a
+//    token's FINAL square. Counting back (or into a rival's column) is only ever to kill — and you can always decline it.
+//  • Only ☆ star squares are safe. BLOCKADE: two or more of your tokens on one track square make a wall nobody can pass —
+//    and two of your tokens on one square of your own home column protect each other there too.
 //  • When someone gets all their tokens home, they choose: everyone else plays on for the places, or the game ends.
 //  • Only minigame wins hand out power cards — hold just ONE: Lucky Six, Turbo, Shield, Free Spawn, Bomb, Freeze.
 const Ludo = (() => {
@@ -87,10 +90,17 @@ const Ludo = (() => {
   // a blockade: 2+ tokens of one player on one track square. Returns the owner, or -1.
   const wallAt = abs => { const n = [0, 0, 0, 0]; onTrack(abs).forEach(o => n[o.j]++); return n.findIndex(c => c >= 2); };
   const rivalsAt = (pi, abs) => SAFE.has(abs) || wallAt(abs) >= 0 ? [] : onTrack(abs).filter(o => o.j !== pi && !shielded(o.j, o.m));
-  // the rivals a token standing at p would kill there (track: not on a ☆ star or a wall; home columns: nowhere is safe)
+  // a blockade in a home column: two or more of the column OWNER's tokens on one of its squares. Returns the owner, or -1.
+  function colWall(c, r) {
+    for (let q = 0; q < 4; q++) { const k = HOME[q].findIndex(([a, b]) => a === c && b === r); if (k < 0) continue;
+      return L.P[q] && L.P[q].toks.filter(p => p === 51 + k).length >= 2 ? q : -1; }
+    return -1;
+  }
+  // the rivals a token standing at p would kill there (track: not on a ☆ star or a wall; home columns: anywhere but a wall)
   function victimsAt(pi, p) {
     const a = absOfP(pi, p); if (a >= 0) return rivalsAt(pi, a);
     const cl = cellP(pi, p); if (!cl || p === 56) return [];
+    if (colWall(cl[0], cl[1]) >= 0) return []; // a blockade in your own home column protects it
     return tokensAt(cl[0], cl[1]).filter(o => o.j !== pi && !shielded(o.j, o.m));
   }
   // a sideways (slide) kill from track square `abs`: the rival level across the lane, middle square empty. Your token slides
@@ -157,7 +167,9 @@ const Ludo = (() => {
   }
   // no token may pass a blockade (not even its owner); you may land only on your own one
   function blocked(pi, path) {
-    for (let q = 0; q < path.length; q++) { const a = absOfP(pi, path[q]); if (a < 0) continue; const w = wallAt(a); if (w < 0) continue; if (q < path.length - 1 || w !== pi) return true; }
+    for (let q = 0; q < path.length; q++) { const a = absOfP(pi, path[q]);
+      if (a < 0) { const cl = path[q] !== 56 && cellP(pi, path[q]); if (cl) { const w = colWall(cl[0], cl[1]); if (w >= 0 && w !== pi) return true; } continue; } // rivals can't pass or land on a home-column blockade (its owner can)
+      const w = wallAt(a); if (w < 0) continue; if (q < path.length - 1 || w !== pi) return true; }
     return false;
   }
 
@@ -200,10 +212,13 @@ const Ludo = (() => {
   // for the rest of the turn. Kills you could decline count as declinable here: a slide kill is a choice, and a forward move
   // that lands on a rival with rolls still to come can pass by and keep counting (only its final square kills).
   // The ways a move can play out: 'plain' (no kill), 'kill' (direct), 'slide', 'pass' (keep counting), 'stay' (skip the slide).
+  // a forward move or a token coming out may stop on a square only for now and keep counting with the same token: a kill (or
+  // a bomb) only happens on a token's FINAL square
+  const passable = o => (o.type === 'move' && !o.ko) || o.type === 'spawn';
   function variants(pi, o) {
-    const ki = killInfo(pi, o.to); if (!ki) return ['plain'];
-    const fwd = o.type === 'move' && !o.ko;
-    if (ki.vic.length) return fwd && !ki.bomb && o.to !== 56 ? ['kill', 'pass'] : ['kill'];
+    const ki = killInfo(pi, o.to), a = absOfP(pi, o.to), bomb = a >= 0 && L.bombs[a] !== undefined && L.bombs[a] !== pi;
+    if (!ki) return bomb && passable(o) && o.to !== 56 ? ['plain', 'pass'] : ['plain'];
+    if (ki.vic.length) return passable(o) && o.to !== 56 ? ['kill', 'pass'] : ['kill'];
     return o.type === 'back' || o.ko ? ['slide'] : ['slide', 'stay'];
   }
   const isKill = v => v === 'kill' || v === 'slide';
@@ -254,7 +269,7 @@ const Ludo = (() => {
     const intoCol = o.ko && o.path && o.path.some(q => q >= 100) ? ' (into their home column)' : '', sl = ki && ki.slide ? ' ↔️ slides across and' : '';
     let s;
     const can = ki && ki.slide && (o.okV || []).includes('stay') ? ' — can slide across and kill' : '';
-    if (o.type === 'spawn') s = `🏠 Bring a token out${ki ? (o.noKill === 'stay' ? ` (no slide kill: every roll must be used)` : can ? `${can} ${who}` : ` 💥 kills ${who}`) : ''}`;
+    if (o.type === 'spawn') s = `🏠 Bring a token out${ki ? (o.noKill === 'pass' ? ` — passes ${who} (no kill: keep counting)` : o.noKill === 'stay' ? ` (no slide kill: every roll must be used)` : can ? `${can} ${who}` : ` 💥 kills ${who}`) : ''}`;
     else if (o.type === 'back') s = `🔙 ${t} counts back ${n}${intoCol}${ki && ki.slide ? ' and SLIDES across' : ''}: kill ${who}`;
     else if (o.to === 56) s = `🏁 ${t} goes HOME`;
     else s = `➡️ ${t} forward ${n}${intoCol}${ki ? (o.noKill === 'pass' ? ` — passes ${who} (no kill: keep counting)` : o.noKill === 'stay' ? ' (no slide kill: every roll must be used)' : can ? `${can} ${who}` : `${sl} 💥 kills ${who}`) : ''}`;
@@ -267,22 +282,26 @@ const Ludo = (() => {
   async function land(pi, k, o) {
     const P = L.P[pi], p = P.toks[k];
     if (p === 56) { Sfx.star && Sfx.star(); await banner(`🏁 ${P.name} gets a token HOME!`, `${P.toks.filter(q => q === 56).length} of ${L.goal} needed.`, 1300); return false; }
-    const a = absOfP(pi, p);
-    if (a >= 0 && L.bombs[a] !== undefined && L.bombs[a] !== pi && victimsAt(pi, p).length) { const ow = L.bombs[a], vic = victimsAt(pi, p); delete L.bombs[a];
+    const a = absOfP(pi, p), bombHere = a >= 0 && L.bombs[a] !== undefined && L.bombs[a] !== pi, vicHere = victimsAt(pi, p), left = L.pool.filter(r => !r.used);
+    // stopping here only for now? A rival (or a bomb) on a square is only hit if it's this token's FINAL square, so with rolls
+    // still to come you may pass by and keep counting with this token
+    if (o && passable(o) && left.length && (bombHere || vicHere.length)) {
+      const sOK = okNow(pi, k, o, vicHere.length ? 'kill' : 'plain'), pOK = okNow(pi, k, o, 'pass');
+      if (pOK) {
+        const keep = !sOK ? 'keep' : vicHere.length
+          ? await choose(pi, `${P.name}: token ${k + 1} ${o.type === 'spawn' ? 'comes out onto' : 'lands on'} ${names(vicHere)}!${bombHere ? ' (💣 a bomb is here too)' : ''}`, [
+            { label: `💥 Kill — stop here (this token then rests)${bombHere ? ' 💣 the bomb takes you too' : ''}`, value: 'kill' }, { label: '➡️ Don\'t kill — keep counting with this token', value: 'keep', desc: `Rolls left: ${left.map(r => r.mv).join(', ')}` }], () => (o.noKill === 'pass' || bombHere ? 'keep' : 'kill'))
+          : await choose(pi, `💣 ${P.name}: token ${k + 1} stops on a bomb square!`, [
+            { label: '➡️ Keep counting with this token — only your final square sets it off', value: 'keep', desc: `Rolls left: ${left.map(r => r.mv).join(', ')}` }, { label: '💥 Stop here — the bomb goes off', value: 'stop' }], () => 'keep');
+        if (keep === 'keep') { L.must = k; log(`➡️ ${P.name}'s token ${k + 1} passes by and keeps counting.`); return false; }
+      }
+    }
+    if (bombHere && vicHere.length) { const ow = L.bombs[a], vic = victimsAt(pi, p); delete L.bombs[a];
       vic.forEach(v => sendHome(v.j, v.m, o && o.type === 'back' ? 'back' : 'kills')); sendHome(pi, k, 'bombed'); MGH.shake && MGH.shake(10);
       await banner('💥💣 KABOOM!', `${P.name} hits ${names(vic)} on ${L.P[ow].name}'s bomb — BOTH are blown back to rest!`, 1900); return true; }
     if (a >= 0 && L.bombs[a] !== undefined && L.bombs[a] !== pi) { const ow = L.bombs[a]; delete L.bombs[a]; sendHome(pi, k, 'bombed'); MGH.shake && MGH.shake(8); await banner('💣 BOOM!', `${P.name} steps on ${L.P[ow].name}'s bomb and is blown back to rest!`, 1700); return false; }
     const ki = killInfo(pi, p);
     if (ki && ki.vic.length) {
-      // landing on a rival with rolls still to come: kill now (this is the token's final square, it rests) or pass by and keep
-      // counting with this token (a forward landing only kills on the final square)
-      const left = L.pool.filter(r => !r.used);
-      if (o && o.type === 'move' && !o.ko && left.length && !ki.bomb) {
-        const kOK = okNow(pi, k, o, 'kill'), pOK = okNow(pi, k, o, 'pass');
-        const keep = !kOK ? 'keep' : !pOK ? 'kill' : await choose(pi, `${P.name}: token ${k + 1} lands on ${names(ki.vic)}!`, [
-          { label: '💥 Kill — stop here (this token then rests)', value: 'kill' }, { label: '➡️ Don\'t kill — keep counting with this token', value: 'keep', desc: `Rolls left: ${left.map(r => r.mv).join(', ')}` }], () => (o.noKill ? 'keep' : 'kill'));
-        if (keep === 'keep') { L.must = k; log(`➡️ ${P.name}'s token ${k + 1} passes by and keeps counting.`); return false; }
-      }
       ki.vic.forEach(v => sendHome(v.j, v.m, o && o.type === 'back' ? 'back' : 'kills'));
       await banner(o && o.type === 'back' ? '🔙 HIT BACK!' : '💥 KILL!', `${P.name} takes ${names(ki.vic)}'s square and sends them back to rest!`, 1500);
       if (colOfP(pi, P.toks[k]) && colOfP(pi, P.toks[k]).q !== pi) log(`🏠 ${P.name}'s token ${k + 1} now sits in a rival's home column.`);
@@ -297,8 +316,8 @@ const Ludo = (() => {
       else {
         const sOK = okNow(pi, k, o, 'slide'), stOK = okNow(pi, k, o, 'stay');
         if (!sOK && stOK) { doSlide = false; log(`✋ No slide kill for ${P.name}: the token would rest and the rolls left couldn't all be used.`); }
-        else if (sOK && stOK) { const v = await choose(pi, `↔️ ${P.name}: slide across onto ${names(ki.slide.vic)}?`, [
-            { label: `↔️ Slide kill — send ${names(ki.slide.vic)} back to rest`, value: 'slide' }, { label: '✋ No thanks — stay where I landed', value: 'stay' }], () => (o && o.noKill === 'stay' ? 'stay' : 'slide'));
+        else { const v = await choose(pi, `↔️ ${P.name}: slide across onto ${names(ki.slide.vic)}?`, [
+            { label: `↔️ Slide kill — send ${names(ki.slide.vic)} back to rest`, value: 'slide' }, { label: '✋ No thanks — stay where I landed', value: 'stay', desc: stOK ? undefined : 'The rolls left can\'t all be used then — they\'re lost.' }], () => (o && o.noKill === 'stay' ? 'stay' : 'slide'));
           if (v === 'stay') { doSlide = false; log(`✋ ${P.name} skips the slide kill.`); } }
       }
       if (doSlide) { L.ui.side = { a: px(...here), b: px(...PATH[ki.slide.abs]), t: 0 }; ki.slide.vic.forEach(v => sendHome(v.j, v.m, 'side')); P.toks[k] = ki.slide.to; Sfx.whoosh && Sfx.whoosh();
@@ -308,6 +327,7 @@ const Ludo = (() => {
         return true; }
     }
     if (a >= 0 && wallAt(a) === pi && onTrack(a).filter(q => q.j === pi).length === 2) { Sfx.thud && Sfx.thud(); await banner('🧱 BLOCKADE!', `${P.name} stacks two tokens — nobody can pass this square now.`, 1300); }
+    else if (p >= 51 && p <= 55 && P.toks.filter(q => q === p).length === 2) { Sfx.thud && Sfx.thud(); await banner('🧱 HOME BLOCKADE!', `${P.name} stacks two tokens in their home column — rivals can't kill them or get past.`, 1400); }
     return false;
   }
   // ⭐ Star Chaser (setup option): all 4 of your tokens on the 4 different ☆ stars = TOTAL TELEPORT, every token goes home at once
@@ -467,10 +487,14 @@ const Ludo = (() => {
       if (opts.every(o => o.off)) { await banner('🚫 Stuck', 'No move uses every roll — no more moves this turn.', 1400); break; }
       opts.forEach(o => { o.label = label(pi, o); });
       opts.sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || a.ris.length - b.ris.length);
-      const live = opts.filter(q => !q.off);
+      let live = opts.filter(q => !q.off);
+      // counting back (or into a rival's home column) is only ever to kill, and a kill is never forced: if that's all that's
+      // left, you may stay put instead (the rolls left go unused)
+      if (live.length && live.every(q => q.type === 'back' || q.ko)) { const sk = { type: 'skip', ris: [], k: -1, label: '✋ Don\'t kill — stay where you are (the rolls left go unused)' }; opts.push(sk); live = live.concat([sk]); }
       const o = live.length === 1 && !P.human ? live[0] : await choose(pi, L.must >= 0 ? `Keep counting with token ${L.must + 1}` : L.pool.filter(r => !r.used).length > 1 ? 'Spend a roll — pick a die and a token' : 'Move a token',
-        opts.map(q => ({ label: q.off ? `🚫 ${q.label}` : q.label, value: q, tok: q.k, off: !!q.off, desc: q.desc })), () => live.slice().sort((a, b) => score(pi, b) - score(pi, a))[0]);
+        opts.map(q => ({ label: q.off ? `🚫 ${q.label}` : q.label, value: q, tok: q.k >= 0 ? q.k : undefined, off: !!q.off, desc: q.desc })), () => live.slice().sort((a, b) => (b.type === 'skip' ? 0 : score(pi, b)) - (a.type === 'skip' ? 0 : score(pi, a)))[0]);
       if (L.aborted) return;
+      if (o.type === 'skip') { log(`✋ ${P.name} doesn't go for the kill — the rest of the rolls go unused.`); L.pool.forEach(r => { r.used = true; }); break; }
       o.ris.forEach(i => { L.pool[i].used = true; }); L.must = -1;
       const killed = await perform(pi, o);
       if (await starCheck(pi)) { await finished(pi); break; }
@@ -589,7 +613,7 @@ const Ludo = (() => {
   }
 
   const Mod = { start, update, draw, S: null };
-  return Object.assign(Mod, { _rules: { spendable, rules, variants, starCheck, score, legal, genOpts, label, killInfo, fwdPaths, backPaths, PRE, colCode, across, slideFrom, perform, land, PATH, HOME, START, SAFE }, get L() { return L; } });
+  return Object.assign(Mod, { _rules: { turn, colWall, blocked, victimsAt, spendable, rules, variants, starCheck, score, legal, genOpts, label, killInfo, fwdPaths, backPaths, PRE, colCode, across, slideFrom, perform, land, PATH, HOME, START, SAFE }, get L() { return L; } });
 })();
 
 (() => {
