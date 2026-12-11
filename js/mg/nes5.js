@@ -154,7 +154,10 @@
     draw(m, S, g) {
       S.f.forEach((F, i) => { const ox = i * BW, col = m.players[i].color;
         g.save(); g.translate(ox, 0); g.beginPath(); g.rect(0, 40, BW, 680); g.clip();
-        g.fillStyle = '#0a0a1e'; g.fillRect(0, 40, BW, 680); g.strokeStyle = 'rgba(100,120,255,0.1)'; g.lineWidth = 1; for (let y = 60; y < 720; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(BW, y); g.stroke(); }
+        { const sg = g.createLinearGradient(0, 40, 0, 720); sg.addColorStop(0, '#120a32'); sg.addColorStop(0.6, '#0a0a1e'); sg.addColorStop(1, '#1a0a2a'); g.fillStyle = sg; g.fillRect(0, 40, BW, 680);
+          const nb = g.createRadialGradient(BW * 0.7, 300 + i * 40, 10, BW * 0.7, 300 + i * 40, 200); nb.addColorStop(0, ['rgba(255,80,160,0.22)', 'rgba(80,160,255,0.22)', 'rgba(120,255,160,0.18)', 'rgba(255,200,80,0.18)'][i]); nb.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = nb; g.fillRect(0, 40, BW, 680);
+          for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(255,255,255,${0.25 + 0.5 * Math.abs(Math.sin(m.t * 1.5 + k * 2.1 + i))})`; g.fillRect((k * 53 + i * 17) % BW, 50 + (k * 97) % 660, 2, 2); } }
+        g.strokeStyle = 'rgba(100,120,255,0.1)'; g.lineWidth = 1; for (let y = 60; y < 720; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(BW, y); g.stroke(); }
         g.fillStyle = col; g.fillRect(0, 40, 4, 680); g.fillRect(BW - 4, 40, 4, 680); g.fillRect(0, 40, BW, 4);
         F.wall.forEach((row, r) => row.forEach((b, c) => { if (!b) return; const x = BX0 + c * (BRW + 2), y = BY0 + r * (BRH + 2);
           g.fillStyle = b.col; g.fillRect(x, y, BRW, BRH); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x, y, BRW, 3); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x, y + BRH - 3, BRW, 3);

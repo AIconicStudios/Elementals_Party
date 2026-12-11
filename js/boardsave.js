@@ -24,9 +24,9 @@ const BSave = {
     if (S.aborted || S.phase === 'end') return;
     const skip = new Set(['ui', 'waits', 'disp', 'done', 'paused', 'aborted', 't', 'endT', 'pauseSel', 'pauseT', 'pauseDo', 'pauseClick', 'locked', 'spot', 'pool', 'must']);
     const L = {}; Object.keys(S).forEach(key => { if (!skip.has(key)) L[key] = S[key]; });
-    const m = this.opts && this.opts.map, lab = m === 'lifelane' ? `year ${S.round} of ${S.years}` : `round ${S.round}`;
+    const m = this.opts && this.opts.map, lab = m === 'lifelane' || m === 'lifecity' ? `year ${S.round} of ${S.years}` : `round ${S.round}`;
     const d = this.base('tg', S.round, k, `${this.mapName(this.opts)} · ${lab}`); d.L = this.copy(L); d.L.resK = k;
-    d.stand = S.P.map(Q => Q.name + (m === 'ludo' ? ` 🏁${Q.toks.filter(p => p === 56).length}` : m === 'snakes' ? ` ▶${Q.pos}` : m === 'lifelane' ? ` 💰${Q.cash}` : ''));
+    d.stand = S.P.map(Q => Q.name + (m === 'ludo' || m === 'ludox' ? ` 🏁${Q.toks.filter(p => p === 56).length}` : m === 'snakes' ? ` ▶${Q.pos}` : m === 'lifelane' || m === 'lifecity' ? ` 💰${Q.cash}` : ''));
     this.put(d);
   },
   // ---------------------------------------------------------------- putting a saved game back

@@ -479,13 +479,17 @@ MG.def({
     const X = d => 200 + d * 1000;
     for (let i = 0; i < 4; i++) {
       const P = S.p[i], p = m.players[i], L = MGM.lane(i, 90, 155), fy = L.y1 - 26;
-      g.fillStyle = i % 2 ? '#c8445a' : '#e8e0d0'; g.fillRect(0, L.y0, 1280, L.h); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, L.y1 - 6, 1280, 6);
+      { const wg = g.createLinearGradient(0, L.y0, 0, L.y1); wg.addColorStop(0, i % 2 ? '#d8a868' : '#e8bc80'); wg.addColorStop(1, i % 2 ? '#9a6a38' : '#b07a44'); g.fillStyle = wg; g.fillRect(0, L.y0, 1280, L.h);
+        g.strokeStyle = 'rgba(90,50,20,0.35)'; g.lineWidth = 2; for (let y = L.y0 + 22; y < L.y1; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(1280, y); g.stroke(); }
+        for (let y = L.y0, row = 0; y < L.y1; y += 22, row++) for (let x = (row % 2) * 90; x < 1280; x += 180) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, Math.min(L.y1, y + 22)); g.stroke(); }
+        for (let x = 0; x < 1280; x += 64) { g.fillStyle = (x / 64) % 2 ? '#e8323e' : '#fff4e0'; g.beginPath(); g.moveTo(x, L.y0); g.lineTo(x + 64, L.y0); g.lineTo(x + 64, L.y0 + 10); g.quadraticCurveTo(x + 32, L.y0 + 22, x, L.y0 + 10); g.closePath(); g.fill(); } }
+      g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, L.y1 - 6, 1280, 6);
       this.PEG.forEach(q => { const x = X(q.d); g.fillStyle = '#8a5a2a'; g.fillRect(x - 5, fy - 56, 10, 56); g.fillStyle = '#ffcf4a'; g.beginPath(); g.arc(x, fy - 58, 8, 0, 7); g.fill(); MGH.text(g, `${q.v}`, x, fy + 18, 16, '#5a2a1a', 'center', 'bold'); });
       P.on.forEach(d => { if (d > 0) { const x = X(d), k = P.on.filter(e => e === d).indexOf(d); g.strokeStyle = p.color; g.lineWidth = 5; g.beginPath(); g.ellipse(x, fy - 12 - P.on.slice(0, P.on.indexOf(d)).filter(e => e === d).length * 8, 18, 6, 0, 0, 7); g.stroke(); } else { g.strokeStyle = p.color; g.globalAlpha = 0.4; g.lineWidth = 4; g.beginPath(); g.ellipse(X(-d), fy - 2, 18, 5, 0, 0, 7); g.stroke(); g.globalAlpha = 1; } });
       if (P.fly) { const x = 130 + (X(P.fly.pw) - 130) * P.fly.t, y = fy - 60 - Math.sin(Math.PI * P.fly.t) * 70 + P.fly.t * 40; g.strokeStyle = p.color; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y, 18, 8, Math.sin(m.t * 20) * 0.5, 0, 7); g.stroke(); }
       Char.draw(g, 90, fy - 30, 26, p.el.id, p.color, { mood: MGH.persona(P.hold > 0 ? 'effort' : 'happy', p.el.id), seed: i * 1.7, look: { x: 1, y: 0 } });
       g.fillStyle = 'rgba(0,0,0,0.45)'; MGH.rr(g, 140, L.y0 + 12, 14, 90, 6); g.fill(); const pw = P.hold > 0 ? swingP(P.hold) : 0; g.fillStyle = '#ffb13d'; g.fillRect(142, L.y0 + 100 - 86 * pw, 10, 86 * pw);
-      MGH.text(g, `${P.pts} pts · ${14 - P.n} rings`, 1180, L.y0 + 28, 16, i % 2 ? '#fff' : '#5a2a1a', 'center', 'bold');
+      g.fillStyle = 'rgba(40,20,10,0.75)'; MGH.rr(g, 1110, L.y0 + 22, 140, 26, 10); g.fill(); MGH.text(g, `${P.pts} pts · ${14 - P.n} rings`, 1180, L.y0 + 41, 15, '#ffe680', 'center', 'bold');
     }
   },
 });

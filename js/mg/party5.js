@@ -242,6 +242,11 @@ MG.def({
     S.lanes.forEach((L, r) => {
       const y = this.rowY(r) - this.CS / 2;
       g.fillStyle = L.kind === 'grass' ? (r === 11 ? '#8ad86a' : '#6ac84a') : L.kind === 'road' ? '#4a4a54' : '#3a98d8'; g.fillRect(0, y, 1280, this.CS);
+      if (L.kind === 'grass') { g.fillStyle = 'rgba(255,255,255,0.08)'; for (let x = (r % 2) * 40; x < 1280; x += 80) g.fillRect(x, y, 40, this.CS); g.strokeStyle = 'rgba(30,90,20,0.45)'; g.lineWidth = 2; for (let k = 0; k < 40; k++) { const gx = (k * 131 + r * 47) % 1280, gy = y + 10 + (k * 37) % (this.CS - 16); g.beginPath(); g.moveTo(gx, gy + 6); g.lineTo(gx - 3, gy); g.moveTo(gx, gy + 6); g.lineTo(gx + 3, gy - 1); g.stroke(); } }
+      if (L.kind === 'road') { const ag = g.createLinearGradient(0, y, 0, y + this.CS); ag.addColorStop(0, '#55555f'); ag.addColorStop(1, '#3c3c46'); g.fillStyle = ag; g.fillRect(0, y, 1280, this.CS); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let k = 0; k < 60; k++) g.fillRect((k * 89 + r * 31) % 1280, y + (k * 23) % this.CS, 3, 2);
+        if (S.lanes[r - 1] && S.lanes[r - 1].kind !== 'road') { g.fillStyle = '#c8c8d0'; g.fillRect(0, y + this.CS - 6, 1280, 6); g.fillStyle = '#9a9aa8'; g.fillRect(0, y + this.CS - 2, 1280, 2); }
+        if (S.lanes[r + 1] && S.lanes[r + 1].kind !== 'road') { g.fillStyle = '#c8c8d0'; g.fillRect(0, y, 1280, 6); g.fillStyle = '#9a9aa8'; g.fillRect(0, y + 6, 1280, 2); } }
+      if (L.kind === 'river') { const wg = g.createLinearGradient(0, y, 0, y + this.CS); wg.addColorStop(0, '#2a7ac8'); wg.addColorStop(0.5, '#3a98d8'); wg.addColorStop(1, '#2a6ab8'); g.fillStyle = wg; g.fillRect(0, y, 1280, this.CS); }
       if (L.kind === 'road') { g.strokeStyle = 'rgba(255,255,255,0.5)'; g.setLineDash([24, 20]); g.lineWidth = 3; g.beginPath(); g.moveTo(0, y + this.CS); g.lineTo(1280, y + this.CS); g.stroke(); g.setLineDash([]); }
       if (L.kind === 'river') for (let k = 0; k < 10; k++) { g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 2; g.beginPath(); g.arc((k * 140 + m.t * L.sp * 0.5 + 2000) % 1300, y + 26, 8, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
       if (r === 11) for (let k = 0; k < 20; k++) MGH.text(g, ['🌼', '🌷', '🌸'][k % 3], 30 + k * 64, y + 36, 20, '#fff');
