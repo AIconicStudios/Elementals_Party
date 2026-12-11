@@ -57,6 +57,8 @@
          { name: 'Golden Armour', o: { style: 3, top: '#e8b830', trim: '#7a5210', bottoms: '#7a4ad8', patch: 'gear' }, c: { glove: '#e8b830', cuff: '#7a4ad8' } }],
     33: [{ name: 'Black Tie', o: { style: 11, top: '#16161e', trim: '#f4f4f4', bottoms: '#16161e', mask: 'domino', maskCol: ['#16161e', '#c8ccd4'] }, c: { glove: '#f4f4f4', cuff: '#16161e', shoe: '#0e0e12' } },
          { name: 'Desert Op', o: { style: 5, top: '#d8c49a', trim: '#6a5a3a', bottoms: '#5a4a32' }, c: { glove: '#6a5a3a', cuff: '#d8c49a', shoe: '#6a4a2a' } }],
+    35: [{ name: 'Night Pharaoh', o: { style: 7, top: '#1a1a4a', trim: '#f4c430', bottoms: '#f4f0e0', nemes: [['#9ab0ff', '#3a4ab8', '#14185a'], ['#2a2a3a', '#14141e', '#0a0a10']] }, c: { glove: '#b8743e', cuff: '#f4c430', shoe: '#2a2a3a' } },
+         { name: 'Sun Robe', o: { style: 7, top: '#ffffff', trim: '#3ac8b8', bottoms: '#f4c430', nemes: [['#fffbe0', '#ffffff', '#d8d0bc'], ['#7affe8', '#3ac8b8', '#1a7a6a']] }, c: { glove: '#b8743e', cuff: '#3ac8b8', shoe: '#c8a060' } }],
     34: [{ name: 'Tartan Punk', o: { style: 3, top: '#c8202e', trim: '#1a1a1e', bottoms: '#1a1a1e', patch: 'star' }, c: { glove: '#1a1a1e', cuff: '#c8202e' } },
          { name: 'Neon Mosh', o: { style: 4, top: '#ff3ad8', trim: '#1a1a1e', bottoms: '#2a2a3a', paint: 'bolt', paintCol: ['#3affe8', '#1a1a1e'] }, c: { glove: '#3affe8', cuff: '#ff3ad8', shoe: '#1a1a1e', sole: '#3affe8' } }],
   };
@@ -68,7 +70,7 @@
     // number of outfits for a hero (1 = no alternates)
     attireCount(el) { return A[el] ? A[el].length + 1 : 1; },
     attireName(el, i = this.attire[el] || 0) { if (!A[el]) return ''; return i ? A[el][i - 1].name + (A[el][i - 1].o.paint || A[el][i - 1].o.mask ? ' 🎭' : '') : (this.ATTIRE_DEF[el] || 'Classic'); },
-    ATTIRE_DEF: { 0: 'Sky Scout', 1: 'Sailor Suit', 2: 'Varsity', 3: 'Gardener', 4: 'Smoky Hoodie', 5: 'Raincoat', 6: 'Miner', 7: 'Flower Smock', 8: 'Puffy Parka', 9: 'Purple Varsity', 11: 'Lava Hoodie', 12: 'Gold Sailor', 13: 'Starry Cloak', 14: 'Mechanic', 16: 'Punk Jacket', 18: 'Magnet Jacket', 22: 'Bubble Smock', 29: 'Bee Varsity', 10: 'Explorer', 15: 'Gravity Hoodie', 17: 'Toxic Vest', 19: 'Ghostly Cloak', 20: 'Time Parka', 21: 'Ink Hoodie', 23: 'Cosmic Cloak', 24: 'Candy Smock', 25: 'Thorn Vest', 26: 'Steam Overalls', 27: 'Paper Cloak', 28: 'Neon Parka', 30: 'Plate Carrier', 31: 'Tailcoat', 32: 'Chiton', 33: 'Trench Coat', 34: 'Ripped Jeans' },
+    ATTIRE_DEF: { 0: 'Sky Scout', 1: 'Sailor Suit', 2: 'Varsity', 3: 'Gardener', 4: 'Smoky Hoodie', 5: 'Raincoat', 6: 'Miner', 7: 'Flower Smock', 8: 'Puffy Parka', 9: 'Purple Varsity', 11: 'Lava Hoodie', 12: 'Gold Sailor', 13: 'Starry Cloak', 14: 'Mechanic', 16: 'Punk Jacket', 18: 'Magnet Jacket', 22: 'Bubble Smock', 29: 'Bee Varsity', 10: 'Explorer', 15: 'Gravity Hoodie', 17: 'Toxic Vest', 19: 'Ghostly Cloak', 20: 'Time Parka', 21: 'Ink Hoodie', 23: 'Cosmic Cloak', 24: 'Candy Smock', 25: 'Thorn Vest', 26: 'Steam Overalls', 27: 'Paper Cloak', 28: 'Neon Parka', 30: 'Plate Carrier', 31: 'Tailcoat', 32: 'Chiton', 33: 'Trench Coat', 34: 'Ripped Jeans', 35: 'Royal Kilt' },
     setAttire(el, i, noSave) {
       if (!A[el]) return;
       const n = A[el].length + 1; i = ((i % n) + n) % n; this.attire[el] = i;

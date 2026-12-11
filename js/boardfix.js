@@ -29,6 +29,9 @@
   if (typeof BIO !== 'undefined' && BIO.length < 35) BIO.push('A smooth secret agent in a grey fedora. Sees every clue and leaves none behind.', 'A loud, proud punk rocker. Red mohawk, ripped jeans, and a guitar that goes to eleven.');
   if (BD.CDICE.length < 35) BD.CDICE.push({ name: 'Intel', faces: [2, 4, 6, 8, '🎁', '🧲2'], desc: 'Agent: sneaky steps, a gadget, or lift 2 coins from the leader' },
     { name: 'Encore', faces: [1, 1, 10, 10, '🔁', '🪙+4'], desc: 'Punk: all or nothing — 1s, 10s, an encore re-roll or tip-jar coins' });
+  // the pharaoh
+  if (typeof BIO !== 'undefined' && BIO.length < 36) BIO.push('A sleepy little pharaoh of the sands. Rules from a comfy throne and naps between royal decrees.');
+  if (BD.CDICE.length < 36) BD.CDICE.push({ name: 'Dynasty', faces: [5, 5, 5, '🪙+5', '🪙+5', '🔁'], desc: 'Pharaoh: steady royal fives, gold from the treasury, or roll again' });
   // ---------------------------------------------------------------- an Ankar summoned with the Bell works for whoever rang it
   {
     const P0 = BoardGame.prototype, use1 = P0.useItem, spawn0 = P0.ankarSpawn, hit0 = P0.ankarHit;

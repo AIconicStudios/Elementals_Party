@@ -1,11 +1,12 @@
 'use strict';
-// Hero 35 (preview, not on the roster yet): Sahu, a sleepy little pharaoh.
+// Hero 35: Sahu, a sleepy little pharaoh.
 // Striped nemes headdress with a gold cobra on the brow, blue-and-kohl eye make-up, a braided ceremonial beard,
 // bronze skin, a broad bead collar over a bare chest, a gold belt and a white pleated kilt, leather sandals.
 // Same frames as heroes3.js: head radius r, face LEFT, eye (-0.42r,-0.11r); torso ellipse rx .68r, ry .6r.
 (() => {
   const K = 35;
   window.HERO35 = { id: K, key: 'pharaoh', mascot: 'Sahu', name: 'Pharaoh', color: '#f4c430', dark: '#2a4a9a', glyph: '🏺' };
+  if (!ELEMENTS.some(e => e.id === K)) ELEMENTS.push(window.HERO35);
   CLAN[K] = { wrap: '#f4c430', wrap2: '#2a5ab8', hem: '#2a5ab8', pattern: 'none', orn: null, glove: '#b8743e', cuff: '#f4c430', shoe: '#8a5a2a', sole: '#5a3a1a', lace: '#5a3a1a' };
   PERSONA[K] = 1; Char.IRIS[K] = '#3a2a1a'; EL_BASE[K] = 2; delete FACEACC[K];
   Char.OUTFIT[K] = { style: 0, top: '#ffffff', trim: '#ffffff', bottoms: '#ffffff', custom: true };
@@ -13,8 +14,9 @@
   const lin = (g, x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach((c, k) => gr.addColorStop(k / (stops.length - 1), c)); return gr; };
   const LW = r => Math.max(1, r * 0.04);
   const GOLD = ['#fff0a0', '#f4c430', '#a87a10'], BLUE = ['#5a8ae8', '#2a5ab8', '#14306a'];
-  const stripes = (g, x0, y0, x1, y1, h, vertical) => { // gold/blue bands across whatever is clipped
-    for (let k = 0, p = vertical ? x0 : y0; p < (vertical ? x1 : y1); p += h, k++) { g.fillStyle = k % 2 ? lin(g, 0, p, 0, p + h, BLUE) : lin(g, 0, p, 0, p + h, GOLD);
+  const stripes = (g, x0, y0, x1, y1, h, vertical) => { // gold/blue bands (or an attire's own pair) across whatever is clipped
+    const NM = (Char.OUTFIT[K] || {}).nemes, C0 = NM ? NM[0] : GOLD, C1 = NM ? NM[1] : BLUE;
+    for (let k = 0, p = vertical ? x0 : y0; p < (vertical ? x1 : y1); p += h, k++) { g.fillStyle = k % 2 ? lin(g, 0, p, 0, p + h, C1) : lin(g, 0, p, 0, p + h, C0);
       if (vertical) g.fillRect(p, y0, h + 0.5, y1 - y0); else g.fillRect(x0, p, x1 - x0, h + 0.5); } };
 
   // ---------------------------------------------------------------- skin: warm bronze with a rounder, darker nose
@@ -32,12 +34,21 @@
   // ---------------------------------------------------------------- head (drawn after the face)
   const HEAD = (g, r, t) => {
     const ink = '#3a2a08', lw = LW(r);
-    // sleepy eye: a heavy blue lid with a kohl wing
-    g.save(); g.beginPath(); g.ellipse(-r * 0.42, -r * 0.11, r * 0.24, r * 0.25, 0, 0, 7); g.clip();
-    g.fillStyle = lin(g, 0, -r * 0.36, 0, -r * 0.1, ['#7aa8ff', '#2a5ab8']); g.fillRect(-r * 0.7, -r * 0.4, r * 0.56, r * 0.27); g.restore();
-    g.strokeStyle = '#14100c'; g.lineWidth = Math.max(1, r * 0.045);
-    g.beginPath(); g.moveTo(-r * 0.64, -r * 0.13); g.quadraticCurveTo(-r * 0.42, -r * 0.16, -r * 0.2, -r * 0.12); g.quadraticCurveTo(-r * 0.12, -r * 0.13, -r * 0.04, -r * 0.2); g.stroke();
-    g.beginPath(); g.moveTo(-r * 0.6, r * 0.06); g.quadraticCurveTo(-r * 0.4, r * 0.12, -r * 0.2, r * 0.04); g.lineTo(-r * 0.1, r * 0.03); g.stroke();
+    // sleepy eye make-up, fitted to the face's eye (centre ex,ey; half-size ew x eh): a heavy blue lid that also hides
+    // the default lashes, a kohl line along the lid edge with a tapered wing toward the ear, a thin lower liner, three lashes
+    const ex = -r * 0.42, ey = -r * 0.11, ew = r * 0.185, eh = r * 0.245, lidY = ey - eh * 0.12;
+    g.beginPath(); g.moveTo(ex - ew * 1.12, lidY + eh * 0.04); g.bezierCurveTo(ex - ew * 1.2, ey - eh * 1.5, ex + ew * 1.25, ey - eh * 1.55, ex + ew * 1.2, lidY - eh * 0.04);
+    g.quadraticCurveTo(ex, lidY + eh * 0.16, ex - ew * 1.12, lidY + eh * 0.04); g.closePath();
+    g.fillStyle = lin(g, 0, ey - eh * 1.4, 0, lidY, ['#9ac0ff', '#3a6ad0', '#22489a']); g.fill();
+    g.fillStyle = 'rgba(255,230,120,0.55)'; g.beginPath(); g.ellipse(ex - ew * 0.1, ey - eh * 0.85, ew * 0.55, eh * 0.14, -0.1, 0, 7); g.fill(); // gold shimmer
+    const ink2 = '#14100c';
+    g.fillStyle = ink2; g.beginPath(); g.moveTo(ex - ew * 1.12, lidY + eh * 0.02); g.quadraticCurveTo(ex, lidY + eh * 0.2, ex + ew * 1.15, lidY - eh * 0.02);
+    g.lineTo(ex + ew * 2.0, ey - eh * 0.5); g.lineTo(ex + ew * 1.12, lidY + eh * 0.16); g.quadraticCurveTo(ex, lidY + eh * 0.34, ex - ew * 1.12, lidY + eh * 0.12); g.closePath(); g.fill(); // liner + wing
+    g.strokeStyle = ink2; g.lineWidth = Math.max(0.8, r * 0.028);
+    g.beginPath(); g.ellipse(ex, ey, ew * 1.04, eh * 1.04, 0, 0.35, Math.PI - 0.25); g.stroke(); // lower liner hugging the eye
+    g.beginPath(); g.moveTo(ex + ew * 0.98, ey + eh * 0.32); g.quadraticCurveTo(ex + ew * 1.35, ey + eh * 0.1, ex + ew * 1.7, ey - eh * 0.3); g.stroke(); // ...meeting the wing
+    g.lineWidth = Math.max(0.8, r * 0.022); for (const [f, len] of [[0.2, 0.32], [0.55, 0.4], [0.88, 0.45]]) { const x = ex + ew * (f * 2.2 - 1.1), y = lidY + eh * (0.16 - f * 0.12) - eh * 0.04;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + ew * 0.15, y - eh * len * 0.7, x + ew * 0.32, y - eh * len); g.stroke(); }
     // the nemes: a striped cloth over the crown that flares out behind the head
     const cloth = () => { g.beginPath(); g.moveTo(-r * 0.96, -r * 0.38); g.bezierCurveTo(-r * 1.02, -r * 1.14, r * 0.5, -r * 1.3, r * 0.94, -r * 0.6);
       g.quadraticCurveTo(r * 1.26, r * 0.1, r * 1.42, r * 0.95); g.lineTo(r * 0.72, r * 1.0); g.quadraticCurveTo(r * 0.62, r * 0.2, r * 0.42, -r * 0.1); g.quadraticCurveTo(r * 0.1, -r * 0.5, -r * 0.4, -r * 0.5); g.quadraticCurveTo(-r * 0.75, -r * 0.48, -r * 0.96, -r * 0.38); g.closePath(); };

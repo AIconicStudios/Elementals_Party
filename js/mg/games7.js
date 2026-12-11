@@ -36,7 +36,7 @@
   const ITEMS = [{ k: 'heal', icon: '❤️', label: 'HEAL!', col: '#ff6b8a' }, { k: 'power', icon: '💪', label: 'POWER UP!', col: '#ff8a3d' }, { k: 'speed', icon: '👟', label: 'SPEED UP!', col: '#7cf06a' }, { k: 'shield', icon: '🛡️', label: 'BUBBLE!', col: '#9fe0ff' }, { k: 'star', icon: '⭐', label: 'INVINCIBLE!', col: '#ffe680' }];
   const SIGN = { 4: 'Smoke Bomb', 5: 'Rain Cloud', 6: 'Shard Spread', 7: 'Vine Lash', 8: 'Icicle Lance', 9: 'Chain Bolt', 10: 'Sand Twister', 11: 'Lava Lob', 12: 'Seeker Star', 13: 'Moon Boomerang', 14: 'Saw Cog' };
   const SIGC = { 4: ['#cfd3dc', '#8a8e98'], 5: ['#9fd0ff', '#ffffff'], 6: ['#c8bca4', '#7a705c'], 7: ['#7ccf4a', '#ff8ab8'], 8: ['#e8f8ff', '#8fd8ff'], 9: ['#fff6a0', '#b07aff'], 10: ['#e8d09a', '#b0905a'], 11: ['#ffb13d', '#ff4a1a'], 12: ['#fff6c8', '#ffd34d'], 13: ['#cfc4ff', '#6a5ae8'], 14: ['#d8dee8', '#6a7686'] };
-  Object.assign(SIGN, { 30: 'Flash Grenade', 31: 'Bat Swarm', 32: 'Thunderbolt', 33: 'Magnifier Ray', 34: 'Amp Blast' }); Object.assign(SIGC, { 30: ['#ffffff', '#8a9a3e'], 31: ['#2a1a3a', '#d0243e'], 32: ['#fff6a0', '#ffd34d'], 33: ['#fff6c8', '#ffb13d'], 34: ['#ff2a3a', '#1a1a1e'] });
+  Object.assign(SIGN, { 30: 'Flash Grenade', 31: 'Bat Swarm', 32: 'Thunderbolt', 33: 'Magnifier Ray', 34: 'Amp Blast', 35: 'Mummy Wrap' }); Object.assign(SIGC, { 30: ['#ffffff', '#8a9a3e'], 31: ['#2a1a3a', '#d0243e'], 32: ['#fff6a0', '#ffd34d'], 33: ['#fff6c8', '#ffb13d'], 34: ['#ff2a3a', '#1a1a1e'], 35: ['#f4ecd8', '#f4c430'] });
   Object.assign(SIGN, { 15: 'Gravity Well', 16: 'Sonic Boom', 17: 'Toxic Bomb', 18: 'Magnet Yank', 19: 'Phantom Dash', 20: 'Time Bubble', 21: 'Ink Splat', 22: 'Bubble Trap', 23: 'Meteor Call', 24: 'Candy Bomb', 25: 'Thorn Row', 26: 'Steam Rocket', 27: 'Paper Storm', 28: 'Neon Laser', 29: 'Bee Swarm' });
   Object.assign(SIGC, { 15: ['#c8a8ff', '#6a3aff'], 16: ['#ff9ae8', '#ffffff'], 17: ['#c8ff6a', '#5aaa1a'], 18: ['#ff6a7a', '#6a9aff'], 19: ['#e8f8ff', '#9ad8ff'], 20: ['#a8fff0', '#ffd34d'], 21: ['#5a6aff', '#14143a'], 22: ['#ffd0f0', '#8ad8ff'], 23: ['#ffd34d', '#ff7a3a'], 24: ['#ff7aa8', '#fff05a'], 25: ['#5adf4a', '#e8324a'], 26: ['#ffffff', '#e0884a'], 27: ['#ffffff', '#e8324a'], 28: ['#ff3ad8', '#3affe8'], 29: ['#ffd02a', '#2a2a1a'] });
   // Brawlhalla-style weapons: a drop gives every hero their OWN weapon — swing it with B, hold B for its special
@@ -241,7 +241,7 @@
   const S_ = (x, y, d, op, mi) => ({ x, y, d, o: !!op, m: !!mi });
   // each hero's signature shot gets a body animation that fits it: wind-up pose → release pose
   const SIGSTYLE = { 0: 'push', 1: 'push', 2: 'push', 3: 'throw', 4: 'throw', 5: 'summon', 6: 'throw', 7: 'slam', 8: 'point', 9: 'point', 10: 'push', 11: 'throw', 12: 'point', 13: 'throw', 14: 'throw',
-    15: 'push', 16: 'push', 17: 'throw', 18: 'push', 19: 'dash', 20: 'push', 21: 'throw', 22: 'push', 23: 'summon', 24: 'throw', 25: 'slam', 26: 'dash', 27: 'push', 28: 'point', 29: 'point', 30: 'throw', 31: 'point', 32: 'summon', 33: 'point', 34: 'throw' };
+    15: 'push', 16: 'push', 17: 'throw', 18: 'push', 19: 'dash', 20: 'push', 21: 'throw', 22: 'push', 23: 'summon', 24: 'throw', 25: 'slam', 26: 'dash', 27: 'push', 28: 'point', 29: 'point', 30: 'throw', 31: 'point', 32: 'summon', 33: 'point', 34: 'throw', 35: 'push' };
   const STYLE = {
     throw:  { w: [S_(0.95, -1.95, -60), S_(-1.0, -0.45, 180)], r: [S_(-1.85, -0.55, 170, 1), S_(0.65, 0.1, 150)], mw: 'effort', mr: 'angry' },
     push:   { w: [S_(-0.25, -0.35, 175), S_(-0.15, -0.6, 175)], r: [S_(-1.95, -0.4, 180, 1, 1), S_(-1.8, -0.8, 180, 1, 1)], mw: 'effort', mr: 'determined' },
@@ -280,7 +280,7 @@
     ['Tick-Tock Kick', 'kick', 'freeze'], ['Ink Slap', 'hook', 'stun'], ['Bubble Bop', 'headbutt', 'gust'], ['Comet Uppercut', 'uppercut', 'heavy'], ['Sugar Rush', 'tackle', 'petal'],
     ['Thorn Lash', 'chop', 'poison'], ['Piston Punch', 'punch', 'heavy'], ['Paper Twirl', 'spin', 'wet'], ['Neon Kick', 'kick', 'shock'], ['Stinger Jab', 'elbow', 'poison'],
     ['Takedown Tackle', 'tackle', 'stun'], ['Vampire Bite', 'headbutt', 'drain'], ['Divine Smite', 'smash', 'shock'],
-    ['Trench Chop', 'chop', 'stun'], ['Mosh Headbutt', 'headbutt', 'heavy'],
+    ['Trench Chop', 'chop', 'stun'], ['Mosh Headbutt', 'headbutt', 'heavy'], ['Scepter Smack', 'smash', 'stun'],
   ];
   const STRIKE = h => { const [name, a, fx] = HSTRIKE[h] || HSTRIKE[0], B = ARCH[a]; let dmg = B.dmg, base = B.base, ang = B.ang;
     if (fx === 'heavy') { dmg += 1.5; base += 30; } if (fx === 'gust') base += 50; if (fx === 'wet' || fx === 'petal') dmg += 0.8;
@@ -299,7 +299,7 @@
     20: ['spring', 'Mainspring', 'trap', 'Time Bomb'], 21: ['column', 'Ink Spout', 'spikes', 'Ink Splash'], 22: ['flap', 'Bubble Float', 'shield', 'Bubble Guard'], 23: ['rocket', 'Comet Rise', 'meteor', 'Meteor Strike'],
     24: ['spring', 'Gumdrop Bounce', 'stomp', 'Sugar Stomp'], 25: ['hook', 'Vine Swing', 'spikes', 'Thorn Patch'], 26: ['rocket', 'Steam Jet', 'quake', 'Piston Pound'], 27: ['cyclone', 'Paper Whirl', 'shield', 'Fold Shield'],
     28: ['dash', 'Neon Streak', 'drill', 'Laser Dive'], 29: ['flap', 'Bee Buzz', 'drill', 'Stinger Dive'], 30: ['hook', 'Grapple Hook', 'trap', 'Land Mine'], 31: ['blink', 'Bat Form', 'drill', 'Fang Dive'], 32: ['rise', 'Sky Ascent', 'eruption', 'Thunder Pillar'],
-    33: ['dash', 'Shadow Slip', 'cloud', 'Smoke Screen'], 34: ['burstjump', 'Crowd Surf', 'stomp', 'Stage Dive'] };
+    33: ['dash', 'Shadow Slip', 'cloud', 'Smoke Screen'], 34: ['burstjump', 'Crowd Surf', 'stomp', 'Stage Dive'], 35: ['flap', 'Falcon Glide', 'quake', 'Pyramid Stomp'] };
   const ease = q => q * q * (3 - 2 * q);
   const LH = (A, B, q) => ({ n: { x: A[0].x + (B[0].x - A[0].x) * q, y: A[0].y + (B[0].y - A[0].y) * q, d: A[0].d + (B[0].d - A[0].d) * q, o: q > 0.5 ? B[0].o : A[0].o, m: q > 0.5 ? B[0].m : A[0].m },
     f: { x: A[1].x + (B[1].x - A[1].x) * q, y: A[1].y + (B[1].y - A[1].y) * q, d: A[1].d + (B[1].d - A[1].d) * q, o: q > 0.5 ? B[1].o : A[1].o, m: q > 0.5 ? B[1].m : A[1].m } });
@@ -666,6 +666,7 @@
       if (h === 32) { P({ x: f.x + d * (230 + 110 * c), y: f.y - 620, vx: 0, vy: 2600, r: 18 + 4 * c, life: 0.6, hit: H(10 * cs, 320, 10 * cs, 70), meteor: true }); Sfx.thunder ? Sfx.thunder() : Sfx.boom(); }
       if (h === 33) { P({ art: 'lensray', vx: d * (1300 + 150 * c), r: 11 + 3 * c, life: 0.55, pierce: true, every: 99, hit: H(6 * cs, 250, 7 * cs, 30), eff: 'burn', stun: 0.15 }); Sfx.tone(2400, 0.14, 'sine', 0.04, -900); }
       if (h === 34) { P({ art: 'amp', y: f.y - 60, vx: d * (380 + 120 * c), vy: -480, grav: 1500, r: 16, life: 3, hit: H(4 * cs, 200, 4, 50), tickx: 'amp' }); Sfx.tone(110, 0.15, 'sawtooth', 0.05); }
+      if (h === 35) { P({ art: 'wrap', vx: d * (1150 + 150 * c), r: 16 + 3 * c, life: 1.3, harmless: true, out: 0.3 + 0.05 * c, tickx: 'wrap', pierce: true, every: 99, hit: H(5.5 * cs, 280, 6 * cs, 30), stun: 0.5 }); Sfx.whoosh(true); }
       if (h === 11) { P({ y: f.y - 60, vx: d * (380 + 140 * c), vy: -620, grav: 1500, r: 16 + 5 * c, life: 2, hit: H(8 * cs, 290, 9 * cs, 50), lob: true }); Sfx.noise(0.3, 400, 0.08, 'lowpass'); }
       if (h === 12) { P({ vx: d * 520, r: 14 + 4 * c, life: 1.6 + 0.3 * c, home: true, hit: H(6 * cs, 260, 7.5 * cs, 45) }); Sfx.star(); }
       if (h === 13) { P({ vx: d * (980 + 120 * c), r: 22 + 5 * c, life: 1.4, boom: d, pierce: true, every: 0.5, hit: H(6 * cs, 260, 7.5 * cs, 40) }); Sfx.whoosh(true); }
