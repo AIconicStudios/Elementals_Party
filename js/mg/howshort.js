@@ -2,6 +2,12 @@
 // Short how-to-play texts: the goal, the controls, and only the rules you need. (Loaded after every game.)
 (() => {
   const H = {
+    survivor: 'Four island events: Tiki Toss, Torch Relay, Puzzle Dig, then unscramble the final word. Puzzle bags from the dig take seconds off your time.',
+    junglecommandos: 'Five zones, side by side. Stick aims (down = lie flat), hold B to fire. Shoot capsules for guns: S spread, L laser, F flame, H homing. Hit −1, pit −2, beat each boss. Most points wins.',
+    islanddash: 'Race to the finish! Energy drains — grab fruit or collapse back to the flag. Jump rocks, fires and pits; B throws your axe at snails and birds. A skateboard is faster and takes one hit.',
+    prankhouse: 'Grab a prank item (A), carry it to the spot that shows it and HOLD A to set it (+1). When the grown-up uses that spot it goes off (+3). Seen = chased; caught = −1. B hides you.',
+    shadowrun: 'Four stealth levels — first out of the vault wins. DOWN crawls (vents, under beams), UP stands or slips into a dark doorway. B knocks out a guard from behind. X fires a sleep dart. Y = night goggles.',
+    cratecrane: '1 vs 3. Crane: drop crates (A) on all 3 runners before time runs out. Runners: watch the shadows, dodge and jump the piles to survive.',
     gaze: 'Hold to run to the finish, let go to freeze. If you are moving when the Ankar\'s eye opens, you go back to the start.',
     lightning: 'Press the moment the bolt strikes — first press scores. Press early and you lose a point. Five rounds.',
     pour: 'Hold to pour, let go at the line. Closest wins. Water pours steady, honey speeds up, soda foams up after you stop!',

@@ -36,7 +36,9 @@ const MG = {
       cur: players.map((p, i) => ({ x: 200 + i * 290, y: 400 })),
       now: players.map(() => ({})), prev: players.map(() => ({})),
       done: false, scores: null, mouseUsed: false, lastMouseDown: false,
-      bot(i) { return !this.players[i].human; },
+      // a human who leaves the controller alone for a while during play is covered by a CPU until they touch it again
+      afk: players.map(() => false), idle: players.map(() => 0), afkOn: false,
+      bot(i) { return !this.players[i].human || this.afk[i]; },
       held(i, k) { return !!this.now[i][k]; },
       pressed(i, k) { return !!this.now[i][k] && !this.prev[i][k]; },
       released(i, k) { return !this.now[i][k] && !!this.prev[i][k]; },
@@ -55,9 +57,12 @@ const MG = {
     return m;
   },
 
+  AFK: 20,
   readInputs(m) {
     for (let i = 0; i < m.players.length; i++) {
       m.prev[i] = m.now[i];
+      if (m.players[i].human && m.afkOn) { const q = Input.state(i), act = q.a || q.b || q.x || q.y || Math.abs(q.ax || 0) > 0.3 || Math.abs(q.ay || 0) > 0.3 || (i === 0 && (Input.mouse.down || Input.mouse.moved));
+        if (act) { if (m.afk[i]) MGH.pop('🎮 back!', 160 + i * 250, 70, m.players[i].color, 20); m.idle[i] = 0; m.afk[i] = false; } else { m.idle[i] += m.dt; if (!m.afk[i] && m.idle[i] > this.AFK) { m.afk[i] = true; MGH.pop('🤖 CPU takes over', 160 + i * 250, 70, m.players[i].color, 20); } } }
       if (m.bot(i)) { m.now[i] = Object.assign({}, m.vin[i]); continue; }
       const s = Input.state(i);
       if (m.game.cursor) {
@@ -226,7 +231,7 @@ const MG = {
             this.bigText(g, n > 0 ? String(n) : 'GO!', n === 3 ? '#ff6b6b' : n === 2 ? '#ffd34d' : n === 1 ? '#7cf06a' : '#ffffff', q % 0.6, n > 0 ? 170 : 190);
             if (Math.floor(q / 0.6) !== Math.floor((q - dt) / 0.6) || q - dt <= 0) { if (n > 0) Sfx.tone(440, 0.14, 'triangle', 0.07); else { Sfx.tone(880, 0.3, 'square', 0.06); Sfx.tone(1320, 0.4, 'triangle', 0.06, 0, 0.05); Voice.announce('Go!'); } }
           }
-          if (phaseT > 3.2) { phase = 'play'; phaseT = 0; this.replay = { frames: [], n: 0 }; }
+          if (phaseT > 3.2) { phase = 'play'; phaseT = 0; this.replay = { frames: [], n: 0 }; m.afkOn = !m.game.noAfk; }
         } else if (phase === 'play') {
           for (let i = 0; i < 4; i++) if (m.bot(i) && game.bot) game.bot(m, S, i, dt);
           m.t += dt;
@@ -571,6 +576,7 @@ const MG = {
       const s = game.hud ? game.hud(m, S, i) : '';
       Char.draw(g, 26 + i * 250, 20, 12, p.el.id, p.color, { noFeet: true, noArms: true, simple: true, seed: i, mood: 'happy' });
       MGH.text(g, `${p.name}${s !== '' ? ': ' + s : ''}`, 46 + i * 250, 27, 17, p.color, 'left', 'bold');
+      if (m.afk && m.afk[i]) MGH.text(g, '🤖', 30 + i * 250, 38, 13, '#fff', 'center');
     });
     if (game.dur) MGH.text(g, `⏱ ${Math.max(0, game.dur - m.t).toFixed(1)}`, 1150, 27, 20, '#fff', 'right', 'bold');
   },

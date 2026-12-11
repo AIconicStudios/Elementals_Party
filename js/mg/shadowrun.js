@@ -24,7 +24,7 @@
     dark(L, x) { const z = L.zones.length; L.zones.push([x + 80, x + 760]); L.lamps.push([x + 280, z], [x + 580, z]); L.boxes.push([x + 40, z]); L.en.push(['guard', x + 330, x + 470], ['guard', x + 500, x + 760, 1]); L.doors.push(x + 480); return x + 860; },
     pipes(L, x) { L.cargo.push({ x: x + 360, st: 0, ft: 0 }); L.pipes.push([x + 100, x + 620]); L.en.push(['guard', x + 80, x + 640], ['guard', x + 120, x + 600, 1]); return x + 740; },
     vent(L, x) { L.crates.push([x + 200, 60, 56]); L.cams.push([x + 330, 0]); L.vents.push([x + 400, x + 580]); L.cams.push([x + 700, 1.4]); return x + 820; },
-    dogs(L, x) { L.ammo.push([x + 400, false]); L.doors.push(x + 230, x + 560); L.crates.push([x + 400, 64, 100]); L.en.push(['dog', x + 100, x + 680]); return x + 780; },
+    dogs(L, x) { L.ammo.push([x + 400, false]); L.doors.push(x + 230, x + 560); L.crates.push([x + 400, 64, 80]); L.en.push(['dog', x + 100, x + 680]); return x + 780; },
     train(L, x) { L.trains.push({ a: x + 30, b: x + 900, T: 8.5, ph: R.range(0, 8) }); [130, 310, 490, 670, 860].forEach(d => L.pillars.push(x + d)); L.doors.push(x + 580); L.en.push(['guard', x + 380, x + 760]); return x + 960; },
     lasersB(L, x) { L.lasers.push([x + 140, 0, 'blink'], [x + 300, 0.9, 'blink'], [x + 460, 1.8, 'blink']); L.doors.push(x + 380); return x + 580; },
     lasersH(L, x) { L.lasers.push([x + 160, 0, 'high'], [x + 300, 0, 'high']); L.vents.push([x + 400, x + 540]); L.crates.push([x + 600, 60, 56]); L.cams.push([x + 720, 0.6]); L.lasers.push([x + 860, 0, 'high']); return x + 960; },
@@ -273,7 +273,7 @@
       if (P.nv && P.on) { const tw = L.trips.find(tr => !tr[1] && tr[0] - P.x > 10 && tr[0] - P.x < 36); if (tw) { if (P.crawl) { tap(-1); return; } B('a'); v.ax = 1; return; } }
       // ---- stance: crawl for vents and beams, and wherever being low keeps us hidden
       const needLow = L.vents.some(([a, b]) => P.x + 50 > a - 12 && P.x < b + 12) || L.lasers.some(Lz => Lz[2] === 'high' && Lz[0] - P.x > -16 && Lz[0] - P.x < 46) || L.ir.some(x => x - P.x > -16 && x - P.x < 46);
-      const crate = L.crates.find(([cx, w]) => cx - w / 2 - P.x > 0 && cx - w / 2 - P.x < 28 && P.y >= SFY - 2);
+      const crate = L.crates.find(([cx, w, h]) => cx - w / 2 - P.x > 0 && cx - w / 2 - P.x < 28 && SFY - h < P.y - 4);
       const lowHelps = !needLow && [[24, 0.4], [0, 0.8], [60, 1.0]].some(([dx, ah]) => risk(P.x + dx, { crawl: false }, ah) > 0) && [[24, 0.4], [0, 0.8], [60, 1.0]].every(([dx, ah]) => risk(P.x + dx, { crawl: true }, ah) === 0);
       const wantCrawl = needLow || (lowHelps && !crate);
       if (wantCrawl !== P.crawl && P.on) { if (wantCrawl) { tap(1); return; } if (!inVent(L, P.x) && !L.lasers.some(Lz => Lz[2] === 'high' && Math.abs(Lz[0] - P.x) < 16)) { tap(-1); return; } }
@@ -313,7 +313,13 @@
         if (d !== undefined && P.on) { if (Math.abs(d - P.x) < 18) { tap(-1); return; } v.ax = Math.sign(d - P.x); return; }
         v.ax = -1; return; }
       P.waitT = Math.max(0, (P.waitT || 0) - dt * 0.5);
-      if (crate && P.on && !P.crawl) { B('a'); v.ax = 1; return; }
+      if (crate && P.on && !P.crawl) {
+        // too tall to reach from here: hop back onto the lower crate behind and take it from there
+        if (P.y - (SFY - crate[2]) > 92) { const lo = L.crates.find(([cx, w, h]) => P.x - (cx + w / 2) >= 0 && P.x - (cx + w / 2) < 40 && P.y - (SFY - h) <= 92); if (lo) { B('a'); v.ax = -1; return; } v.ax = -1; return; }
+        B('a'); v.ax = 1; return; }
+      // stuck for ages with a clear path? back off and hop forward
+      if (P.on) { if ((P.best || 0) > (P.prog || 0) + 4 || (P.best || 0) < (P.prog || 0)) { P.prog = P.best; P.stuckT = 0; } else P.stuckT = (P.stuckT || 0) + dt;
+        if (P.stuckT > 4) { if (P.stuckT > 4.5) { P.stuckT = 0; B('a'); v.ax = 1; return; } v.ax = -1; return; } }
       v.ax = 1;
     },
     score(m, S) { return [0, 1, 2, 3].map(i => { const k = S.on.indexOf(i); if (k < 0) return -1; const P = S.p[k]; return P.fin ? 1000000 - P.fin * 1000 : Math.round(P.lv * 10000 + P.best); }); },

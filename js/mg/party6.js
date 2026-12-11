@@ -9,7 +9,7 @@ MG.def({
   wins: 'Biggest snowball at the bottom.',
   init(m, S) {
     S.p = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, size: 14, vx: 0, bump: 0 }));
-    S.obs = []; for (let y = 300; y < 9000; y += R.range(120, 200)) S.obs.push({ x: R.range(-120, 120), y, kind: R.pick(['rock', 'tree', 'tree', 'grass']) });
+    S.obs = []; for (let y = 300; y < 9000; y += R.range(120, 200)) S.obs.push({ x: R.range(-130, 130), y, kind: R.pick(['rock', 'tree', 'tree', 'grass']) });
   },
   update(m, S, dt) {
     S.p.forEach((p, i) => {
@@ -20,8 +20,11 @@ MG.def({
   },
   bot(m, S, i) {
     const p = S.p[i], v = m.vin[i]; v.left = v.right = false;
-    const o = S.obs.find(o => !o['h' + i] && o.y > p.y && o.y < p.y + 220 && Math.abs(o.x - p.x) < p.size * 0.6 + 40);
-    if (o && Math.random() > 0.08) { if (p.x >= o.x) v.right = true; else v.left = true; }
+    // each CPU likes its own lane and slides around whatever's coming (sometimes a bit late)
+    if (p.lane === undefined || Math.random() < 0.004) p.lane = R.range(-110, 110);
+    const o = S.obs.find(o => !o['h' + i] && o.y > p.y && o.y < p.y + 200 + i * 15 && Math.abs(o.x - p.x) < p.size * 0.6 + 40);
+    if (o && Math.random() > 0.12 + i * 0.05) { const go = o.x > 95 ? -1 : o.x < -95 ? 1 : p.x >= o.x ? 1 : -1; if (go > 0) v.right = true; else v.left = true; p.lane = o.x + go * 90; }
+    else if (Math.abs(p.lane - p.x) > 14) { if (p.lane > p.x) v.right = true; else v.left = true; }
   },
   score(m, S) { return S.p.map(p => Math.round(p.size)); },
   fmt(s) { return `size ${s}`; },

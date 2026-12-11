@@ -454,7 +454,7 @@ const Shell = {
       const s = this.seats[i], y = 270 + k * 82;
       g.fillStyle = k === 0 && pts[i] > 0 ? 'rgba(255,220,120,0.22)' : 'rgba(255,255,255,0.07)'; this.rr(g, 640, y, 560, 70, 16); g.fill();
       this.hero(g, 700, y + 40, 26, s.char, { mood: k === 0 && pts[i] > 0 ? 'cheer' : 'happy', t: this.t + i });
-      this.text(g, `${['🥇', '🥈', '🥉', '4.'][k]} ${ELEMENTS[s.char].mascot}`, 750, y + 44, 26, ELEMENTS[s.char].color, 'left', 'bold');
+      const rk = !pts.some(p => p > 0) ? -1 : order.findIndex(j => pts[j] === pts[i]); this.text(g, `${rk < 0 ? '' : ['🥇', '🥈', '🥉', '4.'][rk] + ' '}${ELEMENTS[s.char].mascot}`, 750, y + 44, 26, ELEMENTS[s.char].color, 'left', 'bold');
       g.fillStyle = SEATC[i]; this.rr(g, 980, y + 22, 48, 24, 10); g.fill(); this.text(g, 'P' + (i + 1), 1004, y + 40, 15, '#fff', 'center', 'bold', null);
       this.text(g, `★ ${pts[i]}`, 1120, y + 46, 30, '#ffd34d', 'center', 'bold');
     });
@@ -737,7 +737,7 @@ const Shell = {
     this.text(g, '📜 Records', 640, 64, 44, '#ffe680');
     this.panel(g, 60, 100, 560, 540); this.text(g, 'Most minigame wins', 340, 140, 24, '#ffe680');
     const wins = [...Array(ELEMENTS.length).keys()].map(c => ({ c, n: this.rec.wins[c] || 0 })).sort((a, b) => b.n - a.n).slice(0, 8), mx = Math.max(1, ...wins.map(w => w.n));
-    wins.forEach((w, k) => { const y = 176 + k * 56; this.hero(g, 110, y + 18, 18, w.c, { t: this.t + k, noShadow: true }); this.text(g, ELEMENTS[w.c].mascot, 145, y + 26, 20, ELEMENTS[w.c].color, 'left', 'bold'); g.fillStyle = ELEMENTS[w.c].color; this.rr(g, 270, y + 8, 290 * w.n / mx + 4, 24, 12); g.fill(); this.text(g, String(w.n), 580, y + 27, 18, '#fff', 'right', 'bold', null); });
+    wins.forEach((w, k) => { const y = 176 + k * 56; this.hero(g, 110, y + 18, 18, w.c, { t: this.t + k, noShadow: true }); this.text(g, ELEMENTS[w.c].mascot, 145, y + 26, 20, ELEMENTS[w.c].color, 'left', 'bold'); g.fillStyle = 'rgba(255,255,255,0.08)'; this.rr(g, 270, y + 8, 294, 24, 12); g.fill(); if (w.n > 0) { g.fillStyle = ELEMENTS[w.c].color; this.rr(g, 270, y + 8, Math.max(24, 294 * w.n / mx), 24, 12); g.fill(); } this.text(g, String(w.n), 580, y + 27, 18, '#fff', 'right', 'bold', null); });
     this.panel(g, 660, 100, 560, 300); this.text(g, 'Challenge champions', 940, 140, 24, '#ffe680');
     if (!this.rec.champs.length) this.text(g, 'No champion yet — finish a Challenge!', 940, 250, 18, '#d8ccff', 'center', '', null);
     this.rec.champs.slice(0, 4).forEach((c, k) => { const y = 180 + k * 52; c.who.forEach((w, j) => this.hero(g, 700 + j * 40, y + 10, 16, w, { mood: 'cheer', t: this.t + k })); this.text(g, `${c.who.map(w => ELEMENTS[w].mascot).join(' & ')} · ★${c.pts} / ${c.games} games`, 760 + (c.who.length - 1) * 40, y + 18, 18, '#fff', 'left', '', null); });
@@ -775,7 +775,7 @@ const Shell = {
       { label: '💥 Screen shake', val: on(Settings.shake !== false), sub: 'Shake on hits and explosions', fn: () => { Settings.shake = Settings.shake === false; this.save('set'); if (Settings.shake) MGH.shake(8); } },
       { label: '🏃 Practice before games', val: on(Settings.practice !== false), sub: 'START / SELECT ends practice', fn: () => { Settings.practice = Settings.practice === false; this.save('set'); } },
       { label: '🖥️ Fullscreen', val: on(fs), sub: 'F11 works too', fn: () => { try { if (fs) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* not allowed here */ } } },
-      { label: '🎮 Controls…', sub: 'Change any player’s keys or gamepad buttons', fn: () => { this.ctl = { seat: 0, row: 0, listen: null }; this.go('controls'); } },
+      { label: '🎮 Controls…', sub: 'Change any player’s keys or gamepad buttons', fn: () => { this.ctlS = { seat: 0, row: 0, listen: null }; this.go('controls'); } },
       { label: '🙈 Hidden games', val: Settings.hidden.length ? `${Settings.hidden.length} hidden` : 'None', sub: 'Pick games that never come up (menus & boards)', fn: () => { this.hg = { sel: 0 }; this.go('hidegames'); } },
       { label: '↺ Reset settings', sub: 'Sound, music, speed and shake back to normal', fn: () => { Object.assign(Settings, { sound: true, music: true, voice: true, sfxVol: 1, musicVol: 1, shake: true, speed: 1, practice: true }); Sfx.applyVol(); Music.refresh(); this.save('set'); }, col: '#ff9ad0' },
       { label: '◀ Back', fn: () => this.go('menu'), col: '#c8b8ff' },
@@ -835,7 +835,7 @@ const Shell = {
     if (this.any('b')) { this.go('settings'); this.sel = 8; }
   },
   scr_controls(g) {
-    const C = this.ctl, i = C.seat, acts = Input.ACTIONS, rows = acts.length + 1, DIR = ['up', 'down', 'left', 'right'];
+    const C = this.ctlS || (this.ctlS = { seat: 0, row: 0, listen: null }), i = C.seat, acts = Input.ACTIONS, rows = acts.length + 1, DIR = ['up', 'down', 'left', 'right'];
     const NAME = { up: '⬆ Up', down: '⬇ Down', left: '⬅ Left', right: '➡ Right', a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', start: 'Start', select: 'Select' };
     this.text(g, `🎮 Controls · ◀ Player ${i + 1} ▶`, 640, 54, 38, '#ffe680');
     this.text(g, 'A: set a new key / button · X: add an extra key · Y: clear the keys · Esc or wait cancels', 640, 86, 16, '#d8ccff', 'center', '', null);
