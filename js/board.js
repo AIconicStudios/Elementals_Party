@@ -382,7 +382,7 @@ class BoardGame {
     if (finale) {
       // the finale is a big one: a marathon, Years Passed or a brawl (marathons most often)
       const ok = g => g.mode !== 'duel' && !g.noBoard && MG.byId[g.id];
-      const mara = MG.list.filter(g => ok(g) && g.type === 'Marathon').map(g => g.id), years = MG.byId.yearspassed ? ['yearspassed'] : [], arenas = MG.list.filter(g => ok(g) && Shell.isBrawl(g)).map(g => g.id);
+      const mara = MG.list.filter(g => ok(g) && g.type === 'Marathon').map(g => g.id), years = MG.byId.yearspassed && !MG.isHidden('yearspassed') ? ['yearspassed'] : [], arenas = MG.list.filter(g => ok(g) && Shell.isBrawl(g)).map(g => g.id);
       const kinds = [].concat(mara.length ? ['mara', 'mara', 'mara'] : [], years.length ? ['years', 'years'] : [], arenas.length ? ['brawl'] : []), k = R.pick(kinds);
       id = R.pick(k === 'mara' ? mara : k === 'years' ? years : arenas); this.brawlUsed = true;
       await Board.banner('🔥 Grand Finale! 🔥', `The last minigame is ${k === 'mara' ? 'a marathon' : k === 'brawl' ? 'a brawl' : 'the big race'}: ${MG.byId[id].name}!`, 2600);

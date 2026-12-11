@@ -55,12 +55,13 @@ const Shell = {
     if (set.music === false) Settings.music = false; if (set.sound === false) Settings.sound = false; if (set.voice === false) Settings.voice = false; if (set.practice === false) Settings.practice = false;
     if (typeof set.sfxVol === 'number') Settings.sfxVol = set.sfxVol; if (typeof set.musicVol === 'number') Settings.musicVol = set.musicVol;
     if (set.shake === false) Settings.shake = false; if (typeof set.speed === 'number') Settings.speed = set.speed;
+    if (Array.isArray(set.hidden)) Settings.hidden = set.hidden.filter(id => typeof id === 'string');
   },
   save(k) {
     try {
       if (k === 'rec') localStorage.setItem('ff_records', JSON.stringify(this.rec));
       if (k === 'ch') localStorage.setItem('ff_challenge', JSON.stringify(this.ch));
-      if (k === 'set') localStorage.setItem('ff_settings', JSON.stringify({ music: Settings.music, sound: Settings.sound, voice: Settings.voice !== false, practice: Settings.practice !== false, sfxVol: Settings.sfxVol, musicVol: Settings.musicVol, shake: Settings.shake !== false, speed: Settings.speed }));
+      if (k === 'set') localStorage.setItem('ff_settings', JSON.stringify({ music: Settings.music, sound: Settings.sound, voice: Settings.voice !== false, practice: Settings.practice !== false, sfxVol: Settings.sfxVol, musicVol: Settings.musicVol, shake: Settings.shake !== false, speed: Settings.speed, hidden: Settings.hidden }));
     } catch (e) { /* private window: nothing persists */ }
   },
 
@@ -379,6 +380,9 @@ const Shell = {
     if (!this.ch) return; const have = new Set(this.ch.order);
     const add = R.shuffle(MG.list.map(g => g.id).filter(id => !have.has(id))); if (add.length) { this.ch.order.push(...add); this.save('ch'); }
     this.ch.order = this.ch.order.filter(id => MG.byId[id]);
+    // hidden games drop out of what's still to come (and rejoin above if un-hidden)
+    const left = this.ch.order.slice(this.ch.idx), keep = left.filter(id => !MG.isHidden(id));
+    if (keep.length !== left.length) { this.ch.order = this.ch.order.slice(0, this.ch.idx).concat(keep); this.save('ch'); }
   },
   scr_challenge(g) {
     this.syncChallenge();
@@ -705,12 +709,62 @@ const Shell = {
       { label: `🏃 Practice before games: ${on(Settings.practice !== false)}`, sub: 'START / SELECT ends practice', fn: () => { Settings.practice = Settings.practice === false; this.save('set'); } },
       { label: `🖥️ Fullscreen: ${on(fs)}`, sub: 'F11 works too', fn: () => { try { if (fs) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* not allowed here */ } } },
       { label: '🎮 Controls…', sub: 'Change any player’s keys or gamepad buttons', fn: () => { this.ctl = { seat: 0, row: 0, listen: null }; this.go('controls'); } },
+      { label: `🙈 Hidden games: ${Settings.hidden.length}`, sub: 'Pick games that never come up (menus & boards)', fn: () => { this.hg = { sel: 0 }; this.go('hidegames'); } },
       { label: '↺ Reset settings', sub: 'Sound, music, speed and shake back to normal', fn: () => { Object.assign(Settings, { sound: true, music: true, voice: true, sfxVol: 1, musicVol: 1, shake: true, speed: 1, practice: true }); Sfx.applyVol(); Music.refresh(); this.save('set'); }, col: '#ff9ad0' },
       { label: '◀ Back', fn: () => this.go('menu'), col: '#c8b8ff' },
     ];
-    this.menuList(g, items, 330, 94, 620, 56, 58);
+    this.menuList(g, items, 330, 92, 620, 50, 53);
     this.hints(g, [['A', 'Change'], ['◀▶', 'Adjust'], ['B', 'Back']]);
     if (this.any('b')) this.go('menu');
+  },
+  // can this game be hidden without leaving the boards or duels with too few games?
+  canHide(id) {
+    const left = MG.all.filter(g => g.id !== id && !MG.isHidden(g.id));
+    const board = left.filter(g => g.mode !== 'duel' && !Shell.isBrawl(g) && !g.long && g.type !== 'Marathon' && !g.noBoard).length;
+    const duels = left.filter(g => g.mode === 'duel' && !Shell.isBrawl(g) && !g.noBoard).length;
+    return board < 8 ? 'Keep at least 8 board minigames' : duels < 3 ? 'Keep at least 3 duel minigames' : '';
+  },
+  scr_hidegames(g) {
+    const H = this.hg || (this.hg = { sel: 0 }), key = n => n.replace(/^(The|A) /, '');
+    const list = MG.all.slice().sort((a, b) => key(a.name).localeCompare(key(b.name))), cols = 4, rows = 10, n = list.length;
+    this.text(g, `🙈 Hidden games · ${Settings.hidden.length} hidden`, 640, 50, 36, '#ffe680');
+    this.text(g, 'A hidden game never shows in menus, challenges, boards or duels until you show it again', 640, 80, 16, '#d8ccff', 'center', '', null);
+    const s0 = H.sel;
+    if (this.any('left')) H.sel = Math.max(0, H.sel - 1);
+    if (this.any('right')) H.sel = Math.min(n - 1, H.sel + 1);
+    if (this.any('up')) H.sel = Math.max(0, H.sel - cols);
+    if (this.any('down')) H.sel = Math.min(n - 1, H.sel + cols);
+    if (this.any('lb') || this.any('x')) H.sel = Math.max(0, H.sel - cols * rows);
+    if (this.any('rb') || this.any('y')) H.sel = Math.min(n - 1, H.sel + cols * rows);
+    if (H.sel !== s0) Sfx.tone(880, 0.03, 'triangle', 0.03);
+    const toggle = gm => {
+      const h = Settings.hidden;
+      if (h.includes(gm.id)) { Settings.hidden = h.filter(x => x !== gm.id); H.note = `${gm.name} is back in the mix`; Sfx.tone(990, 0.08, 'triangle', 0.07); }
+      else { const why = this.canHide(gm.id); if (why) { H.note = `Can't hide ${gm.name}: ${why}`; Sfx.tone(220, 0.15, 'square', 0.05); } else { Settings.hidden = h.concat([gm.id]); H.note = `${gm.name} is hidden`; Sfx.tone(520, 0.08, 'triangle', 0.07); } }
+      H.noteT = this.t; this.save('set');
+    };
+    const top = Math.max(0, Math.min(Math.floor(H.sel / cols) - 4, Math.ceil(n / cols) - rows)) * cols;
+    const cw = 296, ch = 48, x0 = 640 - (cols * cw + (cols - 1) * 10) / 2, y0 = 100;
+    list.slice(top, top + cols * rows).forEach((gm, k) => {
+      const idx = top + k, x = x0 + (k % cols) * (cw + 10), y = y0 + Math.floor(k / cols) * (ch + 6), on = idx === H.sel, hid = MG.isHidden(gm.id);
+      g.fillStyle = hid ? 'rgba(90,30,50,0.8)' : 'rgba(30,18,70,0.78)'; this.rr(g, x, y, cw, ch, 12); g.fill();
+      if (on) { g.strokeStyle = '#ffcc33'; g.lineWidth = 3; this.rr(g, x, y, cw, ch, 12); g.stroke(); }
+      let nm = gm.name; g.font = 'bold 17px Georgia'; while (g.measureText(nm).width > cw - 64 && nm.length > 4) nm = nm.slice(0, -2);
+      if (nm !== gm.name) nm = nm.trim() + '…';
+      this.text(g, nm, x + 44, y + 22, 17, hid ? '#c8a0b0' : '#fff', 'left', 'bold', null);
+      this.text(g, `${gm.type || ''} · ${gm.mode === '2v2' ? '2 vs 2' : gm.mode === '1v3' ? '1 vs 3' : gm.mode === 'duel' ? 'Duel' : 'FFA'}`, x + 44, y + 40, 12, hid ? '#a08090' : '#b8a8ee', 'left', '', null);
+      this.text(g, hid ? '🙈' : '👁️', x + 22, y + 32, 20, '#fff', 'center', '', null);
+      if (hid) { g.strokeStyle = 'rgba(255,120,150,0.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 44, y + 17); g.lineTo(x + 44 + Math.min(cw - 64, g.measureText(nm).width), y + 17); g.stroke(); }
+      this.hit(x, y, cw, ch, () => { H.sel = idx; toggle(gm); }, () => { H.sel = idx; });
+    });
+    // scroll bar
+    const tr = Math.ceil(n / cols), vh = rows * (ch + 6) - 6;
+    g.fillStyle = 'rgba(255,255,255,0.12)'; this.rr(g, 1262, y0, 8, vh, 4); g.fill();
+    g.fillStyle = '#ffcc33'; this.rr(g, 1262, y0 + vh * (top / cols) / tr, 8, Math.max(20, vh * rows / tr), 4); g.fill();
+    if (H.note && this.t - H.noteT < 3) this.text(g, H.note, 640, 664, 19, H.note.startsWith('Can') ? '#ff9a9a' : '#9af0a0', 'center', 'bold');
+    this.hints(g, [['A', 'Hide / show'], ['X Y', 'Page'], ['B', 'Back']]);
+    if (this.any('a') && list[H.sel]) toggle(list[H.sel]);
+    if (this.any('b')) { this.go('settings'); this.sel = 8; }
   },
   scr_controls(g) {
     const C = this.ctl, i = C.seat, acts = Input.ACTIONS, rows = acts.length + 1, DIR = ['up', 'down', 'left', 'right'];

@@ -10,6 +10,7 @@
 // Shared helpers
 const Settings = {
   speed: 1,          // animation delay multiplier (0 = instant)
+  hidden: [],        // minigame ids the player hid: they never come up anywhere
   sound: true,
   music: true,
   voice: true,       // characters chirp little voice lines
