@@ -18,7 +18,7 @@
   "build": {
     "appId": "com.aiconicstudios.fourfold",
     "productName": "The Fourfold",
-    "files": ["index.html", "css/**", "js/**", "electron/**"],
+    "files": ["index.html", "css/**", "js/**", "img/**", "electron/**"],
     "directories": { "output": "dist" },
     "win": { "target": ["portable", "nsis"] },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }

@@ -70,15 +70,15 @@ TG.resuming = () => BSave.resuming('tg');
   };
   // the Board menu asks "continue or new?" when there's a saved game
   const go0 = Shell.go;
-  Shell.go = function (screen, st) { if (screen === 'boardsetup' && this.screen === 'menu' && BSave.get()) screen = 'boardresume'; return go0.call(this, screen, st); };
+  Shell.go = function (screen, st) { if ((screen === 'boardsetup' || screen === 'boardpick') && this.screen === 'menu' && BSave.get()) screen = 'boardresume'; return go0.call(this, screen, st); };
   const ago = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   Shell.scr_boardresume = function (g) {
-    const s = BSave.get(); if (!s) { this.go('boardsetup'); return; }
+    const s = BSave.get(); if (!s) { this.go('boardpick'); return; }
     this.logo(g, 640, 70, 0.42);
     this.text(g, '💾 Saved board game', 640, 196, 36, '#ffe680');
     const items = [
       { label: '▶ Continue', sub: `${s.label} · ${s.k ? 'mid-round' : 'start of the round'}`, fn: () => BSave.resume(), col: '#7cf06a' },
-      { label: '🆕 New board game', sub: 'Your save is kept until the new game starts', fn: () => { this.screen = 'x'; this.go('boardsetup'); }, col: '#ffcc33' },
+      { label: '🆕 New board game', sub: 'Your save is kept until the new game starts', fn: () => { this.screen = 'x'; this.go('boardpick'); }, col: '#ffcc33' },
       { label: this.confirm ? '⚠️ Press again to delete' : '🗑️ Delete the save', sub: 'Gone for good', fn: () => { if (!this.confirm) { this.confirm = true; return; } BSave.force = true; BSave.clear(); BSave.force = false; this.go('menu'); }, col: '#ff9a9a' },
     ];
     this.menuList(g, items, 90, 250, 470, 66, 92);

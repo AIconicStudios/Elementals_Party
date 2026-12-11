@@ -80,8 +80,9 @@ const Shell = {
         if (d.s[a]) { this.held[key] = (this.held[key] || 0) + dt; if (this.held[key] > 0.38) { this.held[key] -= 0.11; e[a] = true; } } else this.held[key] = 0;
       }
       ev[d.id] = e; this.prevDev[d.id] = d.s;
+      if (Input.ACTIONS.some(a => e[a])) this.kb = d.id[0] === 'k';
     }
-    if (this.escQ) { ev.esc = { b: true }; this.escQ = false; }
+    if (this.escQ) { ev.esc = { b: true }; this.escQ = false; this.kb = true; }
     this.ev = ev;
   },
   any(a) { for (const k in this.ev) if (this.ev[k][a]) return true; return false; },
@@ -138,19 +139,35 @@ const Shell = {
     for (let k = 0; k < 14; k++) { const x = (k * 137 + this.t * (12 + k % 5 * 6)) % (this.W + 100) - 50, y = this.H - ((k * 91 + this.t * (20 + k % 4 * 9)) % (this.H + 120)) + 60; g.fillStyle = `rgba(${['255,210,90', '120,200,255', '255,120,160', '140,240,150'][k % 4]},0.14)`; g.beginPath(); g.arc(x, y, 18 + (k % 4) * 10, 0, 7); g.fill(); }
   },
   panel(g, x, y, w, h, col = 'rgba(20,10,50,0.72)', edge = 'rgba(255,255,255,0.18)') { g.save(); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 18; g.shadowOffsetY = 6; g.fillStyle = col; this.rr(g, x, y, w, h, 22); g.fill(); g.restore(); g.strokeStyle = edge; g.lineWidth = 2; this.rr(g, x, y, w, h, 22); g.stroke(); },
-  button(g, x, y, w, h, label, on, col = '#ffcc33', sub) {
+  // fit a single line of text into maxW by shrinking it
+  fitSize(g, s, size, maxW, weight = 'bold') { g.font = `${weight} ${size}px Georgia, "Segoe UI Emoji", serif`; const w = g.measureText(s).width; return w > maxW ? Math.max(9, Math.floor(size * maxW / w)) : size; },
+  button(g, x, y, w, h, label, on, col = '#ffcc33', sub, val) {
     // a freshly selected button pops a little, then settles into the gentle pulse
     const B = this._btnOn || (this._btnOn = new Map()), key = label + '@' + x + ',' + y;
-    let pop = 0; if (on) { const e = B.get(key); if (!e || this.t - e.seen > 0.1) B.set(key, { since: this.t, seen: this.t }); else e.seen = this.t; const a = this.t - B.get(key).since; pop = a < 0.3 ? Math.sin(a / 0.3 * Math.PI) * 0.07 : 0; if (B.size > 300) B.clear(); }
-    const k = on ? 1 + 0.03 * Math.sin(this.t * 8) + pop : 1;
+    let pop = 0; if (on) { const e = B.get(key); if (!e || this.t - e.seen > 0.1) B.set(key, { since: this.t, seen: this.t }); else e.seen = this.t; const a = this.t - B.get(key).since; pop = a < 0.3 ? Math.sin(a / 0.3 * Math.PI) * 0.05 : 0; if (B.size > 300) B.clear(); }
+    const k = on ? 1 + 0.015 * Math.sin(this.t * 6) + pop : 1;
     g.save(); g.translate(x + w / 2, y + h / 2); g.scale(k, k); g.translate(-w / 2, -h / 2);
-    g.save(); g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = on ? 22 : 10; g.shadowOffsetY = 5;
+    g.save(); g.shadowColor = on ? Char.shade(col, -0.2) : 'rgba(0,0,0,0.4)'; g.shadowBlur = on ? 26 : 10; g.shadowOffsetY = on ? 4 : 5;
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, on ? Char.shade(col, 0.35) : '#4a3a8a'); gr.addColorStop(1, on ? col : '#2d2166');
     g.fillStyle = gr; this.rr(g, 0, 0, w, h, h / 2.4); g.fill(); g.restore();
-    g.strokeStyle = on ? '#fff' : 'rgba(255,255,255,0.25)'; g.lineWidth = on ? 4 : 2; this.rr(g, 0, 0, w, h, h / 2.4); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,0.25)'; this.rr(g, 8, 5, w - 16, h * 0.38, h / 4); g.fill();
-    this.text(g, label, w / 2, sub ? h * 0.5 : h / 2 + 10, Math.min(30, h * (sub ? 0.42 : 0.48)), on ? '#2a1450' : '#fff', 'center', 'bold', on ? null : 'rgba(0,0,0,0.5)');
-    if (sub) this.text(g, sub, w / 2, h - 7, 14, on ? '#3a2470' : '#c8bdf0', 'center', '', null);
+    g.strokeStyle = on ? '#fff' : 'rgba(255,255,255,0.22)'; g.lineWidth = on ? 4 : 2; this.rr(g, 0, 0, w, h, h / 2.4); g.stroke();
+    g.fillStyle = on ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.12)'; this.rr(g, 10, 4, w - 20, h * 0.34, h / 5); g.fill();
+    const ink = on ? '#2a1450' : '#fff', ol = on ? null : 'rgba(0,0,0,0.5)', subInk = on ? '#3a2470' : '#c8bdf0';
+    const ls = Math.min(28, h * (sub ? 0.4 : 0.48)), ly = sub ? h * 0.5 : h / 2 + ls * 0.36, sy = h * 0.5 + Math.min(14, h * 0.24) + 8;
+    if (val !== undefined) {
+      // label on the left, the current value in a pill on the right with arrows
+      g.font = `bold ${ls}px Georgia, "Segoe UI Emoji", serif`; const vs = this.fitSize(g, String(val), ls * 0.9, w * 0.42), vw = Math.min(w * 0.5, (g.font = `bold ${vs}px Georgia, "Segoe UI Emoji", serif`, g.measureText(String(val)).width) + 64);
+      const px = w - vw - 14, py = h * (sub ? 0.12 : 0.18), ph = h * (sub ? 0.5 : 0.64);
+      g.fillStyle = on ? 'rgba(42,20,80,0.85)' : 'rgba(0,0,0,0.28)'; this.rr(g, px, py, vw, ph, ph / 2); g.fill();
+      const fl = this._valFlash && this._valFlash.key === key ? Math.max(0, 1 - (this.t - this._valFlash.t) * 4) : 0;
+      this.text(g, String(val), px + vw / 2, py + ph / 2 + vs * 0.36, vs * (1 + fl * 0.15), on ? '#ffe680' : '#fff', 'center', 'bold', null);
+      if (on) { const nud = fl * 5 * ((this._valFlash && this._valFlash.d) || 0); this.text(g, '◀', px + 16 + (nud < 0 ? nud : 0), py + ph / 2 + 6, 16, '#ffe680', 'center', 'bold', null); this.text(g, '▶', px + vw - 16 + (nud > 0 ? nud : 0), py + ph / 2 + 6, 16, '#ffe680', 'center', 'bold', null); }
+      this.text(g, label, 26, ly, this.fitSize(g, label, ls, px - 36), ink, 'left', 'bold', ol);
+      if (sub) this.text(g, sub, 26, sy, this.fitSize(g, sub, Math.min(14, h * 0.24), w - 44, ''), subInk, 'left', '', null);
+    } else {
+      this.text(g, label, w / 2, ly, this.fitSize(g, label, ls, w - 40), ink, 'center', 'bold', ol);
+      if (sub) this.text(g, sub, w / 2, sy, this.fitSize(g, sub, Math.min(14, h * 0.24), w - 40, ''), subInk, 'center', '', null);
+    }
     g.restore();
   },
   // a round controller-button picture with its letter
@@ -160,11 +177,23 @@ const Shell = {
     g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; g.stroke();
     this.text(g, letter, x, y + r * 0.38, letter.length > 1 ? r * 0.75 : r * 1.1, '#fff', 'center', 'bold', null);
   },
+  // a keyboard key picture (used instead of pad buttons when the keyboard was used last)
+  KEYCAP: { A: 'Enter', B: 'Esc', X: 'Z', Y: 'C', LB: '1', RB: '2', START: 'Tab' },
+  keycap(g, x, y, label, h = 26) {
+    g.font = `bold ${Math.round(h * 0.55)}px Georgia, sans-serif`; const w = Math.max(h, g.measureText(label).width + h * 0.6);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; this.rr(g, x - w / 2, y - h / 2 + 3, w, h, h * 0.25); g.fill();
+    const gr = g.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#d6d0ee'); g.fillStyle = gr; this.rr(g, x - w / 2, y - h / 2, w, h, h * 0.25); g.fill();
+    g.strokeStyle = 'rgba(40,20,80,0.5)'; g.lineWidth = 1.5; g.stroke();
+    this.text(g, label, x, y + h * 0.2, Math.round(h * 0.55), '#2a1450', 'center', 'bold', null); return w;
+  },
+  // the glyph for one control: a pad button, or the matching key when the keyboard is in use
+  ctl(g, x, y, b, r = 13) { if (this.kb && this.KEYCAP[b]) return this.keycap(g, x, y, this.KEYCAP[b], r * 2); this.btn(g, x, y, b, r); return r * 2; },
+  ctlW(g, b, r = 13) { if (this.kb && this.KEYCAP[b]) { g.font = `bold ${Math.round(r * 1.1)}px Georgia, sans-serif`; return Math.max(r * 2, g.measureText(this.KEYCAP[b]).width + r * 1.2); } return b.length > 1 ? r * 3 : r * 2; },
   hints(g, list, y = 700) {
-    let w = 0; g.font = 'bold 18px Georgia'; list.forEach(([b, s]) => { w += 44 + g.measureText(s).width + 26; });
+    let w = 0; list.forEach(([b, s]) => { g.font = 'bold 18px Georgia'; w += this.ctlW(g, b) + 14 + g.measureText(s).width + 26; });
     let x = this.W / 2 - w / 2;
-    g.fillStyle = 'rgba(10,5,30,0.55)'; this.rr(g, x - 14, y - 26, w + 28, 40, 20); g.fill();
-    list.forEach(([b, s]) => { this.btn(g, x + 18, y - 6, b, 13); this.text(g, s, x + 40, y + 1, 18, '#fff', 'left', 'bold', null); g.font = 'bold 18px Georgia'; x += 44 + g.measureText(s).width + 26; });
+    g.fillStyle = 'rgba(10,5,30,0.6)'; this.rr(g, x - 16, y - 26, w + 32, 40, 20); g.fill();
+    list.forEach(([b, s]) => { const cw = this.ctlW(g, b); this.ctl(g, x + cw / 2, y - 6, b, 13); this.text(g, s, x + cw + 10, y + 1, 18, '#fff', 'left', 'bold', null); g.font = 'bold 18px Georgia'; x += cw + 14 + g.measureText(s).width + 26; });
   },
   hero(g, x, y, r, c, o = {}) { Char.draw(g, x, y, r, c, ELEMENTS[c].color, Object.assign({ mood: 'happy', seed: c * 1.3, look: { x: 0.5, y: 0 } }, o)); },
   logo(g, x, y, s = 1) {
@@ -270,8 +299,9 @@ const Shell = {
       const gr = g.createLinearGradient(0, p.y, 0, p.y + p.h); gr.addColorStop(0, Char.shade(ELEMENTS[c].color, 0.35)); gr.addColorStop(1, Char.shade(ELEMENTS[c].color, -0.35));
       g.save(); g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = gr; this.rr(g, p.x, p.y, p.w, p.h, 16); g.fill(); g.restore();
       g.save(); this.rr(g, p.x, p.y, p.w, p.h, 16); g.clip();
-      g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(p.x + p.w / 2, p.y + 50, 46, 0, 7); g.fill();
-      this.hero(g, p.x + p.w / 2, p.y + 56, 28, c, { mood: tk >= 0 ? 'cheer' : 'happy', t: this.t + c, noShadow: true });
+      const hov = this.seats.findIndex(s => s.dev && !s.picked && s.cur === c), hop = hov >= 0 ? Math.abs(Math.sin(this.t * 6)) * 6 : 0;
+      g.fillStyle = hov >= 0 ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(p.x + p.w / 2, p.y + 50, hov >= 0 ? 50 : 46, 0, 7); g.fill();
+      this.hero(g, p.x + p.w / 2, p.y + 56 - hop, hov >= 0 ? 31 : 28, c, { mood: tk >= 0 ? 'cheer' : hov >= 0 ? 'love' : 'happy', t: this.t + c, noShadow: true });
       g.restore();
       this.text(g, ELEMENTS[c].mascot, p.x + p.w / 2, p.y + p.h - 8, 17, '#fff', 'center', 'bold');
       if (Char.attireCount(c) > 1) { g.fillStyle = 'rgba(20,10,50,0.55)'; this.rr(g, p.x + 5, p.y + 5, 30, 20, 8); g.fill(); this.text(g, '👕' + (Char.attire[c] ? Char.attire[c] + 1 : ''), p.x + 20, p.y + 20, 12, '#fff', 'center', '', null); }
@@ -281,39 +311,55 @@ const Shell = {
     // cursors
     this.seats.forEach((s, i) => {
       if (!s.dev || s.picked) return;
-      const p = this.gridPos(s.cur), o = i * 4, pul = 2 + Math.sin(this.t * 8) * 1.5;
+      const q = this.gridPos(s.cur), o = i * 4, pul = 2 + Math.sin(this.t * 8) * 1.5;
+      if (!s.gl || Math.abs(s.gl.x - q.x) > 700 || Math.abs(s.gl.y - q.y) > 300) s.gl = { x: q.x, y: q.y }; // long wraps snap
+      s.gl.x += (q.x - s.gl.x) * 0.35; s.gl.y += (q.y - s.gl.y) * 0.35; const p = { x: s.gl.x, y: s.gl.y, w: q.w, h: q.h };
       g.strokeStyle = SEATC[i]; g.lineWidth = 5 + pul; this.rr(g, p.x - 4 - o, p.y - 4 - o, p.w + 8 + o * 2, p.h + 8 + o * 2, 18); g.stroke();
       g.fillStyle = SEATC[i]; this.rr(g, p.x - 8 + i * 34 - o, p.y - 20 - o, 34, 22, 8); g.fill(); this.text(g, 'P' + (i + 1), p.x + 9 + i * 34 - o, p.y - 4 - o, 15, '#fff', 'center', 'bold', null);
     });
     // seat panels
     this.seats.forEach((s, i) => {
       const x = 22 + i * 314, y = 516, w = 296, h = 170;
-      this.panel(g, x, y, w, h, s.dev ? 'rgba(30,15,70,0.85)' : 'rgba(20,10,50,0.55)', SEATC[i]);
+      this.panel(g, x, y, w, h, s.dev ? 'rgba(30,15,70,0.88)' : 'rgba(20,10,50,0.55)', SEATC[i]);
       g.fillStyle = SEATC[i]; this.rr(g, x + 12, y - 16, 64, 30, 12); g.fill(); this.text(g, 'P' + (i + 1), x + 44, y + 6, 20, '#fff', 'center', 'bold', null);
+      if (s.dev) { g.fillStyle = 'rgba(20,10,50,0.95)'; this.rr(g, x + w - 112, y - 12, 100, 22, 11); g.fill(); g.strokeStyle = SEATC[i]; g.lineWidth = 1.5; g.stroke(); this.text(g, s.dev[0] === 'k' ? '⌨️ Keyboard' : '🎮 Pad ' + (+s.dev.slice(1) + 1), x + w - 62, y + 4, 12, '#fff', 'center', 'bold', null); }
       if (!s.dev) {
-        this.text(g, 'CPU', x + w / 2, y + 74, 30, 'rgba(255,255,255,0.5)');
-        this.btn(g, x + 70, y + 125, 'A', 15); this.text(g, 'to join', x + w / 2 + 20, y + 132, 20, '#fff', 'center', 'bold', null);
-        this.text(g, i === 0 ? 'Keyboard: Space / Q' : i === 3 ? 'Keyboard: Enter' : i === 1 ? 'Keyboard: R' : 'Keyboard: U', x + w / 2, y + 162, 13, '#b8aee0', 'center', '', null);
+        this.text(g, 'CPU', x + w / 2, y + 66, 30, 'rgba(255,255,255,0.45)');
+        const ka = Input.keyLabel((Input.maps[i].a || [])[0]); g.font = 'bold 19px Georgia'; const tw = g.measureText('to join').width, kw = this.keycap(g, -999, -999, ka, 28) || 0, tot = kw + 12 + tw;
+        this.keycap(g, x + w / 2 - tot / 2 + kw / 2, y + 108, ka, 28); this.text(g, 'to join', x + w / 2 - tot / 2 + kw + 12, y + 115, 19, '#fff', 'left', 'bold', null);
+        this.btn(g, x + w / 2 - 66, y + 146, 'A', 11); this.text(g, 'or A on any gamepad', x + w / 2 - 50, y + 151, 13, '#b8aee0', 'left', '', null);
         return;
       }
-      const c = s.picked ? s.char : s.cur;
-      if (s.picked) { s.pickT = s.pickT || this.t; Char.win(g, x + 66, y + 96, 40, c, this.t - s.pickT); } else { s.pickT = 0; this.hero(g, x + 70, y + 102, 44, c, { mood: 'happy', t: this.t + i, look: { x: 0.6, y: 0 } }); }
-      if (Char.attireCount(c) > 1) {
-        const n = Char.attireCount(c), k = (Char.attire[c] || 0), pop = s.attT ? Math.max(0, 1 - (this.t - s.attT) * 4) : 0;
-        g.save(); g.translate(x + 190, y + 18); g.scale(1 + pop * 0.12, 1 + pop * 0.12);
-        g.fillStyle = 'rgba(255,255,255,' + (0.12 + pop * 0.25) + ')'; this.rr(g, -104, -13, 208, 24, 12); g.fill();
-        this.text(g, (s.picked ? '👕 ' : '◀Ⓧ ') + Char.attireName(c) + ' ' + (k + 1) + '/' + n + (s.picked ? '' : ' Ⓨ▶'), 0, 5, 13, '#ffe680', 'center', 'bold', null);
-        g.restore();
-        if (!s.picked) this.hit(x + 86, y + 5, 208, 26, () => { if (Char.cycleAttire(c, 1)) { s.attT = this.t; Sfx.tone(660, 0.06, 'triangle', 0.06); } });
+      const c = s.picked ? s.char : s.cur, kb = s.dev[0] === 'k', M = kb ? Input.maps[+s.dev[1]] : null;
+      // one control glyph: the seat's own key, or the pad button
+      const glyph = (act, cx, cy, sz = 22) => { if (kb) return this.keycap(g, cx, cy, Input.keyLabel((M[act] || [])[0]), sz); this.btn(g, cx, cy, act.toUpperCase(), sz / 2); return sz; };
+      const gw = act => { if (!kb) return 22; g.font = `bold ${Math.round(22 * 0.55)}px Georgia, sans-serif`; return Math.max(22, g.measureText(Input.keyLabel((M[act] || [])[0])).width + 13); };
+      // hero on a glowing pedestal
+      const pg = g.createRadialGradient(x + 70, y + 110, 6, x + 70, y + 110, 62); pg.addColorStop(0, SEATC[i] + '88'); pg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = pg; g.beginPath(); g.ellipse(x + 70, y + 132, 62, 22, 0, 0, 7); g.fill();
+      if (s.picked) { s.pickT = s.pickT || this.t; Char.win(g, x + 66, y + 96, 40, c, this.t - s.pickT); } else { s.pickT = 0; const pop = s.attT ? Math.max(0, 1 - (this.t - s.attT) * 3) : 0; this.hero(g, x + 70, y + 102 - pop * 10, 44 * (1 + pop * 0.08), c, { mood: pop > 0 ? 'cheer' : 'happy', t: this.t + i, look: { x: 0.6, y: 0 } }); }
+      const cxr = x + 192;
+      this.text(g, ELEMENTS[c].mascot, cxr, y + 34, this.fitSize(g, ELEMENTS[c].mascot, 26, 190), ELEMENTS[c].color, 'center', 'bold');
+      this.text(g, ELEMENTS[c].glyph + ' ' + ELEMENTS[c].name, cxr, y + 54, 14, '#fff', 'center', '', null);
+      let by = y + 74;
+      if (Char.attireCount(c) > 1) { // outfit selector: ◀ key · name · key ▶ and a row of dots
+        const n = Char.attireCount(c), k = (Char.attire[c] || 0), pop = s.attT ? Math.max(0, 1 - (this.t - s.attT) * 4) : 0, nm = Char.attireName(c);
+        g.fillStyle = 'rgba(255,255,255,' + (0.1 + pop * 0.25) + ')'; this.rr(g, cxr - 98, by - 14, 196, 26, 13); g.fill();
+        this.text(g, '👕 ' + nm, cxr, by + 5, this.fitSize(g, '👕 ' + nm, 13, s.picked ? 180 : 120), '#ffe680', 'center', 'bold', null);
+        if (!s.picked) { glyph('x', cxr - 98 + gw('x') / 2 + 2, by - 1, 20); glyph('y', cxr + 98 - gw('y') / 2 - 2, by - 1, 20); this.hit(cxr - 98, by - 14, 196, 26, () => { if (Char.cycleAttire(c, 1)) { s.attT = this.t; Sfx.tone(660, 0.06, 'triangle', 0.06); } }); }
+        for (let d = 0; d < n; d++) { g.fillStyle = d === k ? '#ffe680' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(cxr + (d - (n - 1) / 2) * 12, by + 20, d === k ? 4 : 3, 0, 7); g.fill(); }
+        by += 30;
+      } else by += 6;
+      this.wrap(g, BIO[c], cxr, by + 4, 190, 15, 12.5, '#d8ccff', 'center');
+      if (s.picked) this.text(g, '✔ READY', cxr, y + h - 12, 22, '#7f7', 'center', 'bold');
+      else if (this.takenBy(c, i) >= 0) this.text(g, 'Taken!', cxr, y + h - 12, 18, '#ff8a8a', 'center', 'bold', null);
+      else { // [A] pick   [B] leave
+        g.font = 'bold 14px Georgia'; const w1 = gw('a') + 6 + g.measureText('pick').width, w2 = gw('b') + 6 + g.measureText('leave').width, tot = w1 + 18 + w2; let xx = cxr - tot / 2;
+        glyph('a', xx + gw('a') / 2, y + h - 17); this.text(g, 'pick', xx + gw('a') + 6, y + h - 12, 14, '#fff', 'left', 'bold', null); xx += w1 + 18;
+        glyph('b', xx + gw('b') / 2, y + h - 17); this.text(g, 'leave', xx + gw('b') + 6, y + h - 12, 14, '#fff', 'left', 'bold', null);
       }
-      this.text(g, ELEMENTS[c].mascot, x + 190, y + 52, 28, ELEMENTS[c].color, 'center', 'bold');
-      this.text(g, ELEMENTS[c].glyph + ' ' + ELEMENTS[c].name, x + 190, y + 78, 17, '#fff', 'center', '', null);
-      this.wrap(g, BIO[c], x + 192, y + 102, 194, 17, 14, '#d8ccff', 'center');
-      if (s.picked) this.text(g, '✔ READY', x + 190, y + h - 14, 22, '#7f7', 'center', 'bold');
-      else this.text(g, this.takenBy(c, i) >= 0 ? 'Taken!' : 'Ⓐ pick  Ⓑ leave', x + 190, y + h - 14, 16, this.takenBy(c, i) >= 0 ? '#ff8a8a' : '#fff', 'center', 'bold', null);
     });
-    if (this.allReady()) { const k = 1 + 0.05 * Math.sin(this.t * 6); g.save(); g.translate(640, 476); g.scale(k, k); g.fillStyle = '#ffcc33'; this.rr(g, -230, -24, 460, 44, 22); g.fill(); this.text(g, 'Press START or A — let’s go!', 0, 7, 24, '#2a1450', 'center', 'bold', null); g.restore(); this.hit(410, 443, 460, 44, () => this.finishSelect()); }
-    else if (!this.seats.some(s => s.dev)) this.text(g, 'Each player presses A on their own gamepad (or keys) to join', 640, 482, 17, '#ffe680', 'center', 'bold');
+    if (this.allReady()) { const k = 1 + 0.05 * Math.sin(this.t * 6); g.save(); g.translate(640, 476); g.scale(k, k); g.fillStyle = '#ffcc33'; this.rr(g, -230, -24, 460, 44, 22); g.fill(); this.text(g, this.kb ? 'All set! Press your A key — let’s go!' : 'All set! Press A or START — let’s go!', 0, 7, 24, '#2a1450', 'center', 'bold', null); g.restore(); this.hit(410, 443, 460, 44, () => this.finishSelect()); }
+    else if (!this.seats.some(s => s.dev)) this.text(g, 'Join: each player presses their A key (P1 Space · P2 R · P3 U · P4 Enter) or A on a gamepad', 640, 482, 17, '#ffe680', 'center', 'bold');
   },
   mousePick(c) {
     // mouse plays as P1 on the keyboard
@@ -343,21 +389,28 @@ const Shell = {
   // ------------------------------------------------------------------ MAIN MENU
   menuList(g, items, x, y, w, h, gap) {
     const n = items.length;
+    if (this.sel >= n) this.sel = n - 1;
     if (this.any('up')) { this.sel = (this.sel + n - 1) % n; Sfx.tone(880, 0.03, 'triangle', 0.03); }
     if (this.any('down')) { this.sel = (this.sel + 1) % n; Sfx.tone(880, 0.03, 'triangle', 0.03); }
+    // the selector glides to the chosen row instead of jumping
+    const ty = y + this.sel * gap, M = this._ml && this._ml.scr === this.screen && this._ml.x === x ? this._ml : (this._ml = { scr: this.screen, x, y: ty });
+    M.y += (ty - M.y) * 0.32; if (Math.abs(ty - M.y) < 0.5) M.y = ty;
+    const cur0 = items[this.sel], gcol = (cur0 && cur0.col) || '#ffcc33';
+    g.save(); g.globalAlpha = 0.55; const gl = g.createRadialGradient(x + w / 2, M.y + h / 2, 10, x + w / 2, M.y + h / 2, w * 0.62); gl.addColorStop(0, Char.shade(gcol, 0.2)); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(x - 60, M.y - 40, w + 120, h + 80); g.restore();
+    const bob = Math.sin(this.t * 7) * 4; this.text(g, '▶', x - 22 + bob, M.y + h / 2 + 10, 26, gcol, 'center', 'bold', 'rgba(30,10,60,0.9)');
     items.forEach((it, k) => {
-      const yy = y + k * gap; this.button(g, x, yy, w, h, it.label, k === this.sel, it.col || '#ffcc33', it.sub);
-      this.hit(x, yy, w, h, () => { this.sel = k; it.fn(); }, () => { this.sel = k; });
+      const yy = y + k * gap; this.button(g, x, yy, w, h, it.label, k === this.sel, it.col || '#ffcc33', it.sub, it.val);
+      this.hit(x, yy, w, h, () => { this.sel = k; if (!it.fn && it.lr) { const d = 1; it.lr(d); this._valFlash = { key: it.label + '@' + x + ',' + yy, t: this.t, d }; } else it.fn(); }, () => { this.sel = k; });
     });
     const cur = items[this.sel];
-    if (cur && cur.lr) { const d = this.any('left') ? -1 : this.any('right') ? 1 : 0; if (d) { cur.lr(d); Sfx.tone(d > 0 ? 990 : 760, 0.05, 'triangle', 0.06); } }
-    if (this.any('a') && cur) { Sfx.tone(700, 0.08, 'triangle', 0.07); (cur.fn || (() => cur.lr && cur.lr(1)))(); }
+    if (cur && cur.lr) { const d = this.any('left') ? -1 : this.any('right') ? 1 : 0; if (d) { cur.lr(d); this._valFlash = { key: cur.label + '@' + x + ',' + (y + this.sel * gap), t: this.t, d }; Sfx.tone(d > 0 ? 990 : 760, 0.05, 'triangle', 0.06); } }
+    if (this.any('a') && cur) { Sfx.tone(700, 0.08, 'triangle', 0.07); if (cur.fn) cur.fn(); else if (cur.lr) { cur.lr(1); this._valFlash = { key: cur.label + '@' + x + ',' + (y + this.sel * gap), t: this.t, d: 1 }; } }
   },
   scr_menu(g) {
     this.logo(g, 640, 92, 0.62);
     const items = [
       { label: '🏆 Challenge', sub: this.ch ? `Game ${Math.min(this.ch.idx + 1, this.ch.order.length)} of ${this.ch.order.length}` : 'Every game once — who’s the champ?', fn: () => this.go('challenge'), col: '#ffcc33' },
-      { label: '🎲 Board', sub: 'The Crossing — stars, raids & duels', fn: () => this.go('boardsetup'), col: '#ff9a4a' },
+      { label: '🎲 Board', sub: `${typeof BoardPick !== 'undefined' ? BoardPick.list.length + ' boards · last: ' + BoardPick.info(this.boardOpts.map).name : 'Pick a board'}`, fn: () => this.go('boardpick'), col: '#ff9a4a' },
       { label: '🎮 Free Play', sub: `${MG.list.length} minigames`, fn: () => { this.tab = this.tab || 0; this.go('browse'); }, col: '#7cf06a' },
       { label: '📜 Records', sub: 'Wins, champions, favourites', fn: () => this.go('records'), col: '#8fd8ff' },
       { label: '🙂 Change avatars', sub: 'Back to avatar select', fn: () => { this.seats.forEach(s => { s.picked = false; }); this.go('select'); }, col: '#ff9ad0' },
@@ -476,7 +529,7 @@ const Shell = {
     const im = new Image(); im.src = MG.thumb(id); this.thumbs[id] = im; return im;
   },
   scr_browse(g) {
-    this.thumbBudget = 1;
+    this.thumbBudget = 3;
     this.tab = this.tab || 0; this.bsel = this.bsel || 0;
     if (this.any('lb') || this.any('x')) { this.tab = (this.tab + CATS.length - 1) % CATS.length; this.bsel = 0; Sfx.tone(700, 0.04, 'triangle', 0.04); }
     if (this.any('rb') || this.any('y')) { this.tab = (this.tab + 1) % CATS.length; this.bsel = 0; Sfx.tone(700, 0.04, 'triangle', 0.04); }
@@ -487,19 +540,25 @@ const Shell = {
     if (this.any('down')) this.bsel = Math.min(list.length - 1, this.bsel + cols);
     if (this.bsel >= list.length) this.bsel = Math.max(0, list.length - 1);
     if (this.bsel !== bsel0) { Sfx.tone(880, 0.03, 'triangle', 0.03); this._bselT = this.t; }
-    // tabs
-    let tx = 22; g.font = 'bold 15px Georgia';
-    CATS.forEach((c, k) => {
-      const n = this.listFor(k).length, label = `${c.n} ${n}`; g.font = 'bold 15px Georgia'; const w = g.measureText(label).width + 22;
-      g.fillStyle = k === this.tab ? '#ffcc33' : 'rgba(255,255,255,0.12)'; this.rr(g, tx, 16, w, 34, 17); g.fill();
-      this.text(g, label, tx + w / 2, 39, 15, k === this.tab ? '#2a1450' : '#fff', 'center', 'bold', null);
-      this.hit(tx, 16, w, 34, () => { this.tab = k; this.bsel = 0; }); tx += w + 6;
-    });
-    // grid with thumbnails
-    const top = 70, cw = 232, chh = 168, rows = 3, scroll = Math.max(0, Math.floor(this.bsel / cols) - 1) * cols;
+    // tabs, with a highlight that slides to the chosen one
+    let tx = 22; const tabs = CATS.map((c, k) => { const n = this.listFor(k).length, label = `${c.n} ${n}`; g.font = 'bold 15px Georgia'; const w = g.measureText(label).width + 22, r = { k, label, x: tx, w }; tx += w + 6; return r; });
+    const TT = tabs[this.tab], TS = this._tabS || (this._tabS = { x: TT.x, w: TT.w }); TS.x += (TT.x - TS.x) * 0.3; TS.w += (TT.w - TS.w) * 0.3;
+    tabs.forEach(T => { if (T.k !== this.tab) { g.fillStyle = 'rgba(255,255,255,0.12)'; this.rr(g, T.x, 16, T.w, 34, 17); g.fill(); } });
+    g.save(); g.shadowColor = '#ffcc33'; g.shadowBlur = 14; g.fillStyle = '#ffcc33'; this.rr(g, TS.x, 16, TS.w, 34, 17); g.fill(); g.restore();
+    tabs.forEach(T => { this.text(g, T.label, T.x + T.w / 2, 39, 15, T.k === this.tab ? '#2a1450' : '#fff', 'center', 'bold', null); this.hit(T.x, 16, T.w, 34, () => { this.tab = T.k; this.bsel = 0; }); });
+    if (Settings.hidden && Settings.hidden.length) this.text(g, `🙈 ${Settings.hidden.length} hidden`, 1000, 39, 14, '#cdbff5', 'right', 'bold', null);
+    // grid with thumbnails: it scrolls smoothly a row at a time and keeps the chosen card in view
+    const top = 70, cw = 232, chh = 168, rows = 3, rowH = chh + 14, nRows = Math.ceil(list.length / cols), selRow = Math.floor(this.bsel / cols);
+    const want = Math.max(0, Math.min(selRow - 1, nRows - rows)), BS = this._bScroll || (this._bScroll = { v: want, tab: this.tab });
+    if (BS.tab !== this.tab) { BS.v = want; BS.tab = this.tab; } BS.v += (want - BS.v) * 0.25; if (Math.abs(want - BS.v) < 0.003) BS.v = want;
     if (!list.length) this.text(g, 'No games here yet — coming in the next update!', 500, 320, 24, '#ffe680');
-    list.slice(scroll, scroll + cols * rows).forEach((gm, k) => {
-      const idx = scroll + k, x = 30 + (k % cols) * (cw + 12), y = top + Math.floor(k / cols) * (chh + 14), on = idx === this.bsel;
+    // a few thumbnails just out of view get ready before you scroll to them
+    list.slice(Math.max(0, (want + rows) * cols), (want + rows + 1) * cols).forEach(gm => this.thumbImg(gm.id));
+    g.save(); g.beginPath(); g.rect(0, top - 14, 1000, rows * rowH + 10); g.clip();
+    const r0 = Math.floor(BS.v), shown = [];
+    for (let r = r0; r < Math.min(nRows, r0 + rows + 1); r++) for (let cI = 0; cI < cols; cI++) { const idx = r * cols + cI; if (idx < list.length) shown.push(idx); }
+    shown.forEach(idx => {
+      const gm = list[idx], x = 30 + (idx % cols) * (cw + 12), y = top + (Math.floor(idx / cols) - BS.v) * rowH, on = idx === this.bsel;
       // the selected card lifts a little (with a small pop when it's picked)
       g.save(); if (on) { const a = this.t - (this._bselT || -9), sc = 1.035 + (a < 0.25 ? Math.sin(a / 0.25 * Math.PI) * 0.035 : 0); g.translate(x + cw / 2, y + chh / 2); g.scale(sc, sc); g.translate(-(x + cw / 2), -(y + chh / 2)); }
       g.save(); g.shadowColor = on ? '#ffcc33' : 'rgba(0,0,0,0.4)'; g.shadowBlur = on ? 24 : 8; g.fillStyle = '#140a34'; this.rr(g, x, y, cw, chh, 14); g.fill(); g.restore();
@@ -509,9 +568,16 @@ const Shell = {
       this.text(g, gm.name, x + cw / 2, y + chh - 14, gm.name.length > 20 ? 15 : 18, on ? '#ffe680' : '#fff', 'center', 'bold');
       g.strokeStyle = on ? '#ffcc33' : 'rgba(255,255,255,0.15)'; g.lineWidth = on ? 4 : 2; this.rr(g, x, y, cw, chh, 14); g.stroke();
       g.restore();
-      this.hit(x, y, cw, chh, () => { if (this.bsel === idx) this.startFree(gm); else this.bsel = idx; });
+      if (y > top - chh * 0.6 && y < top + rows * rowH - chh * 0.4) this.hit(x, Math.max(top - 14, y), cw, chh, () => { if (this.bsel === idx) this.startFree(gm); else this.bsel = idx; });
     });
-    if (list.length > cols * rows) { const pages = Math.ceil(list.length / cols); this.text(g, `▲▼ row ${Math.floor(this.bsel / cols) + 1} of ${pages}`, 520, 640, 16, '#cdbff5', 'center', 'bold', null); }
+    g.restore();
+    // soft fades where rows slide in and out, and a scrollbar
+    if (nRows > rows) {
+      const tg = g.createLinearGradient(0, top - 14, 0, top + 10); tg.addColorStop(0, 'rgba(58,35,144,0.9)'); tg.addColorStop(1, 'rgba(58,35,144,0)'); if (BS.v > 0.02) { g.fillStyle = tg; g.fillRect(0, top - 14, 1000, 24); }
+      const sx = 996, sy = top, sh = rows * rowH - 14, kh = Math.max(40, sh * rows / nRows), ky = sy + (sh - kh) * (BS.v / Math.max(1, nRows - rows));
+      g.fillStyle = 'rgba(255,255,255,0.12)'; this.rr(g, sx, sy, 8, sh, 4); g.fill(); g.fillStyle = '#ffcc33'; this.rr(g, sx, ky, 8, kh, 4); g.fill();
+      this.text(g, `${this.bsel + 1} / ${list.length}`, 520, 640, 16, '#cdbff5', 'center', 'bold', null);
+    }
     // details
     const gm = list[this.bsel];
     this.panel(g, 1010, 70, 250, 590);
@@ -696,23 +762,24 @@ const Shell = {
   },
   scr_settings(g) {
     this.text(g, '⚙️ Settings', 640, 60, 44, '#ffe680');
-    const on = v => (v ? 'ON' : 'OFF'), pct = v => `${Math.round(v * 100)}%`, bar = v => '●'.repeat(Math.round(v * 10)) + '○'.repeat(10 - Math.round(v * 10));
+    const on = v => (v ? 'On' : 'Off'), pct = v => `${Math.round(v * 100)}%`, bar = v => '●'.repeat(Math.round(v * 10)) + '○'.repeat(10 - Math.round(v * 10));
     const step = (v, d) => Math.round(clamp(v + d * 0.1, 0, 1) * 10) / 10;
     const SPEEDS = [[1.3, 'Relaxed'], [1, 'Normal'], [0.65, 'Fast'], [0.4, 'Very fast']], si = Math.max(0, SPEEDS.findIndex(x => Math.abs(x[0] - Settings.speed) < 0.01));
     const fs = !!document.fullscreenElement;
     const items = [
-      { label: `🔊 Sound effects: ${Settings.sound ? `◀ ${bar(Settings.sfxVol)} ${pct(Settings.sfxVol)} ▶` : 'OFF'}`, sub: 'A turns sound on/off · ◀ ▶ volume', fn: () => { Settings.sound = !Settings.sound; this.save('set'); }, lr: d => { Settings.sound = true; Settings.sfxVol = step(Settings.sfxVol, d); if (!Settings.sfxVol) Settings.sound = false; Sfx.applyVol(); this.save('set'); } },
-      { label: `🎵 Music: ${Settings.music ? `◀ ${bar(Settings.musicVol)} ${pct(Settings.musicVol)} ▶` : 'OFF'}`, sub: 'A turns music on/off · ◀ ▶ volume', fn: () => { Settings.music = !Settings.music; Music.refresh(); this.save('set'); }, lr: d => { Settings.music = true; Settings.musicVol = step(Settings.musicVol, d); if (!Settings.musicVol) Settings.music = false; Music.refresh(); this.save('set'); } },
-      { label: `🗣️ Character voices: ${on(Settings.voice !== false)}`, sub: 'The little chirps heroes make', fn: () => { Settings.voice = Settings.voice === false; this.save('set'); if (Settings.voice) Sfx.voice && Sfx.voice(0, 'cheer'); } },
-      { label: `⏩ Board speed: ◀ ${SPEEDS[si][1]} ▶`, sub: 'How fast board turns, dice and moves play out', lr: d => { Settings.speed = SPEEDS[(si + d + SPEEDS.length) % SPEEDS.length][0]; this.save('set'); } },
-      { label: `💥 Screen shake: ${on(Settings.shake !== false)}`, sub: 'Shake on hits and explosions', fn: () => { Settings.shake = Settings.shake === false; this.save('set'); if (Settings.shake) MGH.shake(8); } },
-      { label: `🏃 Practice before games: ${on(Settings.practice !== false)}`, sub: 'START / SELECT ends practice', fn: () => { Settings.practice = Settings.practice === false; this.save('set'); } },
-      { label: `🖥️ Fullscreen: ${on(fs)}`, sub: 'F11 works too', fn: () => { try { if (fs) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* not allowed here */ } } },
+      { label: '🔊 Sound effects', val: Settings.sound ? `${bar(Settings.sfxVol)} ${pct(Settings.sfxVol)}` : 'Off', sub: 'A turns sound on/off · ◀ ▶ volume', fn: () => { Settings.sound = !Settings.sound; this.save('set'); }, lr: d => { Settings.sound = true; Settings.sfxVol = step(Settings.sfxVol, d); if (!Settings.sfxVol) Settings.sound = false; Sfx.applyVol(); this.save('set'); } },
+      { label: '🎵 Music', val: Settings.music ? `${bar(Settings.musicVol)} ${pct(Settings.musicVol)}` : 'Off', sub: 'A turns music on/off · ◀ ▶ volume', fn: () => { Settings.music = !Settings.music; Music.refresh(); this.save('set'); }, lr: d => { Settings.music = true; Settings.musicVol = step(Settings.musicVol, d); if (!Settings.musicVol) Settings.music = false; Music.refresh(); this.save('set'); } },
+      { label: '🗣️ Character voices', val: on(Settings.voice !== false), sub: 'The little chirps heroes make', fn: () => { Settings.voice = Settings.voice === false; this.save('set'); if (Settings.voice) Sfx.voice && Sfx.voice(0, 'cheer'); } },
+      { label: '⏩ Board speed', val: SPEEDS[si][1], sub: 'How fast board turns, dice and moves play out', lr: d => { Settings.speed = SPEEDS[(si + d + SPEEDS.length) % SPEEDS.length][0]; this.save('set'); } },
+      { label: '💥 Screen shake', val: on(Settings.shake !== false), sub: 'Shake on hits and explosions', fn: () => { Settings.shake = Settings.shake === false; this.save('set'); if (Settings.shake) MGH.shake(8); } },
+      { label: '🏃 Practice before games', val: on(Settings.practice !== false), sub: 'START / SELECT ends practice', fn: () => { Settings.practice = Settings.practice === false; this.save('set'); } },
+      { label: '🖥️ Fullscreen', val: on(fs), sub: 'F11 works too', fn: () => { try { if (fs) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* not allowed here */ } } },
       { label: '🎮 Controls…', sub: 'Change any player’s keys or gamepad buttons', fn: () => { this.ctl = { seat: 0, row: 0, listen: null }; this.go('controls'); } },
-      { label: `🙈 Hidden games: ${Settings.hidden.length}`, sub: 'Pick games that never come up (menus & boards)', fn: () => { this.hg = { sel: 0 }; this.go('hidegames'); } },
+      { label: '🙈 Hidden games', val: Settings.hidden.length ? `${Settings.hidden.length} hidden` : 'None', sub: 'Pick games that never come up (menus & boards)', fn: () => { this.hg = { sel: 0 }; this.go('hidegames'); } },
       { label: '↺ Reset settings', sub: 'Sound, music, speed and shake back to normal', fn: () => { Object.assign(Settings, { sound: true, music: true, voice: true, sfxVol: 1, musicVol: 1, shake: true, speed: 1, practice: true }); Sfx.applyVol(); Music.refresh(); this.save('set'); }, col: '#ff9ad0' },
       { label: '◀ Back', fn: () => this.go('menu'), col: '#c8b8ff' },
     ];
+    items.forEach(it => { if (!it.lr && (it.val === 'On' || it.val === 'Off')) it.lr = () => it.fn(); }); // ◀ ▶ flip on/off switches too
     this.menuList(g, items, 330, 92, 620, 50, 53);
     this.hints(g, [['A', 'Change'], ['◀▶', 'Adjust'], ['B', 'Back']]);
     if (this.any('b')) this.go('menu');
@@ -762,7 +829,7 @@ const Shell = {
     g.fillStyle = 'rgba(255,255,255,0.12)'; this.rr(g, 1262, y0, 8, vh, 4); g.fill();
     g.fillStyle = '#ffcc33'; this.rr(g, 1262, y0 + vh * (top / cols) / tr, 8, Math.max(20, vh * rows / tr), 4); g.fill();
     if (H.note && this.t - H.noteT < 3) this.text(g, H.note, 640, 664, 19, H.note.startsWith('Can') ? '#ff9a9a' : '#9af0a0', 'center', 'bold');
-    this.hints(g, [['A', 'Hide / show'], ['X Y', 'Page'], ['B', 'Back']]);
+    this.hints(g, [['A', 'Hide / show'], ['X', '◀ Page'], ['Y', 'Page ▶'], ['B', 'Back']]);
     if (this.any('a') && list[H.sel]) toggle(list[H.sel]);
     if (this.any('b')) { this.go('settings'); this.sel = 8; }
   },
