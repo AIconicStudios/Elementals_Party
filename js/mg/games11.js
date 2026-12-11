@@ -394,6 +394,8 @@
         const L = MGM.lane(i, 80, 158), P = T.p[i], camX = P.x - 320, floor = L.y1 - 26, X = x => x - camX;
         g.save(); g.beginPath(); g.rect(0, L.y0, 1280, L.h - 4); g.clip();
         g.fillStyle = MGH.grad(g, L.y0, L.y1, ['#3a2050', '#24143a']); g.fillRect(0, L.y0, 1280, L.h);
+        { const bo = ((-camX * 0.5) % 64 + 64) % 64; for (let r = 0; r < Math.ceil(L.h / 24); r++) for (let x = -64 + bo + (r % 2) * 32; x < 1300; x += 64) { g.fillStyle = MGH.hash(r * 13 + Math.round((x - bo) / 64)) < 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.12)'; g.fillRect(x + 1, L.y0 + r * 24 + 1, 62, 22); } }
+        for (let k = 0; k < 7; k++) { const tx = ((k * 260 - camX * 0.5 + 130) % 1820 + 1820) % 1820 - 100; g.fillStyle = '#5a4a3a'; g.fillRect(tx - 3, L.y0 + 30, 6, 18); MGH.glow(g, tx, L.y0 + 24, 40, 'rgba(255,170,80,0.35)'); MGH.flame(g, tx, L.y0 + 30, 0.4, m.t, k + i * 3); }
         for (let k = 0; k < 8; k++) { const wx = ((k * 220 - camX * 0.5) % 1760 + 1760) % 1760 - 100; g.fillStyle = 'rgba(255,200,120,0.18)'; MGH.rr(g, wx, L.y0 + 20, 40, 60, 18); g.fill(); }
         for (let k = 0; k < 6; k++) { const fx = ((k * 310 - camX * 0.8 + m.t * 40) % 1600 + 1600) % 1600 - 100; MGH.rock(g, fx, L.y0 + ((m.t * 160 + k * 70) % L.h), 6, k, '#5a4a5a', m.t * 3); }
         // floor with gaps

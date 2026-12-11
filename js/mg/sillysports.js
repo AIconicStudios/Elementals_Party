@@ -147,7 +147,10 @@
       for (let i = 0; i < 4; i++) {
         const P = T.p[i]; colBox(g, m, i, 126);
         g.fillStyle = MGH.grad(g, 126, 720, ['#bfe6ff', '#e8f6ff']); g.fillRect(0, 126, COLW, 600);
-        MGH.cloud(g, 60 + i * 30, 200, 0.4); g.fillStyle = '#7cc85a'; g.fillRect(0, PGY, COLW, 40); g.fillStyle = '#5aa840'; g.fillRect(0, PGY, COLW, 4);
+        MGH.cloud(g, 60 + i * 30, 200, 0.4);
+        MGH.hills(g, PGY - 170, 170, i * 320, undefined, i);
+        { const wx = 250 - i * 40, wy = PGY - 110, R = 40; g.strokeStyle = 'rgba(90,90,130,0.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(wx - 20, PGY); g.lineTo(wx, wy); g.lineTo(wx + 20, PGY); g.stroke(); g.beginPath(); g.arc(wx, wy, R, 0, 7); g.stroke(); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + m.t * 0.3; g.fillStyle = ['#e8432a', '#3f8ee8', '#ffd23a', '#3fc35a'][k % 4]; g.fillRect(wx + Math.cos(a) * R - 3, wy + Math.sin(a) * R, 6, 5); } }
+        g.fillStyle = '#7cc85a'; g.fillRect(0, PGY, COLW, 40); MGH.lawn(g, 0, PGY + 4, COLW, 36, m.t, 40); g.fillStyle = '#5aa840'; g.fillRect(0, PGY, COLW, 4);
         tag(g, m, i, 8, 134);
         for (const b of P.items) {
           if (b.cx === undefined) continue;
@@ -342,6 +345,10 @@
         const P = T.p[i], ox = i * CW;
         g.save(); g.beginPath(); g.rect(ox, 140, CW, 580); g.clip(); g.translate(ox, 0);
         g.fillStyle = MGH.grad(g, 140, 720, ['#f8e8c8', '#e8c898']); g.fillRect(0, 140, CW, 580);
+        for (let r = 0; r < 18; r++) for (let c = 0; c < 7; c++) { const x = c * 52 - (r % 2) * 26, y = 150 + r * 26; g.fillStyle = 'rgba(255,255,255,0.35)'; MGH.rr(g, x + 2, y + 2, 48, 22, 4); g.fill(); g.fillStyle = 'rgba(160,110,60,0.10)'; g.fillRect(x + 2, y + 20, 48, 3); }
+        g.fillStyle = '#8a5a2a'; g.fillRect(10, 236, CW - 20, 8); g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(10, 244, CW - 20, 4);
+        [['#e8432a', 30], ['#ffd23a', 70], ['#3fc35a', 230], ['#c88a3a', 270]].forEach(([c, x]) => { g.fillStyle = 'rgba(255,255,255,0.6)'; MGH.rr(g, x - 12, 206, 24, 30, 5); g.fill(); g.fillStyle = c; MGH.rr(g, x - 10, 216, 20, 18, 3); g.fill(); g.fillStyle = '#8a5a2a'; g.fillRect(x - 13, 202, 26, 6); });
+        g.fillStyle = '#c8c8d0'; g.beginPath(); g.arc(160, 222, 14, 0, 7); g.fill(); g.strokeStyle = '#8a8a98'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#e8432a'; g.beginPath(); g.arc(160, 222, 9, 0, 7); g.fill(); g.fillStyle = '#ffd23a'; for (let q = 0; q < 5; q++) { g.beginPath(); g.arc(160 + Math.cos(q * 1.3) * 5, 222 + Math.sin(q * 1.3) * 5, 1.6, 0, 7); g.fill(); }
         for (let k = 0; k < 10; k++) for (let j = 0; j < 4; j++) { g.fillStyle = (k + j) % 2 ? 'rgba(200,60,40,0.18)' : 'rgba(255,255,255,0.2)'; g.fillRect(j * 80, 650 + k * 0, 80, 70); }
         g.fillStyle = 'rgba(120,80,40,0.25)'; g.fillRect(0, 140, CW, 6);
         tag(g, m, i, 8, 150);

@@ -10,11 +10,11 @@ Object.assign(MGH, {
     layer(0.12, h * 0.32, h * 0.82, cols[0], 0.006); layer(0.25, h * 0.22, h * 0.95, cols[1], 0.011);
   },
   // a mown lawn: light/dark stripes, little grass tufts, flowers and a few stones
-  lawn(g, x0, y0, w, h, t = 0, stripe = 64) {
+  lawn(g, x0, y0, w, h, t = 0, stripe = 64, flowers = true) {
     g.fillStyle = 'rgba(255,255,255,0.07)'; for (let x = x0; x < x0 + w; x += stripe * 2) g.fillRect(x, y0, stripe, h);
     g.strokeStyle = 'rgba(40,100,30,0.45)'; g.lineWidth = 2;
     for (let k = 0; k < 140; k++) { const gx = x0 + (k * 137.3) % w, gy = y0 + (k * 71.7) % h; g.beginPath(); g.moveTo(gx, gy + 7); g.lineTo(gx - 3, gy); g.moveTo(gx, gy + 7); g.lineTo(gx + 1, gy - 2); g.moveTo(gx, gy + 7); g.lineTo(gx + 4, gy + 1); g.stroke(); }
-    for (let k = 0; k < 36; k++) { const fx = x0 + (k * 211.9 + 40) % w, fy = y0 + (k * 97.1 + 20) % h, sw = Math.sin(t * 2 + k) * 1.5;
+    if (flowers) for (let k = 0; k < 36; k++) { const fx = x0 + (k * 211.9 + 40) % w, fy = y0 + (k * 97.1 + 20) % h, sw = Math.sin(t * 2 + k) * 1.5;
       g.fillStyle = ['#ffffff', '#ffe14d', '#ff8ab8', '#b88aff'][k % 4]; for (let p = 0; p < 5; p++) { const a = p * 1.2566; g.beginPath(); g.arc(fx + sw + Math.cos(a) * 3, fy + Math.sin(a) * 3, 2.4, 0, 7); g.fill(); }
       g.fillStyle = '#ffcf3a'; g.beginPath(); g.arc(fx + sw, fy, 1.8, 0, 7); g.fill(); }
     for (let k = 0; k < 8; k++) { const sx = x0 + (k * 331 + 90) % w, sy = y0 + (k * 173 + 60) % h; g.fillStyle = 'rgba(0,0,0,0.15)'; g.beginPath(); g.ellipse(sx + 2, sy + 4, 9, 4, 0, 0, 7); g.fill(); g.fillStyle = '#a8a8a0'; g.beginPath(); g.ellipse(sx, sy, 8, 5, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(sx - 2, sy - 2, 3, 1.5, 0, 0, 7); g.fill(); }
@@ -77,5 +77,20 @@ Object.assign(MGH, {
     g.fillStyle = '#c8b898'; g.fillRect(x0 + w * 0.68, y0, 6, h);
     g.fillStyle = '#4a8ad8'; g.beginPath(); g.ellipse(x0 + w * 0.2, y0 + 64, 22, 10, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.4)'; g.beginPath(); g.ellipse(x0 + w * 0.18, y0 + 61, 8, 3, 0, 0, 7); g.fill();
     for (let k = 0; k < 9; k++) { g.fillStyle = '#2e6a2a'; g.beginPath(); g.arc(x0 + MGH.hash(seed + k * 3) * w, y0 + 10 + MGH.hash(seed + k * 5) * Math.min(h, 200), 5, 0, 7); g.fill(); }
+  },
+});
+Object.assign(MGH, {
+  // sand detail over an area: wind ripples, pebbles, footprints and (beach=true) shells, starfish and driftwood
+  sandDeco(g, x0, y0, w, h, t = 0, beach = false, seed = 0) {
+    const H = n => MGH.hash(n + seed * 101);
+    g.strokeStyle = 'rgba(150,110,50,0.18)'; g.lineWidth = 3; for (let k = 0; k < 40; k++) { const x = x0 + H(k) * w, y = y0 + H(k + 50) * h, L = 40 + H(k + 9) * 70; g.beginPath(); g.moveTo(x - L, y); g.quadraticCurveTo(x, y - 10, x + L, y); g.stroke(); }
+    for (let k = 0; k < 30; k++) { const x = x0 + H(k + 200) * w, y = y0 + H(k + 300) * h; g.fillStyle = 'rgba(120,90,50,0.35)'; g.beginPath(); g.ellipse(x, y, 3 + H(k) * 3, 2 + H(k + 1) * 2, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.arc(x - 1, y - 1, 1, 0, 7); g.fill(); }
+    for (let tr = 0; tr < 3; tr++) { const sx = x0 + H(tr + 400) * w, sy = y0 + H(tr + 410) * h, a = H(tr + 420) * 6.28; for (let k = 0; k < 7; k++) { const px = sx + Math.cos(a) * k * 26 + Math.sin(a) * (k % 2 ? 7 : -7), py = sy + Math.sin(a) * k * 26 * 0.6 - Math.cos(a) * (k % 2 ? 7 : -7); g.fillStyle = 'rgba(140,100,50,0.22)'; g.beginPath(); g.ellipse(px, py, 6, 3.5, a, 0, 7); g.fill(); } }
+    if (!beach) return;
+    for (let k = 0; k < 10; k++) { const x = x0 + H(k + 500) * w, y = y0 + H(k + 510) * h, r = 7 + H(k) * 4; g.save(); g.translate(x, y); g.rotate(H(k + 3) * 6);
+      if (k % 3 === 0) { g.fillStyle = '#ff8a6a'; g.beginPath(); for (let q = 0; q < 10; q++) { const rr = q % 2 ? r * 0.45 : r, an = q * Math.PI / 5; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,0.4)'; g.beginPath(); g.arc(0, 0, 1.5, 0, 7); g.fill(); }
+      else { g.fillStyle = k % 3 === 1 ? '#fff0e0' : '#ffc8d8'; g.beginPath(); g.moveTo(0, r * 0.6); for (let q = 0; q <= 6; q++) { const an = Math.PI + q / 6 * Math.PI; g.lineTo(Math.cos(an) * r, Math.sin(an) * r * 0.9); } g.closePath(); g.fill(); g.strokeStyle = 'rgba(160,100,80,0.45)'; g.lineWidth = 1; for (let q = 1; q < 6; q++) { const an = Math.PI + q / 6 * Math.PI; g.beginPath(); g.moveTo(0, r * 0.6); g.lineTo(Math.cos(an) * r * 0.9, Math.sin(an) * r * 0.8); g.stroke(); } }
+      g.restore(); }
+    for (let k = 0; k < 2; k++) { const x = x0 + H(k + 600) * w, y = y0 + H(k + 610) * h; g.save(); g.translate(x, y); g.rotate(H(k + 620) - 0.5); g.fillStyle = 'rgba(0,0,0,0.12)'; MGH.rr(g, -40, 4, 84, 10, 5); g.fill(); g.fillStyle = '#b8a080'; MGH.rr(g, -42, -6, 84, 12, 6); g.fill(); g.strokeStyle = 'rgba(90,70,50,0.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-34, -2); g.lineTo(30, -1); g.moveTo(-30, 2); g.lineTo(24, 3); g.stroke(); g.restore(); }
   },
 });

@@ -112,7 +112,7 @@
     result(m, S, T) { return T.b.map(b => b.pts); },
     fmt: v => `${v} tokens`,
     draw(m, S, T, g) {
-      MGH.ground(g, 'beach', m.t);
+      MGH.ground(g, 'beach', m.t); MGH.sandDeco(g, 0, 120, 1280, 600, m.t, true, 1);
       g.fillStyle = MGH.grad(g, 40, 110, ['#2a9ad8', '#1a78b8']); g.fillRect(0, 40, 1280, 70); g.fillStyle = 'rgba(255,255,255,0.6)'; for (let x = 0; x < 1280; x += 40) { g.beginPath(); g.arc(x + (m.t * 30) % 40, 110, 14, Math.PI, 0); g.fill(); }
       [[340, 690], [940, 690], [640, 130]].forEach(([x, y], k) => palm(g, x, y, 0.8, m.t + k)); hut(g, 470, 130, 0.5); hut(g, 820, 130, 0.5);
       HOME.forEach(([x, y], i) => { g.fillStyle = 'rgba(0,0,0,0.15)'; g.beginPath(); g.ellipse(x, y + 4, 70, 26, 0, 0, 7); g.fill(); g.strokeStyle = TRIBE[i]; g.lineWidth = 4; g.setLineDash([8, 6]); g.beginPath(); g.ellipse(x, y, 70, 26, 0, 0, 7); g.stroke(); g.setLineDash([]); torch(g, x, y, m.players[i].color, m.t); MGH.text(g, String(T.b[i].pts), x, y + 46, 22, m.players[i].color, 'center', 'bold'); });
@@ -145,7 +145,7 @@
     result(m, S, T) { return T.b.map(b => b.bags); },
     fmt: v => `${v} bag${v === 1 ? '' : 's'}`,
     draw(m, S, T, g) {
-      MGH.ground(g, 'beach', m.t);
+      MGH.ground(g, 'beach', m.t); MGH.sandDeco(g, 0, 60, 1280, 660, m.t, true, 2);
       [[200, 140], [1080, 140]].forEach(([x, y], k) => palm(g, x, y, 0.7, m.t + k)); totem(g, 640, 160, 0.5, '#c83ad8');
       T.x.forEach(q => PropArt.xspot(g, q.x, q.y, 0.48 * Math.min(1, 0.4 + q.t * 2), m.t + q.x, 0, false));
       const ents = T.b.map((b, i) => ({ y: b.y, f: () => { MGH.drawBody(g, b, m.players[i], '', b.stun > 0 ? 'hurt' : b.dig > 0 ? 'effort' : 'happy');

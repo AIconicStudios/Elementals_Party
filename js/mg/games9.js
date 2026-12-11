@@ -245,6 +245,10 @@
     fmt: v => `${Math.round(v)} pts`,
     draw(m, S, T, g) {
       g.fillStyle = MGH.grad(g, 40, 720, ['#e8c890', '#c9a368']); g.fillRect(0, 40, 1280, 680);
+      g.strokeStyle = 'rgba(150,110,60,0.16)'; g.lineWidth = 2; for (let r = 130; r < 900; r += 18) { g.beginPath(); g.ellipse(640, 380, r * 1.4, r * 0.75, 0, 0, 7); g.stroke(); }
+      MGH.sandDeco(g, 40, 70, 1200, 620, m.t, false, 5);
+      g.save(); g.globalAlpha = 0.18; g.strokeStyle = '#7a4a1a'; g.lineWidth = 8; g.beginPath(); g.arc(640, 380, 150, 0, 7); g.stroke(); for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.beginPath(); g.moveTo(640 + Math.cos(a) * 160, 380 + Math.sin(a) * 160); g.lineTo(640 + Math.cos(a) * 190, 380 + Math.sin(a) * 190); g.stroke(); } g.restore();
+      const vg = g.createRadialGradient(640, 380, 360, 640, 380, 820); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(70,40,10,0.35)'); g.fillStyle = vg; g.fillRect(0, 40, 1280, 680);
       g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 4; g.strokeRect(30, 60, 1220, 640); g.beginPath(); g.arc(640, 380, 90, 0, 7); g.stroke();
       // ball bin
       MGH.glow(g, 640, 380, 110, 'rgba(255,170,60,0.4)'); g.fillStyle = '#6a4a2a'; g.beginPath(); g.arc(640, 380, 60, 0, 7); g.fill();

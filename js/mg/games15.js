@@ -75,6 +75,13 @@
       g.fillStyle = MGH.grad(g, 160, 720, ['#c8b888', '#a89868']); g.fillRect(0, 160, 1280, 560);
       if (window.TEX) { g.save(); g.globalAlpha = 0.6; TEX.fill(g, 'dirt', '#c8b888', 0, 160, 1280, 560); g.restore(); }
       for (let k = 0; k < 14; k++) { g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(0, 200 + k * 40, 1280, 2); }
+      MGH.sandDeco(g, 0, 170, 1280, 550, m.t, false, 3);
+      // sandbag walls, oil drums and a flag pole round the parade ground
+      const bags = (x, y, n) => { for (let r = 0; r < 2; r++) for (let k = 0; k < n - r; k++) { const bx = x + k * 34 + r * 17, by = y - r * 16; g.fillStyle = 'rgba(0,0,0,0.15)'; MGH.rr(g, bx + 2, by + 4, 34, 18, 9); g.fill(); g.fillStyle = r ? '#c8b07a' : '#b89a62'; MGH.rr(g, bx, by, 34, 18, 9); g.fill(); g.strokeStyle = 'rgba(90,70,40,0.45)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx + 6, by + 9); g.lineTo(bx + 28, by + 9); g.stroke(); } };
+      bags(20, 690, 5); bags(1100, 690, 5); bags(20, 220, 3); bags(1160, 220, 3);
+      const drum = (x, y, c) => { g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(x + 3, y + 30, 18, 6, 0, 0, 7); g.fill(); const dg = g.createLinearGradient(x - 16, 0, x + 16, 0); dg.addColorStop(0, Char.shade(c, -0.35)); dg.addColorStop(0.5, c); dg.addColorStop(1, Char.shade(c, -0.35)); g.fillStyle = dg; g.fillRect(x - 16, y - 10, 32, 40); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x - 16, y + 2, 32, 3); g.fillRect(x - 16, y + 16, 32, 3); g.fillStyle = Char.shade(c, 0.2); g.beginPath(); g.ellipse(x, y - 10, 16, 5, 0, 0, 7); g.fill(); };
+      drum(230, 640, '#4a6a3a'); drum(266, 652, '#5a7a4a'); drum(1040, 640, '#8a4a2a'); drum(140, 430, '#4a6a3a'); drum(1150, 430, '#4a6a3a');
+      { const fx = 1230, fy = 600; g.fillStyle = '#d8d8e0'; g.fillRect(fx - 2, fy - 330, 4, 330); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(fx, fy - 332, 5, 0, 7); g.fill(); const wv = Math.sin(m.t * 4) * 6; g.fillStyle = '#3a6a3a'; g.beginPath(); g.moveTo(fx + 2, fy - 326); g.quadraticCurveTo(fx + 30, fy - 334 + wv, fx + 60, fy - 324); g.lineTo(fx + 60, fy - 290); g.quadraticCurveTo(fx + 30, fy - 300 + wv, fx + 2, fy - 292); g.closePath(); g.fill(); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(fx + 30, fy - 308 + wv * 0.5, 7, 0, 7); g.fill(); }
       // the sergeant on a crate with a megaphone
       g.fillStyle = '#8a6a3a'; g.fillRect(590, 250, 100, 60); g.strokeStyle = '#5a4020'; g.lineWidth = 3; g.strokeRect(590, 250, 100, 60); g.beginPath(); g.moveTo(590, 250); g.lineTo(690, 310); g.moveTo(690, 250); g.lineTo(590, 310); g.stroke();
       const cmd = T.ph === 'cmd' ? T.seq[T.k] : null;
@@ -371,7 +378,7 @@
       const X = d => 140 + d * 34;
       for (let i = 0; i < 4; i++) {
         const L = ln(i), P = T.p[i], fy = L.y1 - 20;
-        g.fillStyle = MGH.grad(g, L.y0, L.y1, ['#8aba5a', '#6a9a4a']); g.fillRect(0, L.y0, 1280, L.h); g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(0, L.y1 - 2, 1280, 2);
+        g.fillStyle = MGH.grad(g, L.y0, L.y1, ['#8aba5a', '#6a9a4a']); g.fillRect(0, L.y0, 1280, L.h); g.save(); g.beginPath(); g.rect(0, L.y0, 1280, L.h); g.clip(); MGH.lawn(g, 0, L.y0, 1280, L.h, m.t, 80, false); g.restore(); g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(0, L.y1 - 2, 1280, 2);
         for (let d = 5; d <= 30; d += 5) { g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(X(d), fy + 6, 2, 10); MGH.text(g, `${d}m`, X(d), fy + 2, 10, 'rgba(255,255,255,0.7)'); }
         // target ring (a kiddie pool!)
         const rx = X(T.D);
@@ -426,6 +433,8 @@
         const P = T.p[i], ox = i * 320;
         colBack(g, i, m, '#a89868', '#7a6a48');
         for (let k = 0; k < 8; k++) { g.fillStyle = 'rgba(60,45,20,0.25)'; g.beginPath(); g.ellipse(ox + 30 + (k * 71) % 270, 560 + (k * 37) % 120, 26, 7, 0, 0, 7); g.fill(); }
+        g.save(); g.beginPath(); g.rect(ox, 160, 320, 560); g.clip(); MGH.sandDeco(g, ox, 180, 320, 540, m.t, false, 10 + i); g.restore();
+        g.fillStyle = 'rgba(0,0,0,0.18)'; MGH.rr(g, ox + 98, 586, 128, 14, 7); g.fill(); g.fillStyle = '#3a5a3a'; MGH.rr(g, ox + 96, 580, 128, 12, 6); g.fill(); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(ox + 100, 581, 120, 2);
         const j = P.out ? 0 : P.up > 0 ? Math.sin(P.up / 0.34 * Math.PI) : 0, cx = ox + 160, fy = 560;
         MGH.shadow(g, cx, fy + 4, 46 - j * 8, 0.35);
         if (P.out) {
