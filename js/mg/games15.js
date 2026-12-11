@@ -24,6 +24,7 @@
   };
   const colBack = (g, i, m, top = '#8a9a5a', bot = '#5a6a3a') => {
     g.fillStyle = MGH.grad(g, 160, 720, [top, bot]); g.fillRect(i * 320, 160, 320, 560);
+    if (window.TEX) { g.save(); g.globalAlpha = 0.55; TEX.fill(g, top === '#8a9a5a' ? 'grass' : 'dirt', top, i * 320, 160, 320, 560); g.restore(); }
     if (i) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(i * 320 - 2, 160, 4, 560); }
     g.fillStyle = m.players[i].color; MGH.rr(g, i * 320 + 10, 170, 30, 22, 6); g.fill(); MGH.text(g, String(i + 1), i * 320 + 25, 187, 16, '#fff', 'center', 'bold');
   };
@@ -72,6 +73,7 @@
     draw(m, S, T, g) {
       camp(g, m.t, 120);
       g.fillStyle = MGH.grad(g, 160, 720, ['#c8b888', '#a89868']); g.fillRect(0, 160, 1280, 560);
+      if (window.TEX) { g.save(); g.globalAlpha = 0.6; TEX.fill(g, 'dirt', '#c8b888', 0, 160, 1280, 560); g.restore(); }
       for (let k = 0; k < 14; k++) { g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(0, 200 + k * 40, 1280, 2); }
       // the sergeant on a crate with a megaphone
       g.fillStyle = '#8a6a3a'; g.fillRect(590, 250, 100, 60); g.strokeStyle = '#5a4020'; g.lineWidth = 3; g.strokeRect(590, 250, 100, 60); g.beginPath(); g.moveTo(590, 250); g.lineTo(690, 310); g.moveTo(690, 250); g.lineTo(590, 310); g.stroke();
@@ -326,6 +328,7 @@
   const rangeBay = () => GX.bake('range2', (g0) => { for (let b = 0; b < 4; b++) { g0.save(); g0.translate(b * 320, 0); g0.beginPath(); g0.rect(0, 0, 320, 720); g0.clip(); bay1(g0); g0.restore(); } });
   const bay1 = (g) => {
     g.fillStyle = MGH.grad(g, 160, 720, ['#9aaa6a', '#6a7a4a']); g.fillRect(0, 160, 320, 560);
+    if (window.TEX) { g.save(); g.globalAlpha = 0.6; TEX.fill(g, 'grass', '#9aaa6a', 0, 160, 320, 560); g.restore(); }
     // backstop wall of planks
     for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#a8885a' : '#b89868'; g.fillRect(4 + k * 39, 200, 38, 200); g.strokeStyle = 'rgba(80,50,20,0.35)'; g.lineWidth = 2; g.strokeRect(4 + k * 39, 200, 38, 200); g.fillStyle = '#6a5030'; g.beginPath(); g.arc(23 + k * 39, 210, 2, 0, 7); g.arc(23 + k * 39, 390, 2, 0, 7); g.fill(); }
     g.fillStyle = '#5a3e22'; g.fillRect(0, 194, 320, 10); g.fillRect(0, 396, 320, 8);

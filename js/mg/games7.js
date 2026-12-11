@@ -1323,6 +1323,7 @@
       for (const tx of S.texts) { const k = tx.t / 0.9; g.globalAlpha = 1 - k * k; this.outlined(g, tx.text, tx.x, tx.y - k * 40, tx.size * (k < 0.15 ? 1 + (0.15 - k) * 3 : 1), tx.col); }
       g.globalAlpha = 1;
       g.restore();
+      if (window.BRAWLX && BRAWLX.atmos) BRAWLX.atmos(g, S, t, A.id);
       // screen flash & gale tint
       if (S.flash > 0) MGH.softFlash(g, S.flash * 5, S.flashCol || '255,200,110');
       this.drawHud(g, m, S, t);

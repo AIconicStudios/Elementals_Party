@@ -24,7 +24,8 @@
   };
   const grassLane = (g, i, m, col1 = '#7cc85a', col2 = '#6ab84a') => {
     const L = ln(i);
-    g.fillStyle = i % 2 ? col1 : col2; g.fillRect(0, L.y0, 1280, L.h);
+    if (window.TEX) TEX.fill(g, 'grass', i % 2 ? col1 : col2, 0, L.y0, 1280, L.h, true); else { g.fillStyle = i % 2 ? col1 : col2; g.fillRect(0, L.y0, 1280, L.h); }
+    g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(0, L.y1 - 2, 1280, 2);
     g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(0, L.y0, 1280, 3);
     tag(g, m, i, 8, L.y0 + 8);
   };

@@ -7,11 +7,22 @@
   const say = (T, i, text, col = '#ffe680') => { T.msg = T.msg || []; T.msg[i] = { text, col, t: 0 }; };
   const drawMsgs = (g, T, xs) => { (T.msg || []).forEach((q, i) => { if (!q || q.t > 1.1) return; const L = ln(i); g.globalAlpha = 1 - q.t / 1.1; MGH.text(g, q.text, xs ? xs(i) : 640, L.y0 + 34 - q.t * 14, 24, q.col, 'center', 'bold'); g.globalAlpha = 1; }); };
   const tickMsgs = (T, dt) => (T.msg || []).forEach(q => { if (q) q.t += dt; });
+  // a grainy rubber track surface, built once per colour and laid down as a pattern
+  const GRAIN = {};
+  const grain = (g, col) => { if (GRAIN[col]) return GRAIN[col]; const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'); x.fillStyle = col; x.fillRect(0, 0, 128, 128);
+    for (let k = 0; k < 900; k++) { const a = Math.sin(k * 12.9898) * 43758.5453, b = Math.sin(k * 78.233) * 12543.123; const px = (a - Math.floor(a)) * 128, py = (b - Math.floor(b)) * 128, l = (k % 3) - 1; x.fillStyle = l > 0 ? 'rgba(255,255,255,0.07)' : l < 0 ? 'rgba(0,0,0,0.12)' : 'rgba(255,200,160,0.06)'; x.fillRect(px, py, 1.6, 1.6); }
+    return (GRAIN[col] = g.createPattern(c, 'repeat')); };
   const trackLane = (g, i, m, col = '#c4553a') => {
     const L = ln(i);
-    g.fillStyle = MGH.grad(g, L.y0, L.y1, [Char.shade(col, 0.12), col, Char.shade(col, -0.18)]); g.fillRect(0, L.y0, 1280, L.h);
-    g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(0, L.y1 - 3, 1280, 3);
-    g.fillStyle = m.players[i].color; g.globalAlpha = 0.85; MGH.rr(g, 8, L.y0 + 8, 30, 22, 6); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = grain(g, col); g.fillRect(0, L.y0, 1280, L.h);
+    g.fillStyle = MGH.grad(g, L.y0, L.y1, ['rgba(255,255,255,0.10)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.20)']); g.fillRect(0, L.y0, 1280, L.h);
+    // worn running groove down the middle of the lane
+    g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(0, L.y0 + L.h * 0.62, 1280, L.h * 0.22);
+    // painted lane number on the track and hash marks every few metres
+    g.save(); g.globalAlpha = 0.28; g.font = 'bold 64px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.translate(150, L.mid + 8); g.scale(1, 0.55); g.fillText(String(i + 1), 0, 0); g.restore();
+    g.fillStyle = 'rgba(255,255,255,0.35)'; for (let x = 60; x < 1280; x += 106) g.fillRect(x, L.y1 - 12, 3, 9);
+    g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(0, L.y1 - 3, 1280, 3); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, L.y1, 1280, 2);
+    g.fillStyle = m.players[i].color; g.globalAlpha = 0.9; MGH.rr(g, 8, L.y0 + 8, 30, 22, 6); g.fill(); g.globalAlpha = 1;
     MGH.text(g, String(i + 1), 23, L.y0 + 25, 16, '#fff', 'center', 'bold');
   };
   const runner = (g, m, i, x, floorY, r, mood, walk, o = {}) => { const p = m.players[i]; Char.draw(g, x, floorY - feet(r), r, p.el.id, p.color, Object.assign({ mood: MGH.persona(mood, p.el.id), seed: i * 1.7, look: { x: 1, y: 0 }, walk }, o)); };
