@@ -88,6 +88,9 @@
         if (h > 0.5) MGH.stars(g, m.t, 20, 720, h - 0.4);
         // tower wall with windows
         g.fillStyle = 'rgba(90,80,110,0.55)'; g.fillRect(ox + 20, 40, 280, 680);
+        { const b0 = Math.floor(P.cam / 28) * 28; for (let by = b0; by < P.cam + 720; by += 28) { const yy = Y(by), row = Math.round(by / 28); for (let bx = 0; bx < 280; bx += 56) { const xx = ox + 20 + bx + (row % 2 ? 28 : 0); g.fillStyle = MGH.hash(row * 7 + bx) < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.08)'; g.fillRect(Math.max(ox + 20, xx - 28) + 1, yy + 1, Math.min(54, ox + 300 - xx + 28), 26); } g.fillStyle = 'rgba(30,20,40,0.25)'; g.fillRect(ox + 20, yy, 280, 2); } }
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(ox + 20, 40, 8, 680); g.fillRect(ox + 292, 40, 8, 680);
+        for (let v = 0; v < 3; v++) { const vx = ox + 30 + v * 125; g.strokeStyle = 'rgba(60,130,60,0.7)'; g.lineWidth = 3; g.beginPath(); for (let yy = 40; yy <= 720; yy += 12) g.lineTo(vx + Math.sin((yy + P.cam) * 0.03 + v) * 8, yy); g.stroke(); for (let yy = 40 - ((-P.cam) % 36 + 36) % 36; yy < 720; yy += 36) { g.fillStyle = 'rgba(80,160,70,0.8)'; g.beginPath(); g.ellipse(vx + Math.sin((yy + P.cam) * 0.03 + v) * 8 + 6, yy, 6, 3, 0.5, 0, 7); g.fill(); } }
         for (let wy = Math.floor(P.cam / 160) * 160; wy < P.cam + 700; wy += 160) { const yy = Y(wy); g.fillStyle = 'rgba(255,220,140,0.35)'; MGH.rr(g, ox + 70, yy, 30, 46, 14); g.fill(); MGH.rr(g, ox + 220, yy + 80, 30, 46, 14); g.fill(); }
         g.fillStyle = '#5a4a3a'; g.fillRect(ox, Y(0), 320, 30);
         for (const pl of T.lay) {

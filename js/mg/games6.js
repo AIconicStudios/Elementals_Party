@@ -339,6 +339,8 @@ MG.def({
       g.save(); g.beginPath(); g.rect(ox, 40, 320, 680); g.clip();
       g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(ox, 40, 320, 680);
       for (let k = 0; k < 12; k++) { const y = ((k * 70 + p.d) % 840) - 60; g.strokeStyle = 'rgba(150,190,230,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(ox + 30 + (k * 47) % 260, y); g.quadraticCurveTo(ox + 60 + (k * 47) % 260, y + 20, ox + 30 + (k * 47) % 260, y + 40); g.stroke(); }
+      MGH.snowVerge(g, ox, 320, 40, 720, p.d, m.t);
+      for (let k = 0; k < 2; k++) { g.strokeStyle = 'rgba(140,170,210,0.35)'; g.lineWidth = 2; g.beginPath(); for (let y = 40; y <= 720; y += 20) g.lineTo(ox + 140 + k * 40 + Math.sin((y + p.d) * 0.012 + k) * 50, y); g.stroke(); }
       S.ramps.forEach((r, k) => { const y = yC - (r.d - p.d); if (y < 20 || y > 760) return; g.fillStyle = MGH.grad(g, y - 26, y + 6, ['#bfe8ff', '#5fa8e0']); g.beginPath(); g.moveTo(ox + r.x - 34, y + 6); g.lineTo(ox + r.x + 34, y + 6); g.lineTo(ox + r.x + 26, y - 26); g.lineTo(ox + r.x - 26, y - 26); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); MGH.text(g, '▲', ox + r.x, y - 4, 16, '#fff', 'center', 'bold'); });
       S.gates.forEach((gt, k) => { const y = yC - (gt.d - p.d); if (y < 20 || y > 740) return; const ok = p.done.has(k), c = k % 2 ? '#e33' : '#36f'; g.globalAlpha = ok ? 0.35 : 1; for (const s of [-1, 1]) { const fx = ox + gt.x + s * 48; g.fillStyle = '#333'; g.fillRect(fx - 2, y - 34, 4, 36); g.fillStyle = c; g.beginPath(); g.moveTo(fx + 2, y - 34); g.lineTo(fx + 2 + s * 18 + Math.sin(m.t * 6 + k) * 3, y - 27); g.lineTo(fx + 2, y - 20); g.fill(); } g.globalAlpha = 1; });
       S.trees.forEach((t, k) => { const y = yC - (t.d - p.d); if (y < 20 || y > 760) return; MGH.shadow(g, ox + t.x + 6, y + 2, 16, 0.2); for (let l = 0; l < 3; l++) { g.fillStyle = ['#2d6b3a', '#3a8048', '#4a9a58'][l]; g.beginPath(); g.moveTo(ox + t.x, y - 48 + l * 12); g.lineTo(ox + t.x - 22 + l * 3, y - 10 + l * 2); g.lineTo(ox + t.x + 22 - l * 3, y - 10 + l * 2); g.fill(); } g.fillStyle = '#fff'; g.beginPath(); g.moveTo(ox + t.x, y - 48); g.lineTo(ox + t.x - 7, y - 38); g.lineTo(ox + t.x + 7, y - 38); g.fill(); g.fillStyle = '#5a3d22'; g.fillRect(ox + t.x - 3, y - 10, 6, 10); });
@@ -408,6 +410,8 @@ MG.def({
     for (let r = 0; r < S.rows; r++) for (let c = 0; c < S.cols; c++) {
       const k = r * S.cols + c, x = c * S.ts, y = S.y0 + r * S.ts, o = S.grid[k];
       g.fillStyle = (r + c) % 2 ? '#d8d0c4' : '#cfc6b8'; g.fillRect(x + 1, y + 1, S.ts - 2, S.ts - 2);
+      g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x + 1, y + 1, S.ts - 2, 2); g.fillRect(x + 1, y + 1, 2, S.ts - 2); g.fillStyle = 'rgba(90,70,50,0.18)'; g.fillRect(x + 1, y + S.ts - 3, S.ts - 2, 2); g.fillRect(x + S.ts - 3, y + 1, 2, S.ts - 2);
+      if (MGH.hash(k * 3.1) < 0.12) { g.fillStyle = 'rgba(120,100,80,0.12)'; g.beginPath(); g.arc(x + S.ts * MGH.hash(k), y + S.ts * MGH.hash(k + 9), 3, 0, 7); g.fill(); }
       if (o >= 0) {
         const col = m.players[o].color, age = m.t - S.fresh[k], pop = age < 0.25 ? 1 + (0.25 - age) * 1.2 : 1;
         g.save(); g.translate(x + S.ts / 2, y + S.ts / 2); g.scale(pop, pop);

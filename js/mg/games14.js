@@ -79,6 +79,11 @@
     draw(m, S, g) {
       // a gold-lit treasure vault
       g.fillStyle = MGH.grad(g, 40, 720, ['#3a2410', '#5a3a18', '#2a1808']); g.fillRect(0, 40, 1280, 680);
+      for (let r = 0; r < 18; r++) for (let c = 0; c < 22; c++) { const x = c * 64 - (r % 2) * 32, y = 40 + r * 34; g.fillStyle = `rgba(${MGH.hash(r * 22 + c) < 0.5 ? '0,0,0,0.14' : '255,200,120,0.05'})`; MGH.rr(g, x + 2, y + 2, 60, 30, 4); g.fill(); }
+      for (let k = 0; k < 7; k++) { const x = 160 + k * 160; const ag = g.createRadialGradient(x, 330, 10, x, 330, 90); ag.addColorStop(0, 'rgba(255,190,90,0.18)'); ag.addColorStop(1, 'rgba(0,0,0,0.35)'); g.fillStyle = ag; g.beginPath(); g.moveTo(x - 50, 600); g.lineTo(x - 50, 300); g.arc(x, 300, 50, Math.PI, 0); g.lineTo(x + 50, 600); g.closePath(); g.fill(); }
+      const pile = (x, w, h) => { g.fillStyle = '#a8781a'; g.beginPath(); g.moveTo(x - w, 632); g.quadraticCurveTo(x, 632 - h * 2, x + w, 632); g.fill(); for (let q = 0; q < w / 4; q++) { const cx = x + (MGH.hash(x + q) - 0.5) * w * 1.6, top = 632 - h * (1 - Math.pow((cx - x) / w, 2)); if (top > 632) continue; g.fillStyle = q % 3 ? '#ffd34d' : '#e8a82a'; g.beginPath(); g.ellipse(cx, top + MGH.hash(q * 3) * h * 0.6, 7, 3, 0, 0, 7); g.fill(); } };
+      pile(90, 80, 36); pile(1190, 90, 42); pile(640, 60, 22);
+      for (let k = 0; k < 10; k++) { const a = 0.4 + 0.6 * Math.abs(Math.sin(m.t * 2.5 + k * 1.7)); g.fillStyle = `rgba(255,250,200,${a})`; const x = (k * 131) % 1280, y = 590 + (k % 4) * 10; g.fillRect(x - 1, y - 5, 2, 10); g.fillRect(x - 5, y - 1, 10, 2); }
       for (let k = 0; k < 8; k++) { const x = 80 + k * 160; g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, 40, 30, 560); MGH.flame(g, x + 15, 132, 0.6, m.t, k * 5); }
       for (let k = 0; k < 18; k++) { const x = (k * 97) % 1280; MGH.coin(g, x, 690 + (k % 3) * 8, 12, m.t + k); }
       g.fillStyle = MGH.grad(g, 620, 720, ['#c89a4a', '#8a6a2a']); g.fillRect(0, 630, 1280, 90);

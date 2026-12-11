@@ -275,11 +275,20 @@ MG.def({
   fmt(s) { return `${s} finds`; },
   hud(m, S, i) { return `${S.pts[i]} 🔍`; },
   draw(m, S, g) {
-    g.fillStyle = MGH.grad(g, 0, 720, ['#fff6e0', '#f4e0b8']); g.fillRect(0, 0, 1280, 720);
+    // a wooden table with a lace-edged picnic cloth to search on
+    g.fillStyle = MGH.grad(g, 0, 720, ['#a8743a', '#8a5a2a']); g.fillRect(0, 0, 1280, 720);
+    for (let k = 0; k < 16; k++) { g.fillStyle = k % 2 ? 'rgba(0,0,0,0.06)' : 'rgba(255,230,180,0.06)'; g.fillRect(0, k * 46, 1280, 46); g.fillStyle = 'rgba(60,30,10,0.25)'; g.fillRect(0, k * 46, 1280, 2); }
+    for (let k = 0; k < 30; k++) { g.strokeStyle = 'rgba(70,40,15,0.18)'; g.lineWidth = 1.5; const y = (k * 23.7) % 720, x = (k * 173) % 1280; g.beginPath(); g.ellipse(x, y + 20, 30, 6, 0, 0, 7); g.stroke(); }
+    g.fillStyle = 'rgba(0,0,0,0.25)'; MGH.rr(g, 46, 138, 1200, 580, 20); g.fill();
+    g.fillStyle = '#fff6e0'; MGH.rr(g, 40, 130, 1200, 580, 20); g.fill();
+    g.strokeStyle = 'rgba(232,120,90,0.35)'; g.lineWidth = 10; MGH.rr(g, 58, 148, 1164, 544, 14); g.stroke();
+    g.strokeStyle = 'rgba(232,120,90,0.18)'; g.lineWidth = 3; MGH.rr(g, 74, 164, 1132, 512, 10); g.stroke();
+    g.fillStyle = '#fff'; for (let x = 52; x < 1232; x += 24) { g.beginPath(); g.arc(x, 130, 8, Math.PI, 0); g.fill(); g.beginPath(); g.arc(x, 710, 8, 0, Math.PI); g.fill(); } for (let y = 144; y < 700; y += 24) { g.beginPath(); g.arc(40, y, 8, Math.PI / 2, Math.PI * 1.5); g.fill(); g.beginPath(); g.arc(1240, y, 8, -Math.PI / 2, Math.PI / 2); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,0.05)'; MGH.rr(g, 40, 130, 1200, 580, 20); g.fill();
     g.fillStyle = '#fff'; MGH.rr(g, 520, 46, 240, 76, 18); g.fill(); g.strokeStyle = '#e8a060'; g.lineWidth = 4; g.stroke();
     MGH.text(g, 'FIND:', 580, 94, 20, '#a8503a', 'center', 'bold'); MGH.emoji(g, SPOT[S.target], 680, 98, 46);
-    MGH.text(g, `Round ${S.round} of 8`, 160, 90, 20, '#a8503a', 'center', 'bold');
+    g.fillStyle = 'rgba(255,246,224,0.92)'; MGH.rr(g, 70, 66, 180, 36, 12); g.fill(); MGH.text(g, `Round ${S.round} of 8`, 160, 90, 20, '#a8503a', 'center', 'bold');
+    g.fillStyle = 'rgba(255,246,224,0.92)'; MGH.rr(g, 1000, 40, 230, 92, 14); g.fill();
     S.items.forEach(o => { const hl = S.ph === 'show' && o === S.at; if (hl) MGH.glow(g, o.x, o.y, 60, 'rgba(255,220,80,0.8)'); MGH.emoji(g, SPOT[o.k], o.x, o.y + o.s * 0.35, hl ? o.s * 1.4 : o.s, o.rot); });
     S.c.forEach((c, i) => { const col = m.players[i].color; g.strokeStyle = c.frz > 0 ? 'rgba(150,150,150,0.8)' : col; g.lineWidth = 5; g.beginPath(); g.arc(c.x, c.y, 28, 0, 7); g.stroke(); g.lineWidth = 7; g.beginPath(); g.moveTo(c.x + 20, c.y + 20); g.lineTo(c.x + 38, c.y + 38); g.stroke(); if (c.frz > 0) MGH.text(g, '❄', c.x, c.y - 36, 18, '#5ab8ff', 'center', 'bold'); });
     m.players.forEach((p, i) => { const x = 1060 + (i % 2) * 110, y = 64 + Math.floor(i / 2) * 44; MGH.text(g, `${p.name} ${S.pts[i]}`, x, y, 16, p.color, 'center', 'bold'); });

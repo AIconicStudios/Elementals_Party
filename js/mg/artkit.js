@@ -53,3 +53,29 @@ Object.assign(MGH, {
       g.fillStyle = `rgba(80,240,255,${0.25 + 0.25 * Math.sin(t * 3 + x * 0.05)})`; g.fillRect(x + 60, y0 + 6, 40, 3); }
   },
 });
+Object.assign(MGH, {
+  // a little snowy pine (x, y = base of the trunk)
+  pine(g, x, y, s = 1, snow = true) {
+    g.fillStyle = 'rgba(60,90,140,0.18)'; g.beginPath(); g.ellipse(x + 6 * s, y + 2, 20 * s, 6 * s, 0, 0, 7); g.fill();
+    g.fillStyle = '#5a3a20'; g.fillRect(x - 3 * s, y - 10 * s, 6 * s, 10 * s);
+    for (let l = 0; l < 3; l++) { const w = (24 - l * 5) * s, top = y - (30 + l * 14) * s, bot = y - (6 + l * 13) * s;
+      g.fillStyle = ['#24603a', '#2e7444', '#3a8a50'][l]; g.beginPath(); g.moveTo(x, top); g.lineTo(x - w, bot); g.lineTo(x + w, bot); g.closePath(); g.fill();
+      if (snow) { g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.moveTo(x, top); g.lineTo(x - w * 0.45, top + (bot - top) * 0.45); g.quadraticCurveTo(x, top + (bot - top) * 0.6, x + w * 0.45, top + (bot - top) * 0.45); g.closePath(); g.fill(); } }
+  },
+  // a scrolling snowy verge down both sides of a vertical lane [ox, ox+w], scroll = distance travelled
+  snowVerge(g, ox, w, top, bot, scroll, t) {
+    for (const side of [0, 1]) { const x0 = side ? ox + w - 26 : ox; const sg = g.createLinearGradient(x0, 0, x0 + 26, 0); sg.addColorStop(side ? 1 : 0, 'rgba(170,200,235,0.75)'); sg.addColorStop(side ? 0 : 1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(x0, top, 26, bot - top); }
+    for (let k = 0; k < 10; k++) { const y = top + ((k * 97 + scroll) % (bot - top + 120)) - 60, side = k % 2, x = side ? ox + w - 14 + (k % 3) * 3 : ox + 14 - (k % 3) * 3; MGH.pine(g, x, y, 0.62 + (k % 3) * 0.08); }
+    for (let k = 0; k < 26; k++) { const y = top + ((k * 53 + scroll) % (bot - top)), x = ox + 30 + MGH.hash(k * 7) * (w - 60), a = 0.4 + 0.6 * Math.abs(Math.sin(t * 3 + k)); g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x - 1, y - 3, 2, 6); g.fillRect(x - 3, y - 1, 6, 2); }
+  },
+  // patchwork farmland seen from high above (for sky games): fields, hedges, a road, a pond, tiny trees
+  farmland(g, x0, y0, w, h, seed = 0) {
+    g.fillStyle = '#6ab84a'; g.fillRect(x0, y0, w, h);
+    const cols = ['#8ac85a', '#c8b85a', '#5aa84a', '#a8d06a', '#d8c070', '#6a9a3a'];
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) { const fw = w / 4, fh = 40; const x = x0 + c * fw - (r % 2) * fw / 2, y = y0 + r * fh; g.fillStyle = cols[Math.floor(MGH.hash(seed + r * 9 + c) * cols.length)]; g.fillRect(x + 2, y + 2, fw - 4, fh - 4);
+      g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 1; for (let q = 6; q < fh - 4; q += 6) { g.beginPath(); g.moveTo(x + 4, y + q); g.lineTo(x + fw - 4, y + q); g.stroke(); } }
+    g.fillStyle = '#c8b898'; g.fillRect(x0 + w * 0.68, y0, 6, h);
+    g.fillStyle = '#4a8ad8'; g.beginPath(); g.ellipse(x0 + w * 0.2, y0 + 64, 22, 10, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.4)'; g.beginPath(); g.ellipse(x0 + w * 0.18, y0 + 61, 8, 3, 0, 0, 7); g.fill();
+    for (let k = 0; k < 9; k++) { g.fillStyle = '#2e6a2a'; g.beginPath(); g.arc(x0 + MGH.hash(seed + k * 3) * w, y0 + 10 + MGH.hash(seed + k * 5) * Math.min(h, 200), 5, 0, 7); g.fill(); }
+  },
+});

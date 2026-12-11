@@ -32,6 +32,7 @@ MG.def({
       g.save(); g.beginPath(); g.rect(ox, 40, 320, 680); g.clip();
       g.fillStyle = MGH.grad(g, 40, 720, ['#e8f4ff', '#ffffff']); g.fillRect(ox, 40, 320, 680);
       for (let k = 0; k < 18; k++) { const yy = 720 - ((k * 61 + cam) % 760); g.fillStyle = 'rgba(180,210,240,0.5)'; g.beginPath(); g.ellipse(ox + MGH.hash(k) * 320, yy, 30, 6, 0, 0, 7); g.fill(); }
+      MGH.snowVerge(g, ox, 320, 40, 720, cam * 0.9, m.t);
       g.strokeStyle = 'rgba(160,190,220,0.6)'; g.lineWidth = Math.max(4, p.size * 0.6); g.beginPath(); g.moveTo(ox + 160 + p.x * 0.9, 470); g.lineTo(ox + 160 + p.x * 0.9, 40); g.stroke();
       const sy = o => 470 + (o.y - cam) * 0.9;
       S.obs.forEach(o => { const y = sy(o); if (y < 0 || y > 760) return; const x = ox + 160 + o.x * 0.9; if (o.kind === 'rock') MGH.rock(g, x, y, 18, o.y, '#8a8a98'); else if (o.kind === 'grass') { g.fillStyle = '#8ac86a'; g.beginPath(); g.ellipse(x, y, 44, 14, 0, 0, 7); g.fill(); } else { g.fillStyle = '#5a3a20'; g.fillRect(x - 4, y - 8, 8, 16); g.fillStyle = '#3a7a5a'; g.beginPath(); g.moveTo(x - 22, y - 6); g.lineTo(x, y - 56); g.lineTo(x + 22, y - 6); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 10, y - 32); g.lineTo(x, y - 56); g.lineTo(x + 10, y - 32); g.fill(); } });

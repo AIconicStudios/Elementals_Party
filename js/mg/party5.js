@@ -184,7 +184,17 @@ MG.def({
   draw(m, S, g) {
     g.fillStyle = MGH.grad(g, 0, 720, ['#6ab8ff', '#bfe4ff', '#e8f8ff']); g.fillRect(0, 0, 1280, 720);
     for (let k = 0; k < 5; k++) MGH.cloud(g, ((k * 300 + m.t * 10) % 1500) - 110, 70 + (k % 2) * 60, 26);
-    g.fillStyle = '#6ac84a'; g.fillRect(0, 640, 1280, 80);
+    MGH.hills(g, 380, 270, m.t * 8, undefined, 2);
+    // small big-top tents and a ferris wheel far off on the hills, tucked into the gaps between the trampolines
+    const tent = (tx, ty, sc, c) => { g.save(); g.translate(tx, ty); g.scale(sc, sc); g.fillStyle = 'rgba(0,0,0,0.12)'; g.beginPath(); g.ellipse(0, 0, 200, 14, 0, 0, 7); g.fill();
+      for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#fff4e8' : c; g.beginPath(); g.moveTo(0, -200); g.lineTo(-190 + k * 47.5, -70); g.lineTo(-190 + (k + 1) * 47.5, -70); g.closePath(); g.fill(); g.fillRect(-190 + k * 47.5, -70, 47.5, 70); }
+      for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? c : '#fff4e8'; g.beginPath(); g.arc(-166 + k * 47.5, -70, 23.7, 0, Math.PI); g.fill(); }
+      g.fillStyle = '#3a1a2a'; g.beginPath(); g.moveTo(-30, 0); g.lineTo(0, -56); g.lineTo(30, 0); g.fill(); g.fillStyle = '#5a3a1a'; g.fillRect(-2, -232, 4, 34); g.fillStyle = '#ffd23a'; g.beginPath(); g.moveTo(2, -232); g.lineTo(26 + Math.sin(m.t * 5) * 3, -224); g.lineTo(2, -216); g.fill(); g.restore(); };
+    tent(320, 560, 0.28, '#e8432a'); tent(960, 560, 0.24, '#3f8ee8');
+    { const wx = 640, wy = 500, R = 48; g.strokeStyle = 'rgba(90,90,120,0.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(wx - 24, 560); g.lineTo(wx, wy); g.lineTo(wx + 24, 560); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(wx, wy, R, 0, 7); g.stroke();
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + m.t * 0.3, cx = wx + Math.cos(a) * R, cy = wy + Math.sin(a) * R; g.strokeStyle = 'rgba(90,90,120,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(wx, wy); g.lineTo(cx, cy); g.stroke(); g.fillStyle = ['#e8432a', '#3f8ee8', '#ffd23a', '#3fc35a', '#b45aff'][k % 5]; MGH.rr(g, cx - 4, cy, 8, 6, 2); g.fill(); } }
+    g.fillStyle = '#6ac84a'; g.fillRect(0, 640, 1280, 80); MGH.lawn(g, 0, 644, 1280, 76, m.t);
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, 640, 1280, 3);
     for (let k = 0; k < 12; k++) MGH.text(g, k % 2 ? '🎈' : '🎉', 60 + k * 110, 60 + (k % 3) * 20, 26, '#fff');
     S.p.forEach((p, i) => {
       const x = 160 + i * 320, base = 600, pl = m.players[i];

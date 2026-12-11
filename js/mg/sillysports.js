@@ -25,7 +25,11 @@
   const grassLane = (g, i, m, col1 = '#7cc85a', col2 = '#6ab84a') => {
     const L = ln(i);
     if (window.TEX) TEX.fill(g, 'grass', i % 2 ? col1 : col2, 0, L.y0, 1280, L.h, true); else { g.fillStyle = i % 2 ? col1 : col2; g.fillRect(0, L.y0, 1280, L.h); }
+    g.fillStyle = 'rgba(255,255,255,0.07)'; for (let x = 0; x < 1280; x += 128) g.fillRect(x, L.y0, 64, L.h);
+    for (let k = 0; k < 22; k++) { const fx = (k * 173.3 + i * 61) % 1280, fy = L.y0 + 10 + (k * 37.1) % (L.h - 20); g.fillStyle = ['#fff', '#ffe14d', '#ff8ab8'][k % 3]; g.beginPath(); g.arc(fx, fy, 2.2, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(0, L.y1 - 2, 1280, 2);
+    for (let x = 6; x < 1280; x += 26) { g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x + 2, L.y1 - 12, 5, 10); g.fillStyle = '#fff8ec'; g.fillRect(x, L.y1 - 14, 5, 12); g.beginPath(); g.moveTo(x, L.y1 - 14); g.lineTo(x + 2.5, L.y1 - 17); g.lineTo(x + 5, L.y1 - 14); g.fill(); }
+    g.fillStyle = '#fff8ec'; g.fillRect(0, L.y1 - 10, 1280, 2);
     g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(0, L.y0, 1280, 3);
     tag(g, m, i, 8, L.y0 + 8);
   };

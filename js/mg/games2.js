@@ -132,6 +132,11 @@ MG.def({
   hud(m, S, i) { return `❄${S.b[i].fr}`; },
   draw(m, S, g) {
     GX.blit(g, BG3.night());
+    // moonlit park dressing: dew-lit grass tufts, a stone path ring, drifting fireflies and low mist
+    g.strokeStyle = 'rgba(140,200,150,0.25)'; g.lineWidth = 2; for (let k = 0; k < 90; k++) { const gx = (k * 137.3) % 1280, gy = 250 + (k * 71.7) % 460; g.beginPath(); g.moveTo(gx, gy + 7); g.lineTo(gx - 3, gy); g.moveTo(gx, gy + 7); g.lineTo(gx + 3, gy - 1); g.stroke(); }
+    for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2, x = 640 + Math.cos(a) * 330, y = 470 + Math.sin(a) * 150; g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(x + 2, y + 3, 16, 8, a, 0, 7); g.fill(); g.fillStyle = 'rgba(170,170,190,0.45)'; g.beginPath(); g.ellipse(x, y, 16, 8, a, 0, 7); g.fill(); }
+    for (let k = 0; k < 18; k++) { const x = (k * 211 + Math.sin(m.t * 0.6 + k) * 40 + 1280) % 1280, y = 230 + (k * 97) % 460 + Math.cos(m.t * 0.8 + k * 2) * 20, a = 0.3 + 0.7 * Math.max(0, Math.sin(m.t * 2 + k * 1.3)); MGH.glow(g, x, y, 18, `rgba(220,255,140,${0.45 * a})`); g.fillStyle = `rgba(240,255,170,${a})`; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
+    for (let k = 0; k < 4; k++) { const x = ((k * 400 + m.t * 12) % 1700) - 200; const mg = g.createRadialGradient(x, 690, 10, x, 690, 260); mg.addColorStop(0, 'rgba(200,220,255,0.10)'); mg.addColorStop(1, 'rgba(200,220,255,0)'); g.fillStyle = mg; g.fillRect(x - 260, 560, 520, 160); }
     const A = S.a, T = A.tgt >= 0 ? S.b[A.tgt] : null;
     if (T) { g.save(); g.setLineDash([6, 10]); g.lineDashOffset = -m.t * 40; g.strokeStyle = `rgba(255,60,100,${A.wind > 0 ? 0.8 : 0.35})`; g.lineWidth = A.wind > 0 ? 4 : 2; g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(T.x, T.y); g.stroke(); g.restore(); MGH.emoji(g, '🎯', T.x, T.y - 62 + Math.sin(m.t * 8) * 3, 22); }
     S.b.forEach((b, i) => { MGH.shadow(g, b.x, b.y + b.r * 1.25, b.r, 0.3); if (b.frozen > 0) { g.fillStyle = 'rgba(180,230,255,0.55)'; g.beginPath(); g.moveTo(b.x - 34, b.y + 30); g.lineTo(b.x - 28, b.y - 40); g.lineTo(b.x, b.y - 52); g.lineTo(b.x + 30, b.y - 38); g.lineTo(b.x + 34, b.y + 30); g.closePath(); g.fill(); } MGH.drawBody(g, b, m.players[i], b.imm > 0 ? '✨' : '', b.frozen > 0 ? 'dizzy' : (i === A.tgt ? 'scared' : dist(b.x, b.y, A.x, A.y) < 220 ? 'nervous' : null)); });

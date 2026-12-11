@@ -103,12 +103,15 @@ MG.def({
       const p = S.p[i], ox = i * 320, cam = p.alt, pl = m.players[i];
       g.save(); g.beginPath(); g.rect(ox, 40, 320, 680); g.clip();
       const k = 1 - cam / this.H; g.fillStyle = MGH.grad(g, 40, 720, [k < 0.7 ? '#4a8ae8' : '#6ab8f0', '#9fd8ff', k > 0.8 ? '#c8f0c0' : '#d8f0ff']); g.fillRect(ox, 40, 320, 680);
+      MGH.glow(g, ox + 260, 90, 90, 'rgba(255,250,210,0.55)'); g.fillStyle = 'rgba(255,252,230,0.9)'; g.beginPath(); g.arc(ox + 260, 90, 22, 0, 7); g.fill();
+      g.globalAlpha = 0.45; for (let c = 0; c < 6; c++) { const yy = 720 - (((c * 170 + (this.H - cam) * 0.2) % 900)); MGH.cloud(g, ox + 30 + ((c * 97) % 260), yy, 12 + (c % 3) * 3); } g.globalAlpha = 1;
+      for (let c = 0; c < 3; c++) { const yy = 720 - (((c * 300 + 80 + (this.H - cam) * 0.85) % 900)); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(ox + 20 + c * 100, yy); g.lineTo(ox + 20 + c * 100, yy + 60); g.stroke(); }
       for (let c = 0; c < 4; c++) { const yy = 720 - (((c * 230 + (this.H - cam) * 0.5) % 900)); MGH.cloud(g, ox + 60 + (c % 2) * 180, yy, 22 + c * 3); }
       const sy = a => 300 + (cam - a) * 0.5;
       S.rings.forEach(r => { const y = sy(r.alt); if (y < 20 || y > 760) return; g.strokeStyle = r['g' + i] ? 'rgba(255,255,255,0.3)' : '#ffd34d'; g.lineWidth = 7; g.beginPath(); g.ellipse(ox + 160 + r.dx, y, 44, 16, 0, 0, 7); g.stroke(); });
       S.birds.forEach(b => { const y = sy(b.alt); if (y < 20 || y > 760) return; const bx = ox + 160 + Math.sin(m.t * 1.2 + b.ph + i) * 100; MGH.text(g, '🪿', bx, y + 10, 34, '#fff'); });
       // ground and the target
-      const gy = sy(0); if (gy < 760) { g.fillStyle = '#5ab84a'; g.fillRect(ox, gy, 320, 760 - gy); for (const [rr, c] of [[70, '#fff'], [52, '#e8323e'], [34, '#fff'], [16, '#e8323e']]) { g.fillStyle = c; g.beginPath(); g.ellipse(ox + 160, gy + 6, rr, rr * 0.3, 0, 0, 7); g.fill(); } }
+      const gy = sy(0); if (gy < 760) { MGH.farmland(g, ox, gy + 14, 320, 760 - gy, 3); g.fillStyle = '#5ab84a'; g.fillRect(ox, gy - 4, 320, 20); g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(ox, gy - 4, 320, 2); for (const [rr, c] of [[70, '#fff'], [52, '#e8323e'], [34, '#fff'], [16, '#e8323e']]) { g.fillStyle = c; g.beginPath(); g.ellipse(ox + 160, gy + 6, rr, rr * 0.3, 0, 0, 7); g.fill(); } }
       // the diver
       const y = p.landed ? gy - 30 : 300;
       if (p.chute && !p.splat) { g.fillStyle = pl.color; g.beginPath(); g.arc(p.x, y - 90, 60, Math.PI, 0); g.fill(); g.fillStyle = 'rgba(255,255,255,0.4)'; for (let q = 0; q < 3; q++) { g.beginPath(); g.arc(p.x - 40 + q * 40, y - 90, 20, Math.PI, 0); g.fill(); } g.strokeStyle = '#555'; g.lineWidth = 1.5; for (const dx of [-58, -20, 20, 58]) { g.beginPath(); g.moveTo(p.x + dx, y - 90); g.lineTo(p.x, y - 20); g.stroke(); } }

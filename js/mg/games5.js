@@ -320,6 +320,9 @@ MG.def({
     GX.blit(g, BG3.nebula());
     MGH.glow(g, S.x0 + S.sz / 2, S.y0 + S.sz / 2, S.sz * 0.8, 'rgba(120,100,255,0.25)');
     g.fillStyle = MGH.grad(g, S.y0, S.y0 + S.sz, ['#14204a', '#0a1028']); g.fillRect(S.x0, S.y0, S.sz, S.sz);
+    g.save(); g.beginPath(); g.rect(S.x0, S.y0, S.sz, S.sz); g.clip(); g.strokeStyle = 'rgba(120,160,255,0.10)'; g.lineWidth = 1; for (let q = 0; q <= S.sz; q += 40) { g.beginPath(); g.moveTo(S.x0 + q, S.y0); g.lineTo(S.x0 + q, S.y0 + S.sz); g.moveTo(S.x0, S.y0 + q); g.lineTo(S.x0 + S.sz, S.y0 + q); g.stroke(); }
+      const sw = (m.t * 0.25) % 1, sy2 = S.y0 + sw * S.sz; const sg = g.createLinearGradient(0, sy2 - 60, 0, sy2); sg.addColorStop(0, 'rgba(120,160,255,0)'); sg.addColorStop(1, 'rgba(120,160,255,0.12)'); g.fillStyle = sg; g.fillRect(S.x0, sy2 - 60, S.sz, 60); g.restore();
+    for (const [cx, cy] of [[S.x0, S.y0], [S.x0 + S.sz, S.y0], [S.x0, S.y0 + S.sz], [S.x0 + S.sz, S.y0 + S.sz]]) { MGH.glow(g, cx, cy, 40, `rgba(200,120,255,${0.35 + 0.2 * Math.sin(m.t * 3 + cx)})`); g.fillStyle = '#2a2050'; g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill(); g.strokeStyle = '#c8a0ff'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 4, 0, 7); g.fill(); }
     g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 2; g.setLineDash([10, 10]); g.beginPath(); g.moveTo(S.x0, S.y0); g.lineTo(S.x0 + S.sz, S.y0 + S.sz); g.moveTo(S.x0 + S.sz, S.y0); g.lineTo(S.x0, S.y0 + S.sz); g.stroke(); g.setLineDash([]);
     g.strokeStyle = 'rgba(255,255,255,0.15)'; g.beginPath(); g.arc(S.x0 + S.sz / 2, S.y0 + S.sz / 2, 60, 0, 7); g.stroke();
     MGH.emoji(g, '✦', S.x0 + S.sz / 2, S.y0 + S.sz / 2, 30, m.t);
@@ -577,12 +580,21 @@ MG.def({
   fmt(s) { return `${s} pins`; },
   hud(m, S, i) { return `roll ${S.p[i].roll}${S.p[i].st === 'done' ? ' ✔ ' + S.p[i].down : ''}`; },
   draw(m, S, g) {
-    MGH.scene(g, 'cave', m.t); MGH.lanes(g, m);
+    MGH.scene(g, 'cave', m.t);
     S.p.forEach((p, i) => {
       const ox = i * 320;
+      // the alley: carpet between lanes, polished maple boards, rounded gutters, a pinsetter hood with a neon lane number
+      g.fillStyle = '#1c1430'; g.fillRect(ox, 40, 320, 680); for (let k = 0; k < 22; k++) { g.fillStyle = ['#ff4ad8', '#3ae0ff', '#ffe14a'][k % 3]; g.globalAlpha = 0.35; g.beginPath(); g.arc(ox + (k % 2 ? 9 : 311), 60 + k * 30, 2.5, 0, 7); g.fill(); } g.globalAlpha = 1;
       g.fillStyle = MGH.grad(g, 50, 690, ['#8a7a66', '#c9b48a', '#e0c89a']); g.fillRect(ox + 30, 50, 260, 640);
-      for (let k = 0; k < 9; k++) { g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(ox + 30 + k * 29, 50, 2, 640); }
-      g.fillStyle = '#3a2a1c'; g.fillRect(ox + 18, 50, 12, 640); g.fillRect(ox + 290, 50, 12, 640);
+      for (let k = 0; k < 9; k++) { g.fillStyle = k % 2 ? 'rgba(120,80,40,0.10)' : 'rgba(255,255,255,0.08)'; g.fillRect(ox + 30 + k * 29, 50, 29, 640); g.fillStyle = 'rgba(90,60,30,0.18)'; g.fillRect(ox + 30 + k * 29, 50, 1, 640); }
+      for (let k = 0; k < 14; k++) { g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(ox + 30 + ((k * 61) % 260), 60 + ((k * 137) % 620), 18, 2); }
+      const sh = g.createLinearGradient(ox + 30, 0, ox + 290, 0); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.45, 'rgba(255,255,255,0.16)'); sh.addColorStop(0.55, 'rgba(255,255,255,0.16)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(ox + 30, 200, 260, 490);
+      for (const gx of [ox + 18, ox + 290]) { const gg = g.createLinearGradient(gx, 0, gx + 12, 0); gg.addColorStop(0, '#120c18'); gg.addColorStop(0.5, '#3a3448'); gg.addColorStop(1, '#120c18'); g.fillStyle = gg; g.fillRect(gx, 50, 12, 640); }
+      for (let k = 0; k < 7; k++) { g.fillStyle = 'rgba(60,40,20,0.55)'; g.beginPath(); g.arc(ox + 160 + (k - 3) * 26, 560, 3, 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(200,60,40,0.55)'; g.fillRect(ox + 30, 612, 260, 4);
+      g.fillStyle = MGH.grad(g, 40, 74, ['#2a2440', '#14101e']); g.fillRect(ox + 14, 40, 292, 34); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(ox + 14, 40, 292, 3);
+      g.save(); g.shadowColor = m.players[i].color; g.shadowBlur = 12; MGH.text(g, `LANE ${i + 1}`, ox + 160, 64, 16, m.players[i].color, 'center', 'bold'); g.restore();
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(ox + 30, 74, 260, 8);
       for (let k = 0; k < 7; k++) { g.fillStyle = 'rgba(90,60,30,0.6)'; g.beginPath(); g.moveTo(ox + 160 + (k - 3) * 22, 480); g.lineTo(ox + 152 + (k - 3) * 22, 495); g.lineTo(ox + 168 + (k - 3) * 22, 495); g.fill(); }
       for (const pin of p.pins) { if (pin.gone) continue; MGH.pin(g, ox + pin.x, pin.y, 1.05, pin.down); }
       if (p.ball) { MGH.shadow(g, ox + p.ball.x, p.ball.y + 16, 16, 0.35); MGH.rock(g, ox + p.ball.x, p.ball.y, 19, i, '#7a7a88', -p.ball.y / 12); }
@@ -590,6 +602,7 @@ MG.def({
       if (p.st === 'pos' || p.st === 'aim') MGH.rock(g, ox + p.x, 640, 19, i, '#7a7a88');
       MGH.av(g, m, i, ox + p.x - 34, 672, 18, p.st === 'done' ? (p.down >= 8 ? 'cheer' : p.down >= 5 ? 'happy' : 'hurt') : 'determined', { look: { x: 0.3, y: -1 } });
     });
+    MGH.lanes(g, m);
   },
 });
 
