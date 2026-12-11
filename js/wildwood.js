@@ -295,6 +295,8 @@ const Wildwood = (() => {
     L.beasts.forEach(b => { const D = L.bdisp[b.id] || (L.bdisp[b.id] = { x: SP[b.pos].x, y: SP[b.pos].y, a: 0 }), s = SP[b.pos], same = L.beasts.filter(o => o.pos === b.pos), k = same.indexOf(b), ox = same.length > 1 ? (k - (same.length - 1) / 2) * 26 : 0;
       D.x += (s.x + ox - D.x) * Math.min(1, dt * 10); D.y += (s.y - 6 - D.y) * Math.min(1, dt * 10); D.a = Math.min(1, D.a + dt * 3); });
     if (L.ui.omen) L.ui.omen.t += dt;
+    const far = L.P.reduce((a, Q) => (Q.pos > a.pos ? Q : a), L.P[0]), land = SP[Math.min(N - 1, far.pos)].land;
+    if (L.landSeen === undefined) L.landSeen = land; else if (land > L.landSeen) { L.landSeen = land; L.ui.land = { l: land, t: 0, pi: far.i }; if (!Settings.test) { Sfx.tone(523, 0.16, 'triangle', 0.06); Sfx.tone(659, 0.16, 'triangle', 0.06, 0, 0.1); Sfx.tone(784, 0.3, 'triangle', 0.07, 0, 0.2); } }
   }
 
   // ---------------------------------------------------------------- drawing
@@ -374,8 +376,58 @@ const Wildwood = (() => {
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(x, y + 12, 22, 7, 0, 0, 7); g.fill();
     const by = L.P[b.by]; g.fillStyle = by ? by.color : '#888'; g.beginPath(); g.ellipse(x, y + 8, 20, 7, 0, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
     if (act) MGH.glow(g, x, y - 14, 40, 'rgba(255,90,60,0.5)');
-    TG.emo(g, B.icon, x, y - 14 + bob, 34);
+    g.strokeStyle = by ? by.color : '#fff'; g.lineWidth = 2.5; g.setLineDash([6, 5]); g.lineDashOffset = -t * 20; g.beginPath(); g.ellipse(x, y + 8, 26, 10, 0, 0, 7); g.stroke(); g.setLineDash([]);
+    { const br = 1 + Math.sin(t * 4 + b.id) * 0.06; g.save(); g.translate(x, y - 14 + bob); g.scale(1 / br, br); TG.emo(g, B.icon, 0, 0, 34 * (D.a < 1 ? 0.6 + D.a * 0.5 : 1)); g.restore(); }
     for (let q = 0; q < b.life; q++) { g.fillStyle = '#ffe680'; g.beginPath(); g.arc(x - (b.life - 1) * 4 + q * 8, y + 22, 2.6, 0, 7); g.fill(); }
+    g.restore();
+  }
+  // ---------------------------------------------------------------- living scenery (animated over the baked map)
+  const H = n => MGH.hash(n);
+  function living(g, t) {
+    g.save(); TG.rr(g, MX0, MY0, MX1 - MX0, MY1 - MY0, 20); g.clip();
+    // JUNGLE: butterflies and swaying fronds at the edges
+    for (let k = 0; k < 6; k++) { const x = MX0 + 40 + ((H(k) * 600 + t * (18 + k * 4)) % (MX1 - MX0 - 80)), y = 630 + Math.sin(t * 1.3 + k * 2) * 30 + k * 8, f = Math.abs(Math.sin(t * 14 + k)); g.fillStyle = ['#ff8ad8', '#ffe14d', '#8ad8ff'][k % 3]; g.beginPath(); g.ellipse(x - 4 * f, y, 5 * f + 1, 4, -0.5, 0, 7); g.ellipse(x + 4 * f, y, 5 * f + 1, 4, 0.5, 0, 7); g.fill(); }
+    [[MX0 + 8, 700, 1], [MX1 - 8, 696, -1]].forEach(([x, y, d], k) => { const sw = Math.sin(t * 1.6 + k) * 0.12; for (let q = 0; q < 5; q++) { const a = -Math.PI / 2 + d * (0.3 + q * 0.32) + sw; g.strokeStyle = q % 2 ? '#2f8a2a' : '#3faa3a'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * 40, y + Math.sin(a) * 50, x + Math.cos(a + d * 0.4) * 70, y + Math.sin(a + d * 0.4) * 60 + 20); g.stroke(); } });
+    // RIVER: a waterfall tumbling in from the left, flowing ripples, a lurking croc, jumping fish
+    const wf = g.createLinearGradient(0, 540, 0, 600); wf.addColorStop(0, 'rgba(180,230,255,0.9)'); wf.addColorStop(1, 'rgba(120,200,255,0.6)'); g.fillStyle = wf; g.fillRect(MX0, 540, 26, 56);
+    for (let k = 0; k < 6; k++) { const y = 540 + ((t * 120 + k * 10) % 56); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(MX0 + 3 + (k % 3) * 7, y, 3, 8); }
+    for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(MX0 + 22 + Math.sin(t * 6 + k) * 6, 596 + (k % 2) * 4, 5 + Math.sin(t * 8 + k) * 2, 0, 7); g.fill(); }
+    for (let k = 0; k < 10; k++) { const x = MX0 + ((k * 71 + t * 55) % (MX1 - MX0)), y = 604 + (k % 3) * 4 - 6; g.strokeStyle = 'rgba(200,240,255,0.45)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6, 0.2, Math.PI - 0.2); g.stroke(); }
+    { const cy = Math.floor(t / 7), ph = (t % 7) / 2.5; if (ph < 1) { const x = MX0 + 120 + H(cy) * 480, up = Math.sin(ph * Math.PI); g.fillStyle = '#3a6a2a'; g.beginPath(); g.ellipse(x, 601, 26, 5 * up + 1, 0, Math.PI, 0); g.fill(); g.fillStyle = '#ffe14d'; g.beginPath(); g.arc(x + 14, 598 - up * 2, 2.5 * up, 0, 7); g.arc(x + 20, 598 - up * 2, 2.5 * up, 0, 7); g.fill(); } }
+    { const fy = Math.floor(t / 3), ph = (t % 3) / 0.8; if (ph < 1) { const x = MX0 + 60 + H(fy + 9) * 560, y = 600 - Math.sin(ph * Math.PI) * 26; g.save(); g.translate(x + ph * 30, y); g.rotate(-1 + ph * 2); g.fillStyle = '#ff9a5a'; g.beginPath(); g.ellipse(0, 0, 7, 3.5, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(-6, 0); g.lineTo(-11, -4); g.lineTo(-11, 4); g.fill(); g.restore(); } }
+    // RAVINE: mist rising from the crack and bats flitting
+    for (let k = 0; k < 8; k++) { const ph = (t * 0.2 + k / 8) % 1, x = MX0 + 40 + k * 82 + Math.sin(t + k) * 10; g.fillStyle = `rgba(220,220,240,${0.22 * (1 - ph)})`; g.beginPath(); g.ellipse(x, 396 - ph * 40, 18 + ph * 30, 6 + ph * 6, 0, 0, 7); g.fill(); }
+    for (let k = 0; k < 4; k++) { const x = MX0 + ((H(k + 20) * 700 + t * (60 + k * 15)) % (MX1 - MX0)), y = 420 + Math.sin(t * 2 + k * 3) * 30 + k * 12, f = Math.sin(t * 18 + k) * 6; g.fillStyle = '#2a1a30'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - 6, y - 4 - f, x - 13, y - f); g.quadraticCurveTo(x - 7, y + 1, x, y + 3); g.quadraticCurveTo(x + 7, y + 1, x + 13, y - f); g.quadraticCurveTo(x + 6, y - 4 - f, x, y); g.fill(); }
+    // SWAMP: rolling mist banks, fireflies, popping bubbles
+    for (let k = 0; k < 4; k++) { const x = MX0 + ((k * 230 + t * 14) % (MX1 - MX0 + 200)) - 100; MGH.glow(g, x, 330 + k * 14, 150, 'rgba(200,240,220,0.13)'); }
+    g.save(); g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 12; k++) { const a = Math.max(0, Math.sin(t * 1.8 + k * 1.7)); MGH.glow(g, MX0 + 30 + H(k + 60) * (MX1 - MX0 - 60) + Math.sin(t * 0.7 + k) * 20, 300 + H(k + 61) * 80 + Math.cos(t + k) * 10, 9, `rgba(210,255,120,${0.8 * a})`); } g.restore();
+    for (let k = 0; k < 5; k++) { const ph = (t * 0.6 + k * 0.37) % 1, x = MX0 + 60 + H(k + 50) * (MX1 - MX0 - 120), y = 300 + H(k + 52) * 76; if (ph < 0.25) { g.strokeStyle = `rgba(180,230,200,${1 - ph * 4})`; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 2 + ph * 20, 0, 7); g.stroke(); } }
+    // VOLCANO: glowing lava streams, rising embers, an eruption every few seconds
+    g.save(); g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { const x0 = MX0 + 80 + k * 170; for (let y = 194; y < 286; y += 16) MGH.glow(g, x0 + Math.sin(y * 0.1 + k) * 8, y, 14, `rgba(255,${110 + 60 * Math.sin(t * 3 - y * 0.08 + k)},30,0.5)`); }
+    for (let k = 0; k < 16; k++) { const ph = (t * 0.35 + H(k + 70)) % 1, x = MX0 + 30 + H(k + 71) * (MX1 - MX0 - 60) + Math.sin(t * 2 + k) * 8; MGH.glow(g, x, 286 - ph * 100, 4, `rgba(255,170,60,${1 - ph})`); }
+    const er = (t % 9) / 2.2; if (er < 1) { MGH.glow(g, MX1 - 55, 182, 70 * Math.sin(er * Math.PI), 'rgba(255,120,30,0.8)'); for (let q = 0; q < 7; q++) { const a = -Math.PI / 2 + (q - 3) * 0.28, v = 140 + H(q) * 60, x = MX1 - 55 + Math.cos(a) * v * er, y = 182 + Math.sin(a) * v * er + 160 * er * er; MGH.glow(g, x, y, 9, 'rgba(255,150,40,0.95)'); } } g.restore();
+    // TEMPLE: sun rays from the pyramid, gold sparkles, birds circling
+    g.save(); g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 7; k++) { const a = Math.PI / 2 + (k - 3) * 0.32 + Math.sin(t * 0.4 + k) * 0.05; g.fillStyle = `rgba(255,230,140,${0.06 + 0.04 * Math.sin(t + k)})`; g.beginPath(); g.moveTo(640, 30); g.lineTo(640 + Math.cos(a - 0.07) * 220, 30 + Math.sin(a - 0.07) * 220); g.lineTo(640 + Math.cos(a + 0.07) * 220, 30 + Math.sin(a + 0.07) * 220); g.closePath(); g.fill(); } g.restore();
+    for (let k = 0; k < 10; k++) { const a = Math.max(0, Math.sin(t * 2.5 + k * 1.9)); if (a > 0.6) { const x = MX0 + 40 + H(k + 90) * (MX1 - MX0 - 80), y = 40 + H(k + 91) * 130, r = (a - 0.6) * 18; g.fillStyle = '#fff6c0'; g.fillRect(x - r, y - 1, r * 2, 2); g.fillRect(x - 1, y - r, 2, r * 2); } }
+    for (let k = 0; k < 3; k++) { const a = t * 0.6 + k * 2.1, x = 640 + Math.cos(a) * (160 + k * 30), y = 70 + Math.sin(a) * 30, w = Math.sin(t * 7 + k) * 5; g.strokeStyle = 'rgba(60,40,20,0.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 8, y - w); g.quadraticCurveTo(x - 4, y - 3, x, y); g.quadraticCurveTo(x + 4, y - 3, x + 8, y - w); g.stroke(); }
+    g.restore();
+  }
+  // the temple calls: a beam of light once anyone gets close, fireworks for the winner
+  function finale(g, t) {
+    const best = Math.max(...L.P.map(Q => Q.pos)), near = clamp((best - (N - 12)) / 11, 0, 1), fin = SP[N - 1];
+    if (near > 0 || L.over) { const k = L.over ? 1 : near; g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(0, 0, 0, fin.y + 20); gr.addColorStop(0, 'rgba(255,240,170,0)'); gr.addColorStop(1, `rgba(255,230,140,${0.35 * k})`); g.fillStyle = gr; const w = 26 + 10 * Math.sin(t * 3); g.fillRect(fin.x - w, 0, w * 2, fin.y + 20); MGH.glow(g, fin.x, fin.y, 60 + 30 * k, `rgba(255,220,100,${0.5 * k})`); g.restore(); }
+  }
+  function fireworks(g) {
+    if (L.over && !Settings.test) { L.fw = L.fw || []; if (Math.random() < 0.08) L.fw.push({ x: Math.random() < 0.5 ? 60 + Math.random() * 220 : 1000 + Math.random() * 220, y: 90 + Math.random() * 420, t: 0, c: R.pick(['#ffd34d', '#ff6a8a', '#6ad0ff', '#8af06a', '#c88aff']) }); L.fw = L.fw.filter(f => (f.t += 1 / 60) < 1.4);
+      L.fw.forEach(f => { const k = f.t / 1.4; g.save(); g.globalCompositeOperation = 'lighter'; for (let q = 0; q < 16; q++) { const a = q / 16 * 6.283, r = 70 * Math.sqrt(k); g.fillStyle = f.c; g.globalAlpha = 1 - k; g.beginPath(); g.arc(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r + k * k * 30, 3, 0, 7); g.fill(); } g.restore(); }); }
+  }
+  // a ribbon that unrolls the first time anyone reaches a new land
+  function landBanner(g, t) {
+    const B = L.ui.land; if (!B) return; B.t += 1 / 60; if (B.t > 2.6) { L.ui.land = null; return; }
+    const k = B.t < 0.3 ? B.t / 0.3 : B.t > 2.2 ? 1 - (B.t - 2.2) / 0.4 : 1, e = 1 - Math.pow(1 - k, 3), w = 420 * e, x = 640, y = 360, col = LAND_COL[B.l][0];
+    g.save(); g.globalAlpha = Math.max(0, k); g.fillStyle = Char.shade(col, -0.4); g.beginPath(); g.moveTo(x - w / 2 - 30, y - 10); g.lineTo(x - w / 2, y - 10); g.lineTo(x - w / 2, y + 40); g.lineTo(x - w / 2 - 30, y + 40); g.lineTo(x - w / 2 - 16, y + 15); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x + w / 2 + 30, y - 10); g.lineTo(x + w / 2, y - 10); g.lineTo(x + w / 2, y + 40); g.lineTo(x + w / 2 + 30, y + 40); g.lineTo(x + w / 2 + 16, y + 15); g.closePath(); g.fill();
+    g.fillStyle = col; TG.rr(g, x - w / 2, y - 30, w, 64, 10); g.fill(); g.strokeStyle = '#ffe680'; g.lineWidth = 3; TG.rr(g, x - w / 2, y - 30, w, 64, 10); g.stroke();
+    if (e > 0.6) { TG.T(g, `${['🌴', '🐊', '🕷️', '🌫️', '🌋', '☀️'][B.l]} ${LANDS[B.l].toUpperCase()}`, x, y + 2, 28, '#fff', 'center', '900'); TG.T(g, `${L.P[B.pi].name} leads the way!`, x, y + 26, 14, '#fff6c0', 'center'); }
     g.restore();
   }
   function draw(g) {
@@ -385,10 +437,12 @@ const Wildwood = (() => {
     for (let k = 0; k < 14; k++) { const x = MX0 + ((k * 53 + t * 40) % (MX1 - MX0)), y = 598 + Math.sin(k + t) * 5; g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 12, y); g.stroke(); }
     for (let k = 0; k < 5; k++) { const ph = (t * 0.25 + k / 5) % 1; g.fillStyle = `rgba(90,80,80,${0.45 * (1 - ph)})`; g.beginPath(); g.arc(MX1 - 55 + Math.sin(ph * 6 + k) * 10, 176 - ph * 120, 10 + ph * 22, 0, 7); g.fill(); }
     MGH.glow(g, 640, 40, 70, `rgba(255,220,100,${0.35 + 0.15 * Math.sin(t * 2)})`);
+    living(g, t); finale(g, t);
     for (let s = 0; s < N; s++) stone(g, s, t);
     L.beasts.slice().sort((a, b) => (L.bdisp[a.id] ? L.bdisp[a.id].y : 0) - (L.bdisp[b.id] ? L.bdisp[b.id].y : 0)).forEach(b => beast(g, b, t));
     const list = L.P.map((Q, j) => ({ j, d: L.disp[j] })).sort((a, b) => a.d.y - b.d.y);
     list.forEach(o => TG.chip(g, o.d.x, o.d.y, 18, L.P[o.j], L.P[o.j].color, t, { lift: o.d.lift || 0, cur: L.cur === o.j && L.phase === 'play', arrow: L.cur === o.j && L.phase === 'play', mood: L.P[o.j].skip || L.P[o.j].tangled ? 'scared' : 'happy' }));
+    landBanner(g, t);
     const pos = [[16, 14], [984, 14], [984, 586], [16, 586]];
     L.P.forEach((Q, j) => { const st = [Q.skip ? '⏳ stuck' : '', Q.tangled ? '🌱 tangled' : '', Q.swarmed ? '🦟 −2' : '', Q.sleepy ? '🍄 sleepy' : ''].filter(Boolean).join(' · ');
       TG.card(g, L, j, pos[j][0], pos[j][1], Q.color, Q.pos >= N - 1 ? '🏆 At the temple!' : `📍 ${Q.pos + 1}/${N} · ${SHORT[SP[Q.pos].land]}`, st || `${N - 1 - Q.pos} to go`, GEAR); });
@@ -398,6 +452,7 @@ const Wildwood = (() => {
     if (L.ui.omen) { const O = L.ui.omen, B = BEAST[O.k], k = Math.min(1, O.t * 3), sc = 0.4 + 0.6 * k; g.save(); g.translate(640, 196); g.scale(sc * Math.abs(Math.cos((1 - k) * Math.PI / 2)) + 0.01, sc); g.fillStyle = '#2a140a'; rr(g, -80, -100, 160, 180, 16); g.fill(); g.strokeStyle = '#ffcc55'; g.lineWidth = 5; rr(g, -80, -100, 160, 180, 16); g.stroke(); MGH.glow(g, 0, -20, 70, 'rgba(255,120,60,0.5)'); TG.emo(g, B.icon, 0, -24, 64); TG.T(g, B.name, 0, 56, 16, '#ffe680', 'center'); g.restore(); }
     if (L.ui.roll) { const q = L.P[L.ui.roll.pi], c = SP[q.pos]; TG.rollBlock(g, L, c.x, c.y); }
     TG.overlays(g, L, j => L.P[j].color, j => (L.P[j].pos >= N - 1 ? '🏆 temple' : `📍 ${L.P[j].pos + 1}/${N}`), `Omens: ${L.stats.omens} · Creature attacks: ${L.stats.hits} · Hazards: ${L.stats.hazards} · Duels: ${L.stats.duels}`, 'Wildwood Expedition');
+    fireworks(g);
   }
 
   const Mod = { start, update, draw, S: null };

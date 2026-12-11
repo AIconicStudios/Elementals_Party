@@ -20,7 +20,11 @@
     const bub = TH.bub; for (let k = 0; k < 40; k++) { const side = k % 4, f = (k * 0.37) % 1, x = side === 0 ? f * 1280 : side === 1 ? 1268 : side === 2 ? f * 1280 : 12, y = side === 0 ? 8 : side === 2 ? 712 : f * 720; g.fillStyle = bub[k % 5]; g.beginPath(); g.arc(x, y, 40 + (k % 3) * 12, 0, 7); g.fill(); }
     return (bgCache[TH.key] = c);
   }
-  const band = (g, a, b, w, c1, c2) => { g.lineCap = 'round'; g.strokeStyle = c1; g.lineWidth = w; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.strokeStyle = c2; g.lineWidth = w * 0.4; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); };
+  // roads: a soft drop shadow, a dark rim, the band, a glossy top line and an animated dashed centre flow
+  let FT = 0;
+  const band = (g, a, b, w, c1, c2) => { g.lineCap = 'round'; const seg = (col, lw, dx = 0, dy = 0) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(a.x + dx, a.y + dy); g.lineTo(b.x + dx, b.y + dy); g.stroke(); };
+    seg('rgba(0,0,0,0.2)', w + 6, 4, 9); seg(Char.shade ? Char.shade(c1, -0.35) : c1, w + 8); seg(c1, w); seg(c2, w * 0.4);
+    g.setLineDash([w * 0.32, w * 0.5]); g.lineDashOffset = -FT * 40; seg('rgba(255,255,255,0.55)', w * 0.12); g.setLineDash([]); };
   function sticker(g, x, y, e, label, ring = NAVY, size = 52) {
     g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(x + 5, y + size * 0.62, size * 0.75, size * 0.2, 0, 0, 7); g.fill();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, size * 0.72, 0, 7); g.fill(); g.strokeStyle = ring; g.lineWidth = 6; g.stroke(); emo(g, e, x, y + 3, size);
@@ -30,11 +34,20 @@
     const look = Board.spaceLook ? Board.spaceLook(s) : null, ty = look ? look.ty : s.type, br = s.branch !== undefined, r = 44;
     if (ty === 'bank') { g.save(); g.translate(s.x, s.y); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(-46, -42, 100, 100); g.fillStyle = '#ffd0e0'; g.fillRect(-50, -50, 100, 100); g.strokeStyle = NAVY; g.lineWidth = 6; g.strokeRect(-50, -50, 100, 100); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(-40, -40, 80, 80); star(g, 0, 0, 32, s.bank === G.starBank ? '#ffc02a' : '#ff8ab8'); g.restore(); return; }
     if (ty === 'gate') { const col = G.P(s.owner).color; g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.arc(s.x + 4, s.y + 7, 66, 0, 7); g.fill(); g.fillStyle = NAVY; g.beginPath(); g.arc(s.x, s.y, 64, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(s.x, s.y, 54, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, 40, 0, 7); g.fill(); emo(g, '🏰', s.x, s.y + 3, 44); return; }
-    g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.arc(s.x + 5, s.y + 8, r + 11, 0, 7); g.fill();
-    g.fillStyle = br ? RED : NAVY; g.beginPath(); g.arc(s.x, s.y, r + 11, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, r + 3, 0, 7); g.fill();
+    const rim = br ? RED : NAVY, special = ty !== 'blue' && ty !== 'red';
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.ellipse(s.x + 6, s.y + 14, r + 13, r + 9, 0, 0, 7); g.fill();
+    // a chunky coin edge under the disc
+    g.fillStyle = Char.shade ? Char.shade(rim, -0.45) : rim; g.beginPath(); g.arc(s.x, s.y + 8, r + 11, 0, 7); g.fill();
+    if (special) { const pu = 0.5 + 0.5 * Math.sin(FT * 3 + s.x * 0.01); MGH.glow(g, s.x, s.y, r + 34 + pu * 10, `rgba(255,236,140,${0.35 + pu * 0.25})`); }
+    g.fillStyle = rim; g.beginPath(); g.arc(s.x, s.y, r + 11, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, r + 3, 0, 7); g.fill();
     const fill = ty === 'blue' ? ['#9ad8ff', '#2a7aff'] : ty === 'red' ? ['#ffb0b0', '#e8304a'] : ['#fff6a0', '#ffc02a'];
     const rg = g.createRadialGradient(s.x - 12, s.y - 16, 3, s.x, s.y, r); rg.addColorStop(0, fill[0]); rg.addColorStop(1, fill[1]); g.fillStyle = rg; g.beginPath(); g.arc(s.x, s.y, r - 1, 0, 7); g.fill();
     g.strokeStyle = ty === 'blue' || ty === 'red' ? 'rgba(255,255,255,0.5)' : '#5ab84a'; g.lineWidth = 4; g.beginPath(); g.arc(s.x, s.y, r - 8, 0, 7); g.stroke();
+    // glossy highlight and a slow sheen sweeping across
+    g.save(); g.beginPath(); g.arc(s.x, s.y, r - 1, 0, 7); g.clip();
+    g.fillStyle = 'rgba(255,255,255,0.32)'; g.beginPath(); g.ellipse(s.x - 6, s.y - r * 0.5, r * 0.7, r * 0.32, -0.2, 0, 7); g.fill();
+    const sh = ((FT * 0.35 + s.x * 0.0013 + s.y * 0.0007) % 1.6) - 0.3; if (sh > 0 && sh < 1) { const sx = s.x - r + sh * r * 2; g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.moveTo(sx - 8, s.y - r); g.lineTo(sx + 8, s.y - r); g.lineTo(sx - 12, s.y + r); g.lineTo(sx - 28, s.y + r); g.closePath(); g.fill(); }
+    g.restore();
     if (ty === 'blue' || ty === 'red') { g.font = '900 34px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,40,0.4)'; const tx = look ? look.txt : (BD.SPACE[ty] && BD.SPACE[ty].icon) || (ty === 'blue' ? '+3' : '−3'); if (look && look.boosted) { g.save(); g.strokeStyle = '#ffe680'; g.lineWidth = 6; g.shadowColor = '#ffe680'; g.shadowBlur = 16; g.beginPath(); g.arc(s.x, s.y, r + 13, 0, 7); g.stroke(); g.restore(); } g.strokeText(tx, s.x, s.y + 2); g.fillStyle = '#fff'; g.fillText(tx, s.x, s.y + 2); g.textBaseline = 'alphabetic'; }
     else emo(g, Board.hideSpace && Board.hideSpace(s) ? '❔' : (ICON[ty] || (BD.SPACE[ty] && BD.SPACE[ty].icon) || '⭐'), s.x, s.y + 3, 40);
   }
@@ -70,7 +83,7 @@
   const GUARD = { collector: ['🪙', 'Toll'], competitor: ['🎲', 'Dice duel'], alternator: ['🗿', 'Alternator'], gate: ['🔒', 'Locked'] };
 
   Board.drawPrint = function (g, dt) {
-    const G = this.game, t = this.t, U = this.ui;
+    const G = this.game, t = this.t, U = this.ui; FT = t;
     BoardArt.stepLight(G.tod, dt || 1 / 60);
     for (const k of ['guardHit', 'altStomp', 'zoo', 'balloonFly', 'cast', 'splash', 'bountyGet', 'bridgeSnap']) if (U[k]) U[k].t = (U[k].t || 0) + (dt || 1 / 60);
     if (G.zoo && G.zoo.anim > 0) G.zoo.anim = Math.max(0, G.zoo.anim - (dt || 1 / 60));
@@ -113,6 +126,7 @@
     this.floats.forEach(f => { if (this.drawFloat) this.drawFloat(g, f); });
     g.restore();
     // golden hour and night tint the print softly
+    if (Board.printFx) Board.printFx(g, TH.key || 'crossing', t, this);
     const L = BoardArt.light || {}; if (L.golden > 0.01) { g.fillStyle = `rgba(255,140,40,${0.14 * L.golden})`; g.fillRect(0, 0, 1280, 720); } if (L.night > 0.01) { g.fillStyle = `rgba(20,20,90,${0.32 * L.night})`; g.fillRect(0, 0, 1280, 720); }
     if (U.comb && this.drawComb) this.drawComb(g, U.comb, t);
     this.drawHUD(g, t); this.drawUI(g, t);
