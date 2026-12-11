@@ -93,17 +93,18 @@
       const gl = 0.5 + 0.5 * Math.sin(t * 2.2); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,40,70,${0.25 + 0.2 * gl})`; g.beginPath(); g.arc(-r * 0.42, -r * 0.11, r * 0.2, 0, 7); g.fill(); g.restore();
     },
     32(g, r, t) { // Aurelion: sun-gold curls, a golden laurel wreath, shining eyes and a crackle of lightning
-      const ink = '#7a5210', lw = LW(r);
+      const OA = Char.OUTFIT[32] || {}, HC = OA.hairCol || ['#fff6c8', '#ffd860', '#d8a020'], HC2 = OA.hairCol || ['#fffbe0', '#ffdc6a', '#e0a828'], LC = OA.laurelCol || ['#fff2a0', '#e8b830', '#a87a10'];
+      const ink = OA.hairInk || '#7a5210', lw = LW(r);
       // curls: a soft cap plus a crown of round curls
       g.beginPath(); g.moveTo(-r * 0.95, -r * 0.42); g.bezierCurveTo(-r * 1.0, -r * 1.05, r * 0.6, -r * 1.18, r * 1.0, -r * 0.4); g.quadraticCurveTo(r * 1.04, r * 0.15, r * 0.78, r * 0.38); g.lineTo(r * 0.3, r * 0.1); g.quadraticCurveTo(r * 0.0, -r * 0.4, -r * 0.95, -r * 0.42); g.closePath();
-      fillInk(g, lin(g, 0, -r * 1.1, 0, r * 0.4, ['#fff6c8', '#ffd860', '#d8a020']), ink, lw);
+      fillInk(g, lin(g, 0, -r * 1.1, 0, r * 0.4, HC), ink, lw);
       const curls = [[-0.9, -0.5], [-0.78, -0.78], [-0.52, -0.98], [-0.2, -1.1], [0.14, -1.1], [0.46, -0.98], [0.74, -0.76], [0.94, -0.46], [0.98, -0.12], [0.86, 0.2], [0.62, 0.34]];
-      curls.forEach(([x, y], k) => { g.beginPath(); g.arc(r * x, r * y, r * 0.17, 0, 7); fillInk(g, lin(g, r * x, r * (y - 0.17), r * x, r * (y + 0.17), ['#fffbe0', '#ffdc6a', '#e0a828']), ink, lw * 0.8);
+      curls.forEach(([x, y], k) => { g.beginPath(); g.arc(r * x, r * y, r * 0.17, 0, 7); fillInk(g, lin(g, r * x, r * (y - 0.17), r * x, r * (y + 0.17), HC2), ink, lw * 0.8);
         g.strokeStyle = 'rgba(160,110,20,0.55)'; g.lineWidth = Math.max(0.6, r * 0.022); g.beginPath(); g.arc(r * x + r * 0.02, r * y + r * 0.02, r * 0.08, 0.5, 4.2); g.stroke(); });
       // laurel wreath: a gold band with leaf pairs running back from the brow
-      g.strokeStyle = '#b8860b'; g.lineWidth = Math.max(1, r * 0.05); g.beginPath(); g.moveTo(-r * 0.92, -r * 0.5); g.quadraticCurveTo(r * 0.0, -r * 0.82, r * 0.98, -r * 0.3); g.stroke();
+      g.strokeStyle = LC[2]; g.lineWidth = Math.max(1, r * 0.05); g.beginPath(); g.moveTo(-r * 0.92, -r * 0.5); g.quadraticCurveTo(r * 0.0, -r * 0.82, r * 0.98, -r * 0.3); g.stroke();
       for (let k = 0; k < 9; k++) { const f = k / 8, x = -r * 0.9 + f * r * 1.86, y = -r * 0.5 - Math.sin(f * Math.PI) * r * 0.24 + f * r * 0.2, a = -0.5 + f * 1.1;
-        for (const sd of [-1, 1]) { g.save(); g.translate(x, y); g.rotate(a + sd * 0.9); g.beginPath(); g.ellipse(r * 0.1, 0, r * 0.12, r * 0.045, 0, 0, 7); fillInk(g, lin(g, 0, -r * 0.05, 0, r * 0.05, ['#fff2a0', '#e8b830', '#a87a10']), '#6a4a08', Math.max(0.5, r * 0.015)); g.restore(); } }
+        for (const sd of [-1, 1]) { g.save(); g.translate(x, y); g.rotate(a + sd * 0.9); g.beginPath(); g.ellipse(r * 0.1, 0, r * 0.12, r * 0.045, 0, 0, 7); fillInk(g, lin(g, 0, -r * 0.05, 0, r * 0.05, LC), '#3a2a08', Math.max(0.5, r * 0.015)); g.restore(); } }
       // shining eyes
       const gl = 0.6 + 0.4 * Math.sin(t * 2.5); g.save(); g.globalCompositeOperation = 'lighter'; const eg = g.createRadialGradient(-r * 0.42, -r * 0.11, 0, -r * 0.42, -r * 0.11, r * 0.3); eg.addColorStop(0, `rgba(255,230,120,${0.5 * gl})`); eg.addColorStop(1, 'rgba(255,200,60,0)'); g.fillStyle = eg; g.beginPath(); g.arc(-r * 0.42, -r * 0.11, r * 0.3, 0, 7); g.fill(); g.restore();
       // a little bolt crackling above the head now and then
@@ -150,11 +151,11 @@
     if (el < 30 || el > 32) return out0(g, r, el);
     const rx = r * 0.68, ry = r * 0.6, t = Char.T ? Char.T() : 0;
     // behind the body: the vampire's cape and tall collar, the sky god's flowing back drape
-    if (el === 31 && r > 5) { this.cape(g, r, 0, 0, t, 3, ['#1a1220', '#7a0a1e', '#0a0610']);
+    if (el === 31 && r > 5) { this.cape(g, r, 0, 0, t, 3, Char.OUTFIT[31].capeCol || ['#1a1220', '#7a0a1e', '#0a0610']);
       g.fillStyle = lin(g, 0, -ry * 2.2, 0, -ry * 0.6, ['#d0243e', '#5a0816']); g.strokeStyle = '#0a0610'; g.lineWidth = LW(r);
       g.beginPath(); g.moveTo(-rx * 0.1, -ry * 0.8); g.lineTo(rx * 0.55, -ry * 2.9); g.quadraticCurveTo(rx * 1.2, -ry * 2.2, rx * 1.85, -ry * 2.75); g.quadraticCurveTo(rx * 1.55, -ry * 1.3, rx * 0.8, -ry * 0.55); g.closePath(); g.fill(); g.stroke();
       g.strokeStyle = 'rgba(255,120,140,0.5)'; g.lineWidth = Math.max(0.6, r * 0.02); g.beginPath(); g.moveTo(rx * 0.2, -ry * 1.0); g.lineTo(rx * 0.6, -ry * 2.6); g.moveTo(rx * 0.7, -ry * 0.9); g.lineTo(rx * 1.5, -ry * 2.4); g.stroke(); }
-    if (el === 32 && r > 5) this.cape(g, r, 0, 0, t, 5, ['#9a6aff', '#4a1a9a', '#2a0a5a']);
+    if (el === 32 && r > 5) this.cape(g, r, 0, 0, t, 5, Char.OUTFIT[32].capeCol || ['#9a6aff', '#4a1a9a', '#2a0a5a']);
     if (!Char.OUTFIT[el].custom) return out0(g, r, el); // an alternate attire: a standard outfit style
     g.save(); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.clip(); BODY[el].call(this, g, r, rx, ry, t);
     // soft volume
