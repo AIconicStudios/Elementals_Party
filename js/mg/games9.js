@@ -350,7 +350,12 @@
       const X = x => 60 + x * 11.6;
       for (let i = 0; i < 4; i++) {
         const L = MGM.lane(i, 110, 150), P = T.p[i], p = m.players[i], floor = L.y1 - 18;
-        g.fillStyle = MGH.grad(g, L.y0, L.y1, i % 2 ? ['#2a1a4a', '#1c1036'] : ['#24163f', '#160c2c']); g.fillRect(0, L.y0, 1280, L.h); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, L.y1 - 2, 1280, 2);
+        g.fillStyle = MGH.grad(g, L.y0, L.y1, i % 2 ? ['#3a2a6a', '#24184a'] : ['#342462', '#201444']); g.fillRect(0, L.y0, 1280, L.h);
+        // studio dressing: padded wall panels, spotlight pools, a sponsor strip and a blue safety mat
+        for (let x = 0; x < 1280; x += 64) { g.fillStyle = (x / 64) % 2 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.06)'; MGH.rr(g, x + 3, L.y0 + 6, 58, L.h - 30, 8); g.fill(); }
+        for (let x = 120; x < 1280; x += 260) { const gr = g.createRadialGradient(x, L.y0, 4, x, L.y0 + L.h * 0.6, L.h * 0.9); gr.addColorStop(0, 'rgba(255,240,200,0.22)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(x - 10, L.y0); g.lineTo(x + 10, L.y0); g.lineTo(x + 70, L.y1); g.lineTo(x - 70, L.y1); g.closePath(); g.fill(); g.fillStyle = '#ffeec0'; g.beginPath(); g.arc(x, L.y0 + 3, 3, 0, 7); g.fill(); }
+        g.fillStyle = 'rgba(40,90,200,0.55)'; g.fillRect(0, L.y1 - 18, 1280, 16); g.fillStyle = 'rgba(255,255,255,0.12)'; for (let x = 0; x < 1280; x += 80) g.fillRect(x, L.y1 - 18, 2, 16);
+        g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(0, L.y1 - 2, 1280, 2);
         // sprint track
         g.fillStyle = '#b8503a'; g.fillRect(X(0), floor, X(10) - X(0), 10); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(X(0), floor, X(10) - X(0), 2);
         // water pool with a wooden beam

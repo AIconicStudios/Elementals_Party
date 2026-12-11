@@ -284,6 +284,11 @@
         const L = ln(i), P = T.p[i];
         g.fillStyle = MGH.grad(g, L.y0, L.y1, ['#7fd06a', '#5fb04a', '#4a9038']); g.fillRect(0, L.y0, 1280, L.h);
         for (let k = 0; k < 12; k++) { g.fillStyle = k % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'; g.fillRect(k * 110, L.y0, 110, L.h); }
+        // runway, throwing sector chalk lines, distance arcs and grass tufts
+        g.fillStyle = MGH.grad(g, L.y1 - 22, L.y1, ['#d8703a', '#b0502a']); g.fillRect(0, L.y1 - 20, X(0), 17); g.fillStyle = 'rgba(255,255,255,0.4)'; for (let x = 10; x < X(0); x += 24) g.fillRect(x, L.y1 - 12, 12, 2);
+        g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(0), L.y1 - 10); g.lineTo(1280, L.y0 + 6); g.stroke();
+        g.setLineDash([6, 6]); for (let d = 20; d <= 100; d += 20) { g.beginPath(); g.moveTo(X(d), L.y1 - 6); g.quadraticCurveTo(X(d) + 14, L.y0 + L.h * 0.5, X(d) + 6, L.y0 + 4); g.stroke(); } g.setLineDash([]);
+        for (let k = 0; k < 22; k++) { const tx = MGH.hash(k * 3.3 + i) * 1280, ty = L.y0 + 10 + MGH.hash(k * 7.1 + i) * (L.h - 30); g.strokeStyle = 'rgba(40,110,40,0.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx - 3, ty - 7); g.moveTo(tx, ty); g.lineTo(tx + 3, ty - 6); g.stroke(); }
         g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(0, L.y1 - 3, 1280, 3); g.fillRect(X(0) - 2, L.y0, 4, L.h);
         for (let d = 10; d <= 100; d += 10) { g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(X(d), L.y1 - 12, 2, 10); MGH.text(g, `${d}`, X(d), L.y1 - 16, 11, '#fff'); }
         g.fillStyle = m.players[i].color; MGH.rr(g, 8, L.y0 + 8, 30, 22, 6); g.fill(); MGH.text(g, String(i + 1), 23, L.y0 + 25, 16, '#fff', 'center', 'bold');

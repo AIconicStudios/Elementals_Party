@@ -79,6 +79,13 @@ MG.def({
   draw(m, S, g) {
     MGH.scene(g, 'cave', m.t);
     g.fillStyle = MGH.grad(g, 440, 720, ['#5a3a20', '#2a1a0c']); g.fillRect(0, 470, 1280, 250);
+    // treasure-cave dressing: stone wall blocks, torches, gold heaps, crates and a few gems
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) { const x = c * 96 + (r % 2) * 48 - 20, y = 200 + r * 54; g.fillStyle = `rgba(${90 + (c * 7 + r * 13) % 30},${70 + (c * 5) % 20},60,0.16)`; MGH.rr(g, x, y, 90, 48, 6); g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 466, 1280, 8);
+    [[110, 270], [1170, 270]].forEach(([x, y], k) => { g.fillStyle = '#4a3020'; g.fillRect(x - 5, y, 10, 50); g.fillStyle = '#6a4a2a'; g.fillRect(x - 12, y - 6, 24, 10); MGH.glow(g, x, y - 20, 110, 'rgba(255,170,70,0.35)'); MGH.flame(g, x, y - 6, 0.9, m.t, k * 5); });
+    [[120, 600, 1], [1160, 610, -1]].forEach(([x, y, d]) => { for (let q = 0; q < 26; q++) { const a = MGH.hash(q * 3.7 + x), b = MGH.hash(q * 1.3 + x); MGH.coin(g, x + (a - 0.5) * 150 * (1 - b * 0.6), y - b * 46, 11, q); }
+      [['#5ad0ff', 30], ['#ff5a8a', -40], ['#6aff8a', 10]].forEach(([col, ox], q) => { const gx = x + ox * d, gy = y - 30 - q * 6; g.fillStyle = col; g.beginPath(); g.moveTo(gx, gy - 10); g.lineTo(gx + 8, gy); g.lineTo(gx, gy + 10); g.lineTo(gx - 8, gy); g.closePath(); g.fill(); MGH.glow(g, gx, gy, 18, col, 0.4 + 0.3 * Math.sin(m.t * 3 + q)); }); });
+    [[60, 520], [1220, 530]].forEach(([x, y]) => { g.fillStyle = '#6a4424'; g.fillRect(x - 30, y - 50, 60, 50); g.strokeStyle = '#3a2410'; g.lineWidth = 3; g.strokeRect(x - 30, y - 50, 60, 50); g.beginPath(); g.moveTo(x - 30, y - 50); g.lineTo(x + 30, y); g.stroke(); });
     MGH.label(g, `Round ${S.round} / 4`, 110, 92, 20, '#eee');
     if (S.phase === 'show' || S.phase === 'shuffle') MGH.phase(g, true, m.t, S.phase === 'show' ? 'The coin goes into this chest…' : 'Follow the chest with the coin!');
     const pos = [0, 1, 2].map(c => this.slotX(S.slot.indexOf(c)));

@@ -513,6 +513,9 @@ MG.def({
     MGH.scene(g, 'temple', m.t);
     g.fillStyle = MGH.grad(g, 130, 720, ['#3a2a20', '#1e1610']); g.fillRect(0, 130, 1280, 590);
     for (let x = 0; x < 1280; x += 80) for (let y = 130; y < 720; y += 80) { g.fillStyle = (x + y) % 160 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.12)'; g.fillRect(x, y, 80, 80); }
+    g.fillStyle = 'rgba(120,30,30,0.22)'; MGH.rr(g, 440, 180, 400, 460, 20); g.fill(); g.strokeStyle = 'rgba(220,170,60,0.25)'; g.lineWidth = 4; MGH.rr(g, 452, 192, 376, 436, 16); g.stroke();
+    for (const x of [40, 1240]) for (let y = 190; y < 700; y += 170) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x + 6, y + 70, 34, 10, 0, 0, 7); g.fill(); g.fillStyle = MGH.grad(g, y - 60, y + 70, ['#8a7a5a', '#5a4a34']); g.fillRect(x - 24, y - 60, 48, 130); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x - 18, y - 60, 8, 130); g.fillStyle = '#6a5a40'; g.fillRect(x - 30, y - 70, 60, 14); g.fillRect(x - 30, y + 62, 60, 12); }
+    [[150, 200], [1130, 200], [150, 660], [1130, 660]].forEach(([x, y], k) => { g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x, y + 22, 22, 6, 0, 0, 7); g.fill(); g.fillStyle = ['#a85a2a', '#2a6a7a'][k % 2]; g.beginPath(); g.moveTo(x - 8, y - 26); g.lineTo(x + 8, y - 26); g.quadraticCurveTo(x + 26, y, x + 10, y + 22); g.lineTo(x - 10, y + 22); g.quadraticCurveTo(x - 26, y, x - 8, y - 26); g.fill(); g.strokeStyle = '#e8c060'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 17, y - 2); g.lineTo(x + 17, y - 2); g.stroke(); });
     // the door
     g.fillStyle = MGH.grad(g, 640, 720, ['#7a4a22', '#3a200c']); MGH.rr(g, 530, 640, 220, 90, 14); g.fill(); g.strokeStyle = '#ffd34d'; g.lineWidth = 4; g.stroke(); MGH.label(g, '🚪 BANK HERE', 640, 690, 18, '#ffe680');
     S.coins.forEach((c, k) => MGH.coin(g, c.x, c.y, 10, m.t + k));

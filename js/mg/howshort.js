@@ -198,6 +198,8 @@
     harborchase: 'RUNNER: catch falling stars (+1), punch a ⚙️ crank to drop a sandbag on the Brute below, eat 🥬 spinach and PUNCH the Brute into the sea (+5). BRUTE: catch the Runner (+3) — touch, punch, or hold UP/DOWN + A to punch through the floor. B throws a bottle, DOWN+B drops a level. Sunk stars +1. Roles swap at half time.',
     clockduel: 'A = jump, B = power (UP+B recover). Ride the clock hands. Knock your rival out 3 times.',
     snapshot: 'Aim your camera and press A to snap ghosts while they are clearly visible. Dead-centre = +2, golden ghost = +3, a bat in the photo = −1.',
+    planethop: 'You orbit a planet — press A to fly off straight ahead. Get pulled in by the planet with the star first (+1, golden +2). Fly off-screen and you are towed home.',
+    popcorn: 'Run left/right under the flying popcorn to catch it in your bucket (+1, golden +3). Dodge burnt black kernels (−2). A = quick dash.',
     lighthouse: 'Swing your beam (stick, or A = left / B = right) onto boats in the fog and hold it there until the ring fills. Royal yacht = 2. Boats that reach the rocks are lost.',
     acornrush: 'Run to a leaf pile and press A to dive in for hidden acorns. Golden acorn = 3. Dodge the squirrel — it pinches an acorn!',
     dicedash: 'When the giant die lands, run onto the tile with that many pips before the others drop. Right tile +1, first there +1 more. Ten rolls.',

@@ -47,6 +47,10 @@ MG.def({
     // cave ceiling and floor
     g.fillStyle = '#2a2438'; g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= 1280; x += 40) g.lineTo(x, 70 + Math.sin((x + S.x) * 0.02) * 10); g.lineTo(1280, 0); g.fill();
     g.beginPath(); g.moveTo(0, 720); for (let x = 0; x <= 1280; x += 40) g.lineTo(x, 700 + Math.sin((x + S.x) * 0.017) * 10); g.lineTo(1280, 720); g.fill();
+    for (let k = 0; k < 14; k++) { const x = ((k * 233 - S.x) % 1400 + 1400) % 1400 - 60, top = k % 2 === 0, col = ['#6affd0', '#a07aff', '#5ab0ff'][k % 3], y = top ? 70 + Math.sin((x + S.x) * 0.02) * 10 : 700 + Math.sin((x + S.x) * 0.017) * 10, d = top ? 1 : -1;
+      MGH.glow(g, x, y + d * 14, 46, col, 0.25 + 0.15 * Math.sin(m.t * 2 + k));
+      for (let q = -1; q <= 1; q++) { const h = (18 + (k * 7 + q * 5) % 16) * (q ? 0.7 : 1); g.fillStyle = col; g.globalAlpha = 0.75; g.beginPath(); g.moveTo(x + q * 10 - 5, y); g.lineTo(x + q * 13, y + d * h); g.lineTo(x + q * 10 + 5, y); g.closePath(); g.fill(); } g.globalAlpha = 1;
+      if (!top && k % 4 === 1) for (let q = 0; q < 2; q++) { const mx = x + 40 + q * 16, my = y - 4; g.fillStyle = '#e8e0c8'; g.fillRect(mx - 2, my - 12, 4, 12); g.fillStyle = '#ff7aa0'; g.beginPath(); g.arc(mx, my - 12, 9 - q * 2, Math.PI, 0); g.fill(); MGH.glow(g, mx, my - 14, 16, '#ff9ac0', 0.4); } }
     S.shots.forEach(sh => { const x = sh.x - S.x; MGH.glow(g, x, sh.y, 30, 'rgba(255,230,120,0.8)'); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, sh.y, 6, 0, 7); g.fill(); });
     S.cols.forEach(c => {
       const x = c.x - S.x; if (x < -80 || x > 1360 || c.gone) return;
