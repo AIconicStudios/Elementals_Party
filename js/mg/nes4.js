@@ -221,8 +221,10 @@
       g.restore();
     },
     draw(m, S, g) {
-      g.fillStyle = '#1a1a1a'; g.fillRect(0, 40, 1280, 680);
-      g.fillStyle = '#2a2a2a'; g.fillRect(TX - TT / 2, TY - TT / 2, TC * TT, TRW * TT);
+      { const bg = g.createLinearGradient(0, 40, 0, 720); bg.addColorStop(0, '#26301c'); bg.addColorStop(1, '#161c10'); g.fillStyle = bg; g.fillRect(0, 40, 1280, 680);
+        for (let k = 0; k < 60; k++) { g.fillStyle = ['rgba(70,90,40,0.5)', 'rgba(40,50,24,0.5)', 'rgba(90,80,50,0.4)'][k % 3]; g.beginPath(); g.ellipse((k * 137) % 1280, 40 + (k * 89) % 680, 30 + k % 5 * 8, 14 + k % 4 * 6, k, 0, 7); g.fill(); } }
+      g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 20; g.fillStyle = '#3a3424'; g.fillRect(TX - TT / 2, TY - TT / 2, TC * TT, TRW * TT); g.restore();
+      MGH.battlefield(g, TX - TT / 2, TY - TT / 2, TC * TT, TRW * TT);
       for (let r = 0; r < TRW; r++) for (let c = 0; c < TC; c++) {
         const t = S.g[r][c], x = TX + c * TT - TT / 2, y = TY + r * TT - TT / 2;
         if (t === 1) { g.fillStyle = '#a84a2a'; g.fillRect(x + 1, y + 1, TT - 2, TT - 2); g.fillStyle = '#d8784a'; for (let q = 0; q < 4; q++) { const yy = y + 2 + q * 11; g.fillRect(x + 2 + (q % 2 ? 0 : 10), yy, 18, 8); g.fillRect(x + 22 + (q % 2 ? 0 : 10) - (q % 2 ? 0 : 20), yy, 18, 8); } g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x + 1, y + TT - 5, TT - 2, 4); }

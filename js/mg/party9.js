@@ -155,7 +155,7 @@ MG.def({
   hud(m, S, i) { return `🐑 ${this.score(m, S)[i]}`; },
   draw(m, S, g) {
     MGH.ground(g, 'meadow', m.t);
-    g.fillStyle = 'rgba(120,200,90,0.35)'; g.fillRect(0, 60, 1280, 660);
+    g.fillStyle = 'rgba(120,200,90,0.35)'; g.fillRect(0, 60, 1280, 660); MGH.lawn(g, 0, 60, 1280, 660, m.t, 90);
     const sc = this.score(m, S);
     this.PEN.forEach(([x, y], i) => {
       const p = m.players[i];

@@ -203,8 +203,9 @@
     score(m, S) { return S.f.map(F => (F.alive ? 1000 + F.lines : F.out * 100 + F.lines)); },
     hud(m, S, i) { const F = S.f[i]; return F.alive ? `${F.lines} lines` : 'OUT'; },
     draw(m, S, g) {
-      g.fillStyle = '#121230'; g.fillRect(0, 40, 1280, 680);
+      MGH.arcadeRoom(g, 40, m.t);
       S.f.forEach((F, i) => { const x0 = i * 320 + 35, y0 = 150, col = m.players[i].color;
+        MGH.cabinet(g, x0 - 4, y0 - 4, BCOLS2 * CS + 8, BROWS * CS + 8, col);
         g.fillStyle = '#05050f'; g.fillRect(x0 - 4, y0 - 4, BCOLS2 * CS + 8, BROWS * CS + 8); g.strokeStyle = col; g.lineWidth = 3; g.strokeRect(x0 - 4, y0 - 4, BCOLS2 * CS + 8, BROWS * CS + 8);
         const cell = (c, r, type, alpha = 1) => { if (r < 0) return; g.globalAlpha = alpha; g.fillStyle = SCOL[type]; g.fillRect(x0 + c * CS + 1, y0 + r * CS + 1, CS - 2, CS - 2); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0 + c * CS + 1, y0 + r * CS + 1, CS - 2, 4); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x0 + c * CS + 1, y0 + r * CS + CS - 5, CS - 2, 4); g.globalAlpha = 1; };
         F.grid.forEach((row, r) => row.forEach((c, k) => { if (c) cell(k, r, c); }));

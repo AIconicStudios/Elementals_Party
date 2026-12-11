@@ -219,7 +219,8 @@ MG.def({
     const c = this.band(m, S);
     const gr = g.createLinearGradient(0, c - 70, 0, c + 70); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(160,240,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, c - 70, 1280, 140); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.setLineDash([10, 10]); g.beginPath(); g.moveTo(0, c - 40); g.lineTo(1280, c - 40); g.moveTo(0, c + 40); g.lineTo(1280, c + 40); g.stroke(); g.setLineDash([]);
     for (let k = 0; k < 10; k++) { const x = ((k * 160 + m.t * 300) % 1400) - 60; g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, c - 30 + (k % 3) * 25); g.quadraticCurveTo(x + 30, c - 40 + (k % 3) * 25, x + 60, c - 30 + (k % 3) * 25); g.stroke(); }
-    g.fillStyle = '#7ac85a'; g.fillRect(0, 670, 1280, 50);
+    MGH.hills(g, 520, 160, m.t * 20, ['rgba(110,150,200,0.45)', 'rgba(110,180,100,0.75)'], 1);
+    g.fillStyle = '#7ac85a'; g.fillRect(0, 670, 1280, 50); MGH.lawn(g, 0, 672, 1280, 48, m.t, 60);
     S.p.forEach((P, i) => {
       const p = m.players[i], x = 220 + i * 280, kx = x + 120, inB = Math.abs(P.y - c) < 40;
       g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 14, 640); g.quadraticCurveTo(x + 60, (640 + P.y) / 2 + 40, kx, P.y + 30); g.stroke();

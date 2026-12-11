@@ -287,7 +287,7 @@
     hud(m, S, i) { const P = S.p[i]; return P.fin ? `🏁 ${['', '1st', '2nd', '3rd', '4th'][P.fin]}` : `🔄 ${Math.floor(P.x / GF.len * 100)}%`; },
     draw(m, S, g) {
       const t = m.t;
-      g.fillStyle = '#0a0818'; g.fillRect(0, 40, 1280, 680);
+      MGH.stationWall(g, 40, 680, t, S.p[0] ? S.p[0].x : 0);
       S.p.forEach((P, i) => {
         const y0 = GF.top + i * GF.lane + 20, col = m.players[i].color, cam = P.x - GF.px, fl = y0 + 8, ce = y0 + 8 + GF.inner, top = GF.inner - GF.r * 2;
         // lane frame: ceiling at fl, floor at ce

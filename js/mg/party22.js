@@ -66,8 +66,9 @@ MG.def({
     // sunny park
     GX.vfill(g, 0, 0, 1280, 210, ['#6ab8f0', '#bfe4fa']);
     [[160, 60], [700, 80], [1100, 50]].forEach(([x, y], k) => MGH.cloud(g, (x + m.t * (4 + k)) % 1400 - 60, y, 26 + k * 3));
+    MGH.hills(g, 40, 170, 0, ['rgba(120,170,210,0.55)', 'rgba(90,160,100,0.7)'], 3);
     for (let k = 0; k < 9; k++) { const x = k * 150 + 20; g.fillStyle = '#5a3a1e'; g.fillRect(x - 5, 140, 10, 70); GX.canopy(g, x, 128, 52, '#4a9a3a', k, m.t); }
-    GX.vfill(g, 0, 200, 1280, 520, ['#7ccf5a', '#5ab048', '#4a9a3e']);
+    GX.vfill(g, 0, 200, 1280, 520, ['#7ccf5a', '#5ab048', '#4a9a3e']); MGH.lawn(g, 0, 214, 1280, 500, m.t, 90);
     for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, 200 + k * 90, 1280, 45); }
     for (let k = 0; k < 90; k++) { const x = MGH.hash(k) * 1280, y = 210 + MGH.hash(k + 3) * 500; g.strokeStyle = 'rgba(30,90,20,0.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 3, y - 8); g.moveTo(x, y); g.lineTo(x + 3, y - 7); g.stroke(); if (k % 7 === 0) { g.fillStyle = ['#fff', '#ffe060', '#ff9ad0'][k % 3]; g.beginPath(); g.arc(x, y - 8, 3, 0, 7); g.fill(); } }
     g.fillStyle = '#c8a070'; g.beginPath(); g.ellipse(640, 720, 300, 60, 0, Math.PI, 0); g.fill();

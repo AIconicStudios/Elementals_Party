@@ -514,6 +514,7 @@ MG.def({
       const top = 40 + i * 170, p = S.p[i], cam = p.x - 170;
       g.save(); g.beginPath(); g.rect(0, top, 1280, 170); g.clip();
       g.fillStyle = MGH.grad(g, top, top + 170, [['#5fb8ff', '#d8f2ff'], ['#ffb37a', '#ffe8c8'], ['#8fa8ff', '#e0e8ff'], ['#7fd8c0', '#e0fff4']][i]); g.fillRect(0, top, 1280, 170);
+      MGH.hills(g, top, 170, cam, ['rgba(110,130,200,0.28)', 'rgba(90,150,120,0.3)'], i + 2);
       for (let k = 0; k < 6; k++) MGH.cloud(g, ((k * 260 - cam * 0.3) % 1560 + 1560) % 1560 - 140, top + 30 + (k % 3) * 45, 18, 'rgba(255,255,255,0.6)');
       S.gates.forEach(gt => {
         const x = gt.x - cam; if (x < -60 || x > 1340) return;

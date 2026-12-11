@@ -45,7 +45,7 @@ MG.def({
   fmt(s) { return s > 20 ? `${(100 - s).toFixed(1)}s` : `${Math.round(s)} rows`; },
   hud(m, S, i) { const P = S.p[i]; return P.fin ? '🏁' : `row ${P.row + 1}/${this.ROWS}`; },
   draw(m, S, g) {
-    g.fillStyle = '#5aa83a'; g.fillRect(0, 0, 1280, 720);
+    g.fillStyle = '#5aa83a'; g.fillRect(0, 0, 1280, 720); MGH.lawn(g, 0, 0, 1280, 720, m.t, 80);
     g.fillStyle = MGH.grad(g, 90, 650, ['#3a8ac8', '#4aa0d8', '#3a8ac8']); g.fillRect(0, this.rowY(this.ROWS - 1) - 32, 1280, this.ROWS * 64);
     for (let k = 0; k < 30; k++) { const x = (k * 97 + m.t * 20) % 1300, y = this.rowY(this.ROWS - 1) - 20 + (k * 53) % (this.ROWS * 64); g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6 + (k % 4) * 3, 0, Math.PI); g.stroke(); }
     g.fillStyle = '#7ac85a'; g.fillRect(0, 610, 1280, 110); g.fillRect(0, 40, 1280, this.rowY(this.ROWS - 1) - 72);

@@ -200,7 +200,7 @@ MG.def({
   hud(m, S, i) { return S.b[i].held.toFixed(1) + 's'; },
   draw(m, S, g) {
     MGH.ground(g, 'meadow', m.t);
-    g.fillStyle = 'rgba(60,120,40,0.35)'; g.fillRect(0, 40, 1280, 680);
+    g.fillStyle = 'rgba(60,120,40,0.35)'; g.fillRect(0, 40, 1280, 680); MGH.lawn(g, 0, 40, 1280, 680, m.t, 80);
     const z = S.z, c = S.contested;
     MGH.glow(g, z.x, z.y, z.r * 1.8, c ? 'rgba(255,90,90,0.45)' : 'rgba(255,230,120,0.55)');
     g.fillStyle = c ? 'rgba(255,120,120,0.35)' : 'rgba(255,230,128,0.4)'; g.beginPath(); g.arc(z.x, z.y, z.r, 0, 7); g.fill();
@@ -370,6 +370,7 @@ MG.def({
       const top = 40 + i * 170, base = top + 115, p = S.p[i], cam = p.x - 250;
       g.save(); g.beginPath(); g.rect(0, top, 1280, 170); g.clip();
       g.fillStyle = MGH.grad(g, top, top + 170, [['#5fb8ff', '#9fd8ff'], ['#7fa8ff', '#c8d8ff'], ['#ff9a7a', '#ffd0a0'], ['#8fd3ff', '#e0f4ff']][i % 4].concat(['#ffffff'])); g.fillRect(0, top, 1280, 170);
+      MGH.hills(g, top, 170, cam, ['rgba(120,150,210,0.32)', 'rgba(110,170,140,0.3)'], i);
       for (let k = 0; k < 6; k++) MGH.cloud(g, ((k * 260 - cam * 0.3) % 1560 + 1560) % 1560 - 140, top + 40 + (k % 2) * 30, 16, 'rgba(255,255,255,0.55)');
       for (const pl of S.plats) { const x = pl.x - cam; if (x > 1280 || x + pl.w < 0) continue; MGH.plat(g, x, base + pl.y, pl.w, 16, 'cloud'); for (let k = 0; k < pl.w; k += 26) MGH.cloud(g, x + 13 + k, base + pl.y + 4, 9); }
       S.coins.forEach((c, k) => { if (S.got[i].has(k)) return; const x = c.x - cam; if (x < -20 || x > 1300) return; MGH.coin(g, x, base + c.y, 10, m.t * 4 + k); });

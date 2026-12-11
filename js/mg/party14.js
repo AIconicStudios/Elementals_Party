@@ -329,7 +329,7 @@ MG.def({
   fmt(s) { return `${s} goals`; },
   hud(m, S, i) { return MG.TEAMN[m.teamOf(i)]; },
   draw(m, S, g) {
-    g.fillStyle = '#1a1030'; g.fillRect(0, 0, 1280, 720);
+    MGH.arcadeRoom(g, 0, m.t); MGH.cabinet(g, this.X0, this.Y0, this.X1 - this.X0, this.Y1 - this.Y0, '#ff3af0');
     for (let k = 0; k < 30; k++) { g.fillStyle = `hsla(${k * 37},90%,60%,${0.2 + 0.2 * Math.sin(m.t * 3 + k)})`; g.beginPath(); g.arc(k % 2 ? 300 - (k % 5) * 30 : 980 + (k % 5) * 30, 80 + k * 21, 6, 0, 7); g.fill(); }
     g.fillStyle = MGH.grad(g, this.Y0, this.Y1, ['#2a3a8a', '#3a2a7a', '#2a3a8a']); g.fillRect(this.X0, this.Y0, this.X1 - this.X0, this.Y1 - this.Y0);
     g.fillStyle = MG.TEAMC[1] + '44'; g.fillRect(this.X0, this.Y0, this.X1 - this.X0, 60); g.fillStyle = MG.TEAMC[0] + '44'; g.fillRect(this.X0, this.Y1 - 60, this.X1 - this.X0, 60);
