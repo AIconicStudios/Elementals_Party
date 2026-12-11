@@ -514,7 +514,8 @@ const Shell = {
     champs.forEach((i, k) => Char.win(g, 620 + (k - (champs.length - 1) / 2) * 260, 230, 76, this.seats[i].char, this.t + k));
     this.text(g, champs.map(i => ELEMENTS[this.seats[i].char].mascot).join(' & ') + ` — ★ ${top}`, 640, 400, 40, '#fff');
     order.forEach((i, k) => this.text(g, `${k + 1}. ${ELEMENTS[this.seats[i].char].mascot}  ★ ${ch.pts[i]}`, 640, 460 + k * 40, 26, ELEMENTS[this.seats[i].char].color));
-    for (let k = 0; k < 2; k++) if (Math.random() < 0.5) { /* confetti drift */ }
+    const CC = ['#ff4f7a', '#ffd34d', '#6ae0ff', '#8aff7a', '#c88aff']; // confetti drifting down
+    MGH.falling(g, this.t, 46, (x, y, r, k) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(1, Math.sin(r * 2)); g.fillStyle = CC[k % 5]; g.fillRect(-6, -3.5, 12, 7); g.restore(); }, 90, 40);
     this.hints(g, [['A', 'New challenge'], ['B', 'Menu']]);
     if (this.any('a')) { this.saidChamp = false; this.newChallenge(); this.go('challenge'); }
     if (this.any('b')) { this.saidChamp = false; this.go('menu'); }
