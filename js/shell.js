@@ -232,7 +232,8 @@ const Shell = {
   toSelect() { Sfx.tone(660, 0.15, 'triangle', 0.08); Sfx.tone(990, 0.2, 'triangle', 0.07, 0, 0.08); this.go('select'); },
 
   // ------------------------------------------------------------------ HERO SELECT
-  gridPos(c) { const col = c % 11, row = Math.floor(c / 11); return { x: 50 + col * 107, y: 76 + row * 128, w: 101, h: 118 }; },
+  gridPos(c) { const N = this.GRIDC, col = c % N, row = Math.floor(c / N), w = Math.min(101, Math.floor(1240 / N) - 6), x0 = (1280 - N * (w + 6) + 6) / 2; return { x: x0 + col * (w + 6), y: 76 + row * 128, w, h: 118 }; },
+  get GRIDC() { return Math.max(11, Math.ceil(ELEMENTS.length / 3)); },
   takenBy(c, except) { return this.seats.findIndex((s, i) => i !== except && s.picked && s.char === c); },
   scr_select(g) {
     this.text(g, 'Select your avatar!', 640, 60, 42, '#ffe680');
@@ -251,7 +252,7 @@ const Shell = {
       const s = this.seats[si];
       if (!s.picked) {
         const NC = ELEMENTS.length; if (e.left) s.cur = (s.cur + NC - 1) % NC; if (e.right) s.cur = (s.cur + 1) % NC;
-        if (e.up) s.cur = (s.cur + NC - 11) % NC; if (e.down) s.cur = (s.cur + 11) % NC;
+        const GC = this.GRIDC; if (e.up) s.cur = (s.cur + NC - GC) % NC; if (e.down) s.cur = (s.cur + GC) % NC;
         if (e.left || e.right || e.up || e.down) Sfx.tone(880, 0.03, 'triangle', 0.03);
         if ((e.y || e.x) && Char.cycleAttire(s.cur, e.y ? 1 : -1)) { s.attT = this.t; Sfx.tone(e.y ? 660 : 560, 0.06, 'triangle', 0.06); Sfx.tone(e.y ? 990 : 840, 0.08, 'sine', 0.04); }
         if (e.a) { if (this.takenBy(s.cur, si) >= 0) Sfx.bad(); else { s.char = s.cur; s.picked = true; Sfx.select(s.char); } }

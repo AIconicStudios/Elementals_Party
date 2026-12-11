@@ -25,6 +25,10 @@
     BD.CDICE.push({ name: 'Recon', faces: [3, 4, 5, 6, 7, '🎁'], desc: 'Spec Ops: steady moves, or pick up gear' },
       { name: 'Bloodmoon', faces: [3, 5, 7, 9, '🧲4', '🪙+3'], desc: 'Vampire: glide far, or drain 4 coins from the leader' },
       { name: 'Thunder', faces: [4, 6, 8, 10, '🪙+5', '🧲4'], desc: 'Sky God: big strides, or strike a rival for 4 coins' }); }
+  // the agent and the punk rocker
+  if (typeof BIO !== 'undefined' && BIO.length < 35) BIO.push('A smooth secret agent in a grey fedora. Sees every clue and leaves none behind.', 'A loud, proud punk rocker. Red mohawk, ripped jeans, and a guitar that goes to eleven.');
+  if (BD.CDICE.length < 35) BD.CDICE.push({ name: 'Intel', faces: [2, 4, 6, 8, '🎁', '🧲2'], desc: 'Agent: sneaky steps, a gadget, or lift 2 coins from the leader' },
+    { name: 'Encore', faces: [1, 1, 10, 10, '🔁', '🪙+4'], desc: 'Punk: all or nothing — 1s, 10s, an encore re-roll or tip-jar coins' });
   // ---------------------------------------------------------------- an Ankar summoned with the Bell works for whoever rang it
   {
     const P0 = BoardGame.prototype, use1 = P0.useItem, spawn0 = P0.ankarSpawn, hit0 = P0.ankarHit;
