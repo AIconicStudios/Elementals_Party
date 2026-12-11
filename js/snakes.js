@@ -199,12 +199,16 @@ const Snakes = (() => {
     TG.table(g);
     const W = C * 10;
     g.fillStyle = 'rgba(0,0,0,0.4)'; rr(g, BX - 6, BY + 8, W + 22, W + 16, 14); g.fill();
-    g.fillStyle = '#7a4a22'; rr(g, BX - 14, BY - 14, W + 28, W + 28, 16); g.fill(); g.strokeStyle = '#3a1e08'; g.lineWidth = 4; g.stroke();
+    { const fg = g.createLinearGradient(BX - 14, BY - 14, BX + W + 14, BY + W + 14); fg.addColorStop(0, '#9a6232'); fg.addColorStop(0.5, '#7a4a22'); fg.addColorStop(1, '#5a3214'); g.fillStyle = fg; rr(g, BX - 14, BY - 14, W + 28, W + 28, 16); g.fill(); g.strokeStyle = '#3a1e08'; g.lineWidth = 4; g.stroke();
+      g.strokeStyle = 'rgba(255,220,160,0.35)'; g.lineWidth = 2; rr(g, BX - 9, BY - 9, W + 18, W + 18, 12); g.stroke();
+      for (let k = 0; k < 40; k++) { g.strokeStyle = 'rgba(40,20,5,0.18)'; g.lineWidth = 1; const q = k / 40; g.beginPath(); g.moveTo(BX - 12 + q * (W + 24), BY - 12); g.lineTo(BX - 12 + q * (W + 24) + 6, BY - 6); g.stroke(); g.beginPath(); g.moveTo(BX - 12 + q * (W + 24), BY + W + 12); g.lineTo(BX - 12 + q * (W + 24) + 6, BY + W + 6); g.stroke(); }
+      for (const [cx, cy] of [[BX - 6, BY - 6], [BX + W + 6, BY - 6], [BX - 6, BY + W + 6], [BX + W + 6, BY + W + 6]]) { const bg = g.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, 8); bg.addColorStop(0, '#fff2b0'); bg.addColorStop(1, '#b8862a'); g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, 7, 0, 7); g.fill(); } }
     g.fillStyle = '#fff8e8'; g.fillRect(BX - 4, BY - 4, W + 8, W + 8);
     for (let n = 1; n <= 100; n++) { const p = cellXY(n), x = p.x - C / 2, y = p.y - C / 2, row = rowOf(n), col = Math.round((x - BX) / C);
       const base = (row + col) % 2 ? '#fff8e8' : TILE[(Math.floor(col / 2) + row) % 4];
       g.fillStyle = base; g.fillRect(x, y, C, C);
-      g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y, C, 6);
+      { const tg = g.createLinearGradient(x, y, x, y + C); tg.addColorStop(0, 'rgba(255,255,255,0.28)'); tg.addColorStop(0.45, 'rgba(255,255,255,0.04)'); tg.addColorStop(1, 'rgba(0,0,0,0.08)'); g.fillStyle = tg; g.fillRect(x, y, C, C); }
+      g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x + 2, y + 2, C - 4, 2); g.fillStyle = 'rgba(90,50,20,0.12)'; g.fillRect(x + 2, y + C - 4, C - 4, 2);
       g.strokeStyle = 'rgba(120,70,30,0.35)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, C - 1, C - 1);
       TG.T(g, String(n), p.x, p.y + 8, 22, 'rgba(70,40,20,0.28)', 'center', '900'); }
     { const p = cellXY(100); g.fillStyle = '#ffd23a'; g.fillRect(p.x - C / 2, p.y - C / 2, C, C); MGH.glow(g, p.x, p.y, 34, 'rgba(255,240,150,0.6)'); TG.emo(g, '🏆', p.x, p.y + 10, 32); }
