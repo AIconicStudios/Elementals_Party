@@ -4,7 +4,7 @@
 //  • New items: 🔃 Reverse Shroom (send yourself or a rival BACK by a dice roll) and 🖐️ Sticky Hand (steal a rival's item).
 (() => {
   // ---------------------------------------------------------------- the 3 newest heroes: bios and their own dice
-  if (typeof BIO !== 'undefined' && BIO.length < 33) BIO.push('Elite commando. Calm under fire, silent on the move, never misses a mission.', 'A charming night-owl vampire. Elegant cape, sharp fangs, and a weakness for shiny coins.', 'A cheerful god of the sky. Throws lightning for fun and never loses his laurels.');
+  if (typeof BIO !== 'undefined' && BIO.length < 33) BIO.push('Elite commando. Calm under fire, silent on the move, never misses a mission.', 'A charming night-owl vampire. Elegant cape, sharp fangs, and a weakness for shiny coins.', 'A cheerful spirit of the sky. Throws lightning for fun and never loses those laurels.');
   if (BD.CDICE.length < 33) { const n0 = BD.CDICE.length; BD.CDICE.push(
       { name: 'Orbit', faces: [1, 2, 9, 9, 10, 10], desc: 'Gravity: sinks low or slingshots far' },                       // Gravo
       { name: 'Echo', faces: [3, 3, 5, 5, '🔁', '🔁'], desc: 'Echo: a short beat, or roll again on the regular dice' },   // Echo
@@ -24,7 +24,7 @@
     while (BD.CDICE.length < 30) BD.CDICE.push(BD.CDICE[BD.CDICE.length % n0]);
     BD.CDICE.push({ name: 'Recon', faces: [3, 4, 5, 6, 7, '🎁'], desc: 'Spec Ops: steady moves, or pick up gear' },
       { name: 'Bloodmoon', faces: [3, 5, 7, 9, '🧲4', '🪙+3'], desc: 'Vampire: glide far, or drain 4 coins from the leader' },
-      { name: 'Thunder', faces: [4, 6, 8, 10, '🪙+5', '🧲4'], desc: 'Sky God: big strides, or strike a rival for 4 coins' }); }
+      { name: 'Thunder', faces: [4, 6, 8, 10, '🪙+5', '🧲4'], desc: 'Sky Deity: big strides, or strike a rival for 4 coins' }); }
   // the agent and the punk rocker
   if (typeof BIO !== 'undefined' && BIO.length < 35) BIO.push('A smooth secret agent in a grey fedora. Sees every clue and leaves none behind.', 'A loud, proud punk rocker. Red mohawk, ripped jeans, and a guitar that goes to eleven.');
   if (BD.CDICE.length < 35) BD.CDICE.push({ name: 'Intel', faces: [2, 4, 6, 8, '🎁', '🧲2'], desc: 'Agent: sneaky steps, a gadget, or lift 2 coins from the leader' },

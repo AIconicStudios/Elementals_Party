@@ -57,7 +57,7 @@
          { name: 'Golden Armour', o: { style: 3, top: '#e8b830', trim: '#7a5210', bottoms: '#7a4ad8', patch: 'gear' }, c: { glove: '#e8b830', cuff: '#7a4ad8' } }],
     33: [{ name: 'Black Tie', o: { style: 11, top: '#16161e', trim: '#f4f4f4', bottoms: '#16161e', mask: 'domino', maskCol: ['#16161e', '#c8ccd4'] }, c: { glove: '#f4f4f4', cuff: '#16161e', shoe: '#0e0e12' } },
          { name: 'Desert Op', o: { style: 5, top: '#d8c49a', trim: '#6a5a3a', bottoms: '#5a4a32' }, c: { glove: '#6a5a3a', cuff: '#d8c49a', shoe: '#6a4a2a' } }],
-    35: [{ name: 'Night Pharaoh', o: { style: 7, top: '#1a1a4a', trim: '#f4c430', bottoms: '#f4f0e0', nemes: [['#9ab0ff', '#3a4ab8', '#14185a'], ['#2a2a3a', '#14141e', '#0a0a10']] }, c: { glove: '#b8743e', cuff: '#f4c430', shoe: '#2a2a3a' } },
+    35: [{ name: 'Night Ruler', o: { style: 7, top: '#1a1a4a', trim: '#f4c430', bottoms: '#f4f0e0', nemes: [['#9ab0ff', '#3a4ab8', '#14185a'], ['#2a2a3a', '#14141e', '#0a0a10']] }, c: { glove: '#b8743e', cuff: '#f4c430', shoe: '#2a2a3a' } },
          { name: 'Sun Robe', o: { style: 7, top: '#ffffff', trim: '#3ac8b8', bottoms: '#f4c430', nemes: [['#fffbe0', '#ffffff', '#d8d0bc'], ['#7affe8', '#3ac8b8', '#1a7a6a']] }, c: { glove: '#b8743e', cuff: '#3ac8b8', shoe: '#c8a060' } }],
     34: [{ name: 'Tartan Punk', o: { style: 3, top: '#c8202e', trim: '#1a1a1e', bottoms: '#1a1a1e', patch: 'star' }, c: { glove: '#1a1a1e', cuff: '#c8202e' } },
          { name: 'Neon Mosh', o: { style: 4, top: '#ff3ad8', trim: '#1a1a1e', bottoms: '#2a2a3a', paint: 'bolt', paintCol: ['#3affe8', '#1a1a1e'] }, c: { glove: '#3affe8', cuff: '#ff3ad8', shoe: '#1a1a1e', sole: '#3affe8' } }],

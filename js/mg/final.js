@@ -4,7 +4,7 @@
   const H = {
     shadowrun: 'Stealth race over 4 levels — first out of the vault wins. DOWN crawls (quiet, fits vents), UP at a dark door hides you. B knocks out a guard from behind, X fires a sleep dart, Y night vision shows traps. Spotted = back to the checkpoint.',
     prankhouse: 'Grab a prank item (A), take it to the spot that shows it and HOLD A to set it (+1). When the grump uses it: +3. His routine is top-left. If he sees you, run or hide (B) — caught = −1.',
-    junglecommandos: '5-zone marathon. Run right, aim with the stick, hold B to fire. Shoot flying capsules for guns: S spread, L laser, F flame, H homing. Each zone has its own dangers and boss: Fortress Gate, Sky Breaker jet, Frost Titan, Magma Serpent, Hive Queen. Final boss hit +5. Hit −1, pit −2. Most points.',
+    junglecommandos: '5-zone marathon. Run right, aim with the stick, hold B to fire. Shoot flying capsules for guns: S spread, L laser, F flame, H homing. Each zone has its own dangers and boss: Fortress Gate, Sky Breaker jet, Frost Titan, Magma Serpent, Hive Monarch. Final boss hit +5. Hit −1, pit −2. Most points.',
     islanddash: 'Race the island. Energy drains — grab fruit. A jumps rocks, fires and pits, B throws your axe at snails and birds. A skateboard is faster and takes one hit. First to the end.',
     harborchase: 'RUNNER: grab stars (+1), punch a ⚙️ crank to drop a sandbag, eat 🥬 then punch the Brute into the sea (+5). BRUTE: catch the Runner (+3); UP/DOWN + A punches through floors, B throws. Roles swap.',
     numclimb: 'Climb and press B on a number to grab it. Step on a sign (+ − × ÷) to use it, then grab another number. Hit the target exactly to win the round.',

@@ -48,7 +48,7 @@
       card: 'Slippery ice · ski troopers · falling icicles · blizzard gusts!' },
     { id: 'lava', name: 'Magma Foundry', boss: 'MAGMA SERPENT', bk: 'worm', hp: 90, seed: 31, o: { step: 55, len: 260, plat: 0.5, pit: 0.75, vents: 5, crushers: 6, belts: true, arenaPits: true, tur: 4 }, ground: ['slug', 'bot', 'slug'], air: ['bat'], hz: ['vent', 'crusher', 'belt'],
       card: 'Lava pits · crushers, fire vents, conveyor belts · fire bats!' },
-    { id: 'hive', name: 'Alien Hive', boss: 'HIVE QUEEN', bk: 'queen', hp: 170, seed: 53, grav: 0.62, o: { step: 70, plat: 1, tiers: true, fixed: 4, fixedKind: 'pod', pit: 0.55, drips: 9, tur: 0 }, ground: ['leaper', 'slug', 'leaper'], air: ['saucer'], hz: ['drip'],
+    { id: 'hive', name: 'Alien Hive', boss: 'HIVE MONARCH', bk: 'queen', hp: 170, seed: 53, grav: 0.62, o: { step: 70, plat: 1, tiers: true, fixed: 4, fixedKind: 'pod', pit: 0.55, drips: 9, tur: 0 }, ground: ['leaper', 'slug', 'leaper'], air: ['saucer'], hz: ['drip'],
       card: 'LOW GRAVITY · acid drips · spore pods, saucers, alien leapers' },
   ];
   const JTHEMES = {
@@ -462,7 +462,7 @@
   MG.def({
     id: 'junglecommandos', name: 'Jungle Commandos', type: 'Marathon', controls: 'Move + aim · A jump · hold B to fire', dur: 0,
     rows: [['stick', 'Run · aim in 8 directions · hold DOWN to lie flat'], ['a', 'Jump (onto ledges, over pits)'], ['b', 'Hold to fire']],
-    how: 'A 5-zone marathon, side by side. Run right, aim with the stick (8 directions, down to lie flat) and hold B to fire. Shoot the flying capsules for new guns: S spread, L laser, F flame, H homing missiles. Every zone plays differently: piranha rivers and bunkers, canyon rockfalls, slippery ice with icicles and blizzards, foundry crushers, vents and conveyor belts, and a low-gravity alien hive with acid drips. Bosses: the Fortress Gate, the Sky Breaker jet, the Frost Titan, the Magma Serpent and the Hive Queen. Hit −1, pit −2; final boss hit +5. Most points after all 5 zones wins.',
+    how: 'A 5-zone marathon, side by side. Run right, aim with the stick (8 directions, down to lie flat) and hold B to fire. Shoot the flying capsules for new guns: S spread, L laser, F flame, H homing missiles. Every zone plays differently: piranha rivers and bunkers, canyon rockfalls, slippery ice with icicles and blizzards, foundry crushers, vents and conveyor belts, and a low-gravity alien hive with acid drips. Bosses: the Fortress Gate, the Sky Breaker jet, the Frost Titan, the Magma Serpent and the Hive Monarch. Hit −1, pit −2; final boss hit +5. Most points after all 5 zones wins.',
     wins: 'Most points after the 5th boss falls.',
     init(m, S) {
       S.p = [0, 1, 2, 3].map(() => ({ pts: 0 }));

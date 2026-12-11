@@ -22,6 +22,11 @@ function createWindow() {
   });
 }
 
+// smooth canvas rendering: use the graphics card even on drivers Chromium is unsure about
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('enable-zero-copy');
+
 Menu.setApplicationMenu(null);
 app.whenReady().then(() => {
   createWindow();

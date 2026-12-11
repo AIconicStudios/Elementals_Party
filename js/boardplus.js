@@ -56,7 +56,7 @@
   BoardBonus.criteria = function (G) {
     const P = G.players, rnd = {}; P.forEach(p => { rnd[p.i] = Math.random(); });
     return [
-      { name: 'Coin Baron', icon: '🪙', desc: 'Most coins at the end', score: p => G.totCoins(p.i), ok: true },
+      { name: 'Coin Tycoon', icon: '🪙', desc: 'Most coins at the end', score: p => G.totCoins(p.i), ok: true },
       { name: 'Minigame Star', icon: '🎮', desc: 'Most minigames won', score: p => p.st.mgWins, ok: true },
       { name: 'Red Space Regular', icon: '🍂', desc: 'Landed on the most red spaces', score: p => p.st.reds, ok: true },
       { name: 'Master Thief', icon: '🏴‍☠️', desc: 'Stole the most in raids', score: p => p.st.stolen, ok: P.some(p => p.st.stolen > 0) },

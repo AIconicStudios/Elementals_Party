@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------- new spaces
 Object.assign(BD.SPACE, {
   pier:     { name: 'Fishing Pier', col: '#4ab8e8', dark: '#1a6a9a', icon: '🎣', desc: 'Cast as often as you dare — every catch is bigger, but the eel can snap the lot.' },
-  comb:     { name: 'Honeycomb', col: '#ffc040', dark: '#b87a10', icon: '🍯', desc: 'Pick honey cells one by one. Find the Queen Bee and you lose this visit\'s honey.' },
+  comb:     { name: 'Honeycomb', col: '#ffc040', dark: '#b87a10', icon: '🍯', desc: 'Pick honey cells one by one. Find the Royal Bee and you lose this visit\'s honey.' },
   zoo:      { name: 'The Zoo', col: '#8a5ad8', dark: '#4a2a8a', icon: '🦖', desc: 'Pass by to feed the beast or buy snares. Land here and it bites — coins, or a STAR when it\'s big.' },
   fountain: { name: 'Wishing Fountain', col: '#7ad8f0', dark: '#2a8aa8', icon: '⛲', desc: 'Toss coins into the shared pot. Every toss raises the chance someone wins it all.' },
   balloon:  { name: 'Hot-Air Balloon', col: '#ff7a8a', dark: '#b83a4a', icon: '🎈', desc: 'Pay 8 coins to fly where you like — unless the wind turns.' },
@@ -481,7 +481,7 @@ Object.assign(BoardGame.prototype, {
       const k = await Board.ask(i, `🍯 Honeycomb — ${got} coins of honey so far`, opts, () => BoardAI.combPick(this, i, open.size, got, opts));
       if (k < 0) break;
       open.add(k); const c = cells[k];
-      if (c === 'queen') { Sfx.bad(); Board.ui.comb.queen = k; await Board.banner('👑🐝 The QUEEN BEE!', got ? `She chases ${p.name} off — all ${got} coins of honey are gone.` : 'She buzzes angrily. Better luck next time!', 1700); got = 0; p.st.bad++; break; }
+      if (c === 'queen') { Sfx.bad(); Board.ui.comb.queen = k; await Board.banner('👑🐝 The ROYAL BEE!', got ? `It chases ${p.name} off — all ${got} coins of honey are gone.` : 'It buzzes angrily. Better luck next time!', 1700); got = 0; p.st.bad++; break; }
       if (c === 'jelly') { got += 8; Sfx.star(); Board.float(i, '👑 Royal jelly +8', '#ffe680'); } else { got += c; Sfx.coin(); Board.float(i, `🍯 +${c}`, '#ffd34d'); }
       if (open.size >= 8) break;
     }

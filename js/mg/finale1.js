@@ -1,7 +1,6 @@
 'use strict';
-// SHOWDOWN GAMES: ten arena minigames that each run in three escalating acts (the last act scores
-// double), inside a stadium with a cheering crowd, sweeping spotlights and act banners.
-// Crown Clash, Dragon's Hoard, Storm Island, Bumper Derby and Starfall are here; the rest are in finale2.js.
+// SHOWDOWN GAMES: arena minigames that run in three escalating acts (the last act scores double),
+// inside a stadium with a cheering crowd, sweeping spotlights and act banners: Crown Clash and Bumper Derby.
 
 const FIN = {
   DUR: 66, AT: [0, 22, 44],
@@ -58,13 +57,13 @@ const FIN = {
 FIN.def({
   id: 'fin_crown', name: 'Crown Clash', controls: 'Move + A to dash',
   rows: [['stick', 'Run'], ['a', 'Dash shove (steals the crown)']],
-  how: 'Three acts! ACT 1 Gem Rush: grab the gems. ACT 2 King of the Hill: stand in the glowing ring ALONE to score every second. ACT 3 The Big Crown: wear the crown to score fast — dash into whoever has it to steal it. Act 3 scores double!',
+  how: 'Three acts! ACT 1 Gem Rush: grab the gems. ACT 2 Star Catch: stars fall from the sky — stand on a landing shadow to catch them (gold = 3). ACT 3 The Big Crown: wear the crown to score fast — dash into whoever has it to steal it. Act 3 scores double!',
   wins: 'Most points after three acts.',
-  ACTS: [{ n: '💎 Gem Rush', tip: 'Grab the gems — gold ones are worth 3' }, { n: '⭕ King of the Hill', tip: 'Stand in the ring alone to score' }, { n: '👑 The Big Crown', tip: 'Wear the crown! Dash into the wearer to steal it' }],
+  ACTS: [{ n: '💎 Gem Rush', tip: 'Grab the gems — gold ones are worth 3' }, { n: '🌠 Star Catch', tip: 'Stand on a shadow to catch the falling star' }, { n: '👑 The Big Crown', tip: 'Wear the crown! Dash into the wearer to steal it' }],
   init(m, S) {
     S.b = m.players.map((p, i) => Object.assign(MGH.body(260 + i * 250, 420, 22), { cd: 0, dash: 0, stun: 0 }));
     S.pts = [0, 0, 0, 0]; S.gems = []; for (let k = 0; k < 10; k++) this.gem(S);
-    S.ring = { x: 640, y: 410, r: 130, tx: 640, ty: 410 }; S.tick = 0; S.crown = { who: -1, x: 640, y: 410, lock: 0 };
+    S.stars = []; S.sp = 0; S.tick = 0; S.crown = { who: -1, x: 640, y: 410, lock: 0 };
   },
   gem(S) { S.gems.push({ x: R.range(90, 1190), y: R.range(150, 680), gold: Math.random() < 0.15, t: R.range(0, 6) }); },
   update(m, S, dt) {
@@ -82,10 +81,11 @@ FIN.def({
       S.gems = S.gems.filter(gm => { gm.t += dt; for (let i = 0; i < 4; i++) { const b = S.b[i]; if (Math.hypot(gm.x - b.x, gm.y - b.y) < 34) { const v = gm.gold ? 3 : 1; S.pts[i] += v; Sfx.coin(); MGH.pop(`+${v}`, gm.x, gm.y - 20, m.players[i].color, 22); return false; } } return true; });
       while (S.gems.length < 10) this.gem(S);
     } else if (act === 1) {
-      const Rg = S.ring; Rg.r = Math.max(70, 140 - S.actT * 2.2);
-      if (Math.hypot(Rg.tx - Rg.x, Rg.ty - Rg.y) < 8) { Rg.tx = R.range(220, 1060); Rg.ty = R.range(220, 600); }
-      const dx = Rg.tx - Rg.x, dy = Rg.ty - Rg.y, d = Math.hypot(dx, dy) || 1; Rg.x += dx / d * 55 * dt; Rg.y += dy / d * 55 * dt;
-      S.tick += dt; if (S.tick >= 1) { S.tick = 0; const inn = [0, 1, 2, 3].filter(i => Math.hypot(S.b[i].x - Rg.x, S.b[i].y - Rg.y) < Rg.r); if (inn.length === 1) { S.pts[inn[0]] += 1; Sfx.coin(); MGH.pop('+1', S.b[inn[0]].x, S.b[inn[0]].y - 60, m.players[inn[0]].color, 22); } }
+      S.sp -= dt; if (S.sp <= 0) { S.sp = R.range(0.3, 0.55); S.stars.push({ x: R.range(110, 1170), y: R.range(170, 660), t: 0, T: R.range(1.2, 1.7), gold: Math.random() < 0.18 }); }
+      S.stars = S.stars.filter(st => { st.t += dt; if (st.t < st.T) return true;
+        let w = -1, wd = 48; S.b.forEach((b, i) => { const d = Math.hypot(b.x - st.x, b.y - st.y); if (d < wd) { wd = d; w = i; } });
+        if (w >= 0) { const v = st.gold ? 3 : 1; S.pts[w] += v; Sfx.coin(); MGH.pop(`+${v}`, st.x, st.y - 40, m.players[w].color, 22); } else MGH.burst && MGH.burst(st.x, st.y, '#ffe680', 8);
+        return false; });
     } else {
       const C = S.crown; C.lock -= dt;
       if (C.who < 0) { S.b.forEach((b, i) => { if (C.who < 0 && Math.hypot(b.x - C.x, b.y - C.y) < 40) { C.who = i; C.lock = 0.8; Sfx.star && Sfx.star(); } }); }
@@ -95,7 +95,7 @@ FIN.def({
   bot(m, S, i, dt) {
     const v = m.vin[i], b = S.b[i]; v.a = false; v.ax = v.ay = 0; if (b.stun > 0) return;
     if (S.act === 0) { let best = null, bs = -1e9; S.gems.forEach(gm => { const s = (gm.gold ? 260 : 100) - Math.hypot(gm.x - b.x, gm.y - b.y) - S.b.some((o, j) => j !== i && Math.hypot(o.x - gm.x, o.y - gm.y) < Math.hypot(b.x - gm.x, b.y - gm.y) * 0.6) * 120; if (s > bs) { bs = s; best = gm; } }); if (best) FIN.to(v, b, best.x, best.y); }
-    else if (S.act === 1) { const Rg = S.ring; FIN.to(v, b, Rg.x + Math.cos(i * 1.6) * Rg.r * 0.4, Rg.y + Math.sin(i * 1.6) * Rg.r * 0.4); const o = MGH.nearest(b, S.b); if (o && b.cd <= 0 && Math.hypot(o.x - b.x, o.y - b.y) < 110 && Math.random() < 0.05) { b.face = { x: (o.x - b.x) / Math.hypot(o.x - b.x, o.y - b.y), y: (o.y - b.y) / Math.hypot(o.x - b.x, o.y - b.y) }; v.a = true; } }
+    else if (S.act === 1) { let best = null, bs = -1e9; S.stars.forEach(st => { const d = Math.hypot(st.x - b.x, st.y - b.y), left = st.T - st.t; if (d / 330 > left + 0.15) return; const s2 = (st.gold ? 3 : 1) * 100 - d * 0.35 - left * 30 + (i * 37 % 20); if (s2 > bs) { bs = s2; best = st; } }); if (best) FIN.to(v, b, best.x, best.y); }
     else { const C = S.crown; if (C.who === i) { const o = MGH.nearest(b, S.b); if (o) { const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy) || 1; let tx = b.x + dx / d * 200, ty = b.y + dy / d * 200; tx += (640 - tx) * 0.25; ty += (410 - ty) * 0.25; FIN.to(v, b, tx, ty); } }
       else { const tx = C.who < 0 ? C.x : S.b[C.who].x, ty = C.who < 0 ? C.y : S.b[C.who].y; FIN.to(v, b, tx, ty); const d = Math.hypot(tx - b.x, ty - b.y); if (C.who >= 0 && d < 140 && b.cd <= 0 && Math.random() < 0.15) { b.face = { x: (tx - b.x) / d, y: (ty - b.y) / d }; v.a = true; } } }
   },
@@ -109,7 +109,8 @@ FIN.def({
     });
     FIN.lights(g, m, S);
     if (S.act === 0) S.gems.forEach(gm => MGH.gem(g, gm.x, gm.y, gm.gold ? 15 : 11, gm.gold ? '#ffd34d' : ['#5fd8ff', '#ff6ab8', '#7cf06a'][Math.floor(gm.t) % 3 === 0 ? 0 : 1], gm.t));
-    if (S.act === 1) { const Rg = S.ring, pul = Math.sin(m.t * 6) * 4; g.fillStyle = 'rgba(255,211,77,0.16)'; g.beginPath(); g.arc(Rg.x, Rg.y, Rg.r, 0, 7); g.fill(); g.strokeStyle = '#ffd34d'; g.lineWidth = 6 + pul * 0.5; g.setLineDash([18, 12]); g.lineDashOffset = -m.t * 60; g.beginPath(); g.arc(Rg.x, Rg.y, Rg.r, 0, 7); g.stroke(); g.setLineDash([]); MGH.text(g, '⭕', Rg.x, Rg.y + 10, 26, '#fff', 'center'); }
+    if (S.act === 1) S.stars.forEach(st => { const k = st.t / st.T, r = 18 + k * 28; g.fillStyle = `rgba(0,0,0,${0.15 + k * 0.3})`; g.beginPath(); g.ellipse(st.x, st.y, r * 1.3, r * 0.5, 0, 0, 7); g.fill(); g.strokeStyle = st.gold ? '#ffd34d' : 'rgba(255,255,255,0.6)'; g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.ellipse(st.x, st.y, 60, 23, 0, 0, 7); g.stroke(); g.setLineDash([]);
+      const sy = st.y - (1 - k) * 520; MGH.glow(g, st.x, sy, st.gold ? 46 : 32, st.gold ? 'rgba(255,220,90,0.7)' : 'rgba(170,220,255,0.6)'); MGH.star(g, st.x, sy, st.gold ? 18 : 13, st.gold ? '#ffd34d' : '#e8f4ff'); });
     const ents = S.b.map((b, i) => ({ y: b.y, f: () => { if (b.dash > 0) MGH.glow(g, b.x, b.y, 44, m.players[i].color); FIN.body(g, m, S, i, b); if (S.crown.who === i) { MGH.glow(g, b.x, b.y - 84, 30, 'rgba(255,220,90,0.7)'); FIN.crown(g, b.x, b.y - 86, m.t); } } }));
     if (S.act === 2 && S.crown.who < 0) ents.push({ y: S.crown.y, f: () => { MGH.glow(g, S.crown.x, S.crown.y, 60, 'rgba(255,220,90,0.7)'); g.save(); g.translate(S.crown.x, S.crown.y); g.scale(1.8, 1.8); FIN.crown(g, 0, 0, m.t); g.restore(); } });
     P27.sortDraw(ents);
@@ -117,173 +118,6 @@ FIN.def({
   },
 });
 
-// ======================================================================== 2. DRAGON'S HOARD
-FIN.def({
-  id: 'fin_dragon', name: "Dragon's Hoard", controls: 'Move + A to dash',
-  rows: [['stick', 'Sneak, grab coins (carry 3), bank them at your nest'], ['a', 'Dash']],
-  how: 'A dragon sleeps on a mountain of gold! Grab coins (carry up to 3) and bank them at YOUR corner nest. ACT 1: when its eye opens, FREEZE — anyone moving drops their coins. ACT 2: it sweeps fire breath round the cave — dodge the flames. ACT 3: it takes to the air and hunts the leader with fireballs — banked coins count double!',
-  wins: 'Most coins banked.',
-  ACTS: [{ n: '😴 Tiptoe', tip: 'Eye opening? FREEZE or drop your coins' }, { n: '🔥 Fire Breath', tip: 'Dodge the sweeping flames' }, { n: '🐉 Take-off!', tip: 'Fireballs rain on the leader — banking counts ×2' }],
-  NEST: [[90, 170], [1190, 170], [90, 660], [1190, 660]], DX: 640, DY: 400,
-  init(m, S) {
-    S.b = m.players.map((p, i) => Object.assign(MGH.body(this.NEST[i][0] + (i % 2 ? -60 : 60), this.NEST[i][1], 22), { cd: 0, dash: 0, stun: 0, bag: 0 }));
-    S.pts = [0, 0, 0, 0]; S.coins = []; for (let k = 0; k < 14; k++) this.coin(S);
-    S.eye = { st: 'shut', t: R.range(3, 5) }; S.breath = { a: 0, on: 0, t: 4, dir: 1 }; S.fly = { x: this.DX, y: this.DY - 40, tgt: -1 }; S.balls = []; S.ballT = 2;
-  },
-  coin(S) { const a = R.range(0, 7), r = R.range(110, 300); S.coins.push({ x: this.DX + Math.cos(a) * r * 1.5, y: clamp(this.DY + Math.sin(a) * r, 140, 690), t: R.range(0, 6) }); },
-  drop(m, S, i, why) { const b = S.b[i]; if (!b.bag) return; for (let k = 0; k < b.bag; k++) { const a = R.range(0, 7); S.coins.push({ x: clamp(b.x + Math.cos(a) * 50, 60, 1220), y: clamp(b.y + Math.sin(a) * 40, 130, 690), t: 0 }); } MGH.pop(why, b.x, b.y - 70, '#ff9a6a', 22); b.bag = 0; Sfx.bad && Sfx.bad(); },
-  update(m, S, dt) {
-    const act = FIN.acts(m, S, dt, this.ACTS), mul = FIN.mult(S);
-    // the dragon's eye (all acts, but mostly act 1)
-    const E = S.eye; E.t -= dt;
-    if (E.st === 'shut' && E.t <= 0) { E.st = 'warn'; E.t = 1.0; Sfx.tone(220, 0.4, 'sawtooth', 0.04, 160); }
-    else if (E.st === 'warn' && E.t <= 0) { E.st = 'open'; E.t = act === 0 ? 1.8 : 1.2; }
-    else if (E.st === 'open') { S.b.forEach((b, i) => { if (b.bag && Math.hypot(b.vx, b.vy) > 70 && Math.hypot(b.x - this.NEST[i][0], b.y - this.NEST[i][1]) > 90) this.drop(m, S, i, 'spotted!'); }); if (E.t <= 0) { E.st = 'shut'; E.t = act === 0 ? R.range(3, 5.5) : R.range(6, 9); } }
-    // fire breath (act 2)
-    const B = S.breath; if (act === 1) { B.t -= dt; if (B.on <= 0 && B.t <= 0) { B.on = 3.2; B.a = R.range(0, 7); B.dir = R.pick([-1, 1]); Sfx.whoosh(); } if (B.on > 0) { B.on -= dt; B.a += B.dir * 1.15 * dt; if (B.on <= 0) B.t = R.range(1.2, 2.4);
-      S.b.forEach((b, i) => { const dx = b.x - this.DX, dy = (b.y - this.DY) * 1.5, d = Math.hypot(dx, dy), da = Math.atan2(dy, dx) - B.a, w = Math.atan2(Math.sin(da), Math.cos(da)); if (b.stun <= 0 && d > 80 && d < 620 && Math.abs(w) < 0.16) { b.stun = 1; this.drop(m, S, i, '🔥 singed!'); MGH.burst(b.x, b.y, ['#ffd34d', '#ff6a2a'], 12); } }); } }
-    // flying hunt (act 3)
-    if (act === 2) { const lead = FIN.leader(S), tg = lead >= 0 ? S.b[lead] : S.b[Math.floor(m.t / 5) % 4]; S.fly.x += (tg.x - S.fly.x) * 0.9 * dt; S.fly.y += (tg.y - 120 - S.fly.y) * 0.9 * dt;
-      S.ballT -= dt; if (S.ballT <= 0) { S.ballT = 1.1; S.balls.push({ x: tg.x + R.range(-60, 60), y: tg.y + R.range(-40, 40), t: 0 }); } }
-    S.balls = S.balls.filter(f => { f.t += dt; if (f.t >= 1.2) { MGH.burst(f.x, f.y, ['#ffd34d', '#ff6a2a', '#ff3a1a'], 16); Sfx.thud(); MGH.shake(3); S.b.forEach((b, i) => { if (Math.hypot(b.x - f.x, b.y - f.y) < 60 && b.stun <= 0) { b.stun = 1; this.drop(m, S, i, 'boom!'); } }); return false; } return true; });
-    S.b.forEach((b, i) => {
-      b.cd -= dt; b.dash -= dt; b.stun -= dt;
-      const ax = b.stun > 0 ? { x: 0, y: 0 } : m.axis(i); MGH.steer(b, ax.x, ax.y, dt, 2300, b.dash > 0 ? 600 : 310 - b.bag * 25, b.dash > 0 ? 2 : 7);
-      if (b.stun <= 0 && m.pressed(i, 'a') && b.cd <= 0) { b.cd = 1.4; b.dash = 0.2; b.vx += b.face.x * 480; b.vy += b.face.y * 480; Sfx.whoosh(); }
-      MGH.integrate(b, dt, 30, 110, 1250, 710);
-      // the hoard mound blocks the middle
-      const dx = b.x - this.DX, dy = (b.y - this.DY) * 1.4, d = Math.hypot(dx, dy); if (d < 92) { b.x = this.DX + dx / (d || 1) * 92; b.y = this.DY + dy / (d || 1) * 92 / 1.4; }
-      if (b.bag < 3) S.coins = S.coins.filter(c => { if (b.bag < 3 && Math.hypot(c.x - b.x, c.y - b.y) < 32) { b.bag++; Sfx.coin(); return false; } return true; });
-      const N = this.NEST[i]; if (b.bag && Math.hypot(b.x - N[0], b.y - N[1]) < 70) { const v = b.bag * mul; S.pts[i] += v; MGH.pop(`+${v}`, N[0], N[1] - 60, m.players[i].color, 26); MGH.burst(N[0], N[1], ['#ffd34d', '#fff'], 14); b.bag = 0; Sfx.coin(); }
-    });
-    MGH.collide(S.b, 0.7);
-    S.coins.forEach(c => { c.t += dt; }); while (S.coins.length < 12) this.coin(S);
-  },
-  bot(m, S, i, dt) {
-    const v = m.vin[i], b = S.b[i]; v.a = false; v.ax = v.ay = 0; if (b.stun > 0) return;
-    const E = S.eye, N = this.NEST[i]; if ((E.st === 'open' || (E.st === 'warn' && E.t < 0.4)) && b.bag && Math.hypot(b.x - N[0], b.y - N[1]) > 90) return; // freeze
-    let tx, ty; if (b.bag >= 3 || (b.bag && (S.act === 2 || m.t > FIN.DUR - 6))) { tx = N[0]; ty = N[1]; }
-    else { let best = null, bs = -1e9; S.coins.forEach(c => { const s = -Math.hypot(c.x - b.x, c.y - b.y) - Math.hypot(c.x - N[0], c.y - N[1]) * 0.3; if (s > bs) { bs = s; best = c; } }); if (best) { tx = best.x; ty = best.y; } else { tx = N[0]; ty = N[1]; } }
-    FIN.to(v, b, tx, ty);
-    // dodge breath and fireballs
-    const B = S.breath; if (B.on > 0) { const dx = b.x - this.DX, dy = (b.y - this.DY) * 1.5, ang = Math.atan2(dy, dx), w = Math.atan2(Math.sin(ang - B.a), Math.cos(ang - B.a)); if (Math.abs(w) < 0.6 && w * B.dir < 0) { v.ax = -Math.sin(ang) * B.dir; v.ay = Math.cos(ang) * B.dir; } }
-    S.balls.forEach(f => { const dx = b.x - f.x, dy = b.y - f.y, d = Math.hypot(dx, dy); if (d < 90 && f.t > 0.4) { v.ax = dx / (d || 1); v.ay = dy / (d || 1); if (b.cd <= 0 && d < 60) { b.face = { x: v.ax, y: v.ay }; v.a = true; } } });
-  },
-  hud(m, S, i) { return FIN.hud(S, i, S.b[i].bag ? ` · 🪙${S.b[i].bag}` : ''); },
-  draw(m, S, g) {
-    const E = S.eye, act = S.act || 0;
-    FIN.stadium(g, m, S, () => {
-      // a cave lit by the gold
-      g.fillStyle = MGH.grad(g, 100, 720, ['#3a2418', '#2a1810', '#1a0e08']); g.fillRect(0, 102, 1280, 618);
-      for (let k = 0; k < 26; k++) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(MGH.hash(k) * 1280, 130 + MGH.hash(k + 9) * 580, 30 + MGH.hash(k + 3) * 50, 12 + MGH.hash(k + 4) * 14, 0, 0, 7); g.fill(); }
-      MGH.glow(g, this.DX, this.DY, 420, 'rgba(255,190,70,0.28)');
-      this.NEST.forEach(([x, y], i) => { g.fillStyle = '#6a4a22'; g.beginPath(); g.ellipse(x, y + 8, 70, 30, 0, 0, 7); g.fill(); g.strokeStyle = '#a87a3a'; g.lineWidth = 6; for (let q = 0; q < 6; q++) { g.beginPath(); g.ellipse(x, y + 4, 62 - q * 2, 24, q * 0.3, 0.2, 2.6); g.stroke(); } g.fillStyle = m.players[i].color; g.beginPath(); g.ellipse(x, y, 46, 18, 0, 0, 7); g.fill(); MGH.text(g, '🪺', x, y + 8, 26, '#fff', 'center'); MGH.text(g, String(S.pts[i]), x, y - 30, 22, '#ffe680', 'center', 'bold'); });
-    });
-    FIN.lights(g, m, S);
-    // fire breath cone
-    if (S.breath.on > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.translate(this.DX, this.DY); g.scale(1, 1 / 1.5); for (let q = 0; q < 3; q++) { const w = 0.16 + q * 0.04, gr = g.createRadialGradient(0, 0, 60, 0, 0, 620); gr.addColorStop(0, `rgba(255,${200 - q * 60},80,0.55)`); gr.addColorStop(1, 'rgba(255,60,20,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 620, S.breath.a - w + Math.sin(m.t * 30 + q) * 0.02, S.breath.a + w); g.closePath(); g.fill(); } g.restore(); }
-    const ents = [];
-    S.coins.forEach(c => ents.push({ y: c.y, f: () => MGH.coin(g, c.x, c.y, 10, c.t) }));
-    // the hoard and the dragon (on the ground in acts 1-2)
-    ents.push({ y: this.DY + 30, f: () => {
-      for (let k = 0; k < 40; k++) { const a = k * 2.4, r = (k % 7) * 12; MGH.coin(g, this.DX + Math.cos(a) * r * 1.4, this.DY + 30 + Math.sin(a) * r * 0.5 - (6 - k % 7) * 5, 9, m.t + k); }
-      if (act < 2) this.dragon(g, this.DX, this.DY - 10, 1, m.t, E.st, S.breath);
-    } });
-    S.b.forEach((b, i) => ents.push({ y: b.y, f: () => { if (b.dash > 0) MGH.glow(g, b.x, b.y, 40, m.players[i].color); FIN.body(g, m, S, i, b, '', b.stun > 0 ? 'dizzy' : (E.st === 'open' && b.bag) ? 'scared' : null); for (let k = 0; k < b.bag; k++) MGH.coin(g, b.x - 12 + k * 12, b.y - 70 - k * 3, 8, m.t); } }));
-    P27.sortDraw(ents);
-    S.balls.forEach(f => { const k = f.t / 1.2; g.strokeStyle = `rgba(255,80,40,${0.4 + k * 0.5})`; g.lineWidth = 3; g.beginPath(); g.arc(f.x, f.y, 60 * (1.2 - k * 0.4), 0, 7); g.stroke(); MGH.fireball(g, f.x + (1 - k) * 80, f.y - (1 - k) * 420, 14 + k * 6, m.t, -0.2, 1); });
-    if (act === 2) { MGH.shadow(g, S.fly.x, S.fly.y + 160, 110, 0.25); this.dragon(g, S.fly.x, S.fly.y, 0.9, m.t, 'open', null, true); }
-    if (E.st === 'warn') MGH.label(g, '👁️ The eye is opening…', 640, 140, 22, '#ffe680');
-    if (E.st === 'open') MGH.label(g, '👁️ FREEZE!', 640, 140, 26, '#ff8a6a');
-    FIN.banner(g, m, S); FIN.countdown(g, m);
-  },
-  dragon(g, x, y, s, t, eye, B, flying) {
-    g.save(); g.translate(x, y); g.scale(s, s);
-    const body = '#3aa86a', dark = '#1e6a3e', belly = '#e8d890', fl = flying ? Math.sin(t * 8) : 0;
-    // wings
-    [-1, 1].forEach(d => { g.fillStyle = 'rgba(30,90,60,0.92)'; g.beginPath(); g.moveTo(d * 30, -20); g.quadraticCurveTo(d * (120 + fl * 20), -120 - fl * 40, d * (190 + fl * 30), -40 - fl * 50); g.quadraticCurveTo(d * 140, -40, d * 150, 0); g.quadraticCurveTo(d * 100, -10, d * 90, 20); g.quadraticCurveTo(d * 60, 0, d * 30, 10); g.closePath(); g.fill(); g.strokeStyle = dark; g.lineWidth = 3; g.stroke(); });
-    // tail
-    g.strokeStyle = body; g.lineWidth = 22; g.lineCap = 'round'; g.beginPath(); g.moveTo(-30, 40); g.quadraticCurveTo(-110, 70 + Math.sin(t * 2) * 10, -150, 30); g.stroke(); g.fillStyle = dark; g.beginPath(); g.moveTo(-160, 20); g.lineTo(-140, 40); g.lineTo(-170, 46); g.fill();
-    // body
-    g.fillStyle = body; g.beginPath(); g.ellipse(0, 30, 80, 55, 0, 0, 7); g.fill(); g.fillStyle = belly; g.beginPath(); g.ellipse(10, 46, 50, 32, 0, 0, 7); g.fill();
-    for (let k = 0; k < 5; k++) { g.fillStyle = '#e8a030'; g.beginPath(); g.moveTo(-50 + k * 22, -12); g.lineTo(-40 + k * 22, -34); g.lineTo(-30 + k * 22, -12); g.fill(); }
-    // head
-    const hx = 70, hy = -20 + (eye === 'shut' ? Math.sin(t * 1.5) * 3 : 0);
-    g.fillStyle = body; g.beginPath(); g.ellipse(hx, hy, 46, 34, 0.1, 0, 7); g.fill(); g.beginPath(); g.ellipse(hx + 40, hy + 12, 30, 20, 0.1, 0, 7); g.fill();
-    g.fillStyle = '#f0e0a0'; g.beginPath(); g.moveTo(hx - 20, hy - 26); g.lineTo(hx - 34, hy - 58); g.lineTo(hx - 6, hy - 30); g.fill(); g.beginPath(); g.moveTo(hx + 6, hy - 30); g.lineTo(hx + 2, hy - 64); g.lineTo(hx + 20, hy - 30); g.fill();
-    g.fillStyle = dark; g.beginPath(); g.arc(hx + 58, hy + 8, 3, 0, 7); g.arc(hx + 50, hy + 6, 3, 0, 7); g.fill();
-    if (eye === 'shut') { g.strokeStyle = dark; g.lineWidth = 4; g.beginPath(); g.arc(hx + 6, hy - 4, 10, 0.2, Math.PI - 0.2); g.stroke(); if (!flying) for (let q = 0; q < 3; q++) { const ph = (t * 0.6 + q / 3) % 1; MGH.text(g, 'z', hx + 50 + ph * 40, hy - 40 - ph * 60, 16 + ph * 14, `rgba(255,255,255,${1 - ph})`, 'center', 'bold'); } }
-    else { const w = eye === 'warn' ? 4 : 12; g.fillStyle = '#ffe14d'; g.beginPath(); g.ellipse(hx + 6, hy - 6, 13, w, 0, 0, 7); g.fill(); g.fillStyle = '#1a0a00'; g.beginPath(); g.ellipse(hx + 8, hy - 6, 3, w * 0.9, 0, 0, 7); g.fill(); if (eye === 'open') MGH.glow(g, hx + 6, hy - 6, 30, 'rgba(255,220,60,0.6)'); }
-    if (B && B.on > 0) { MGH.glow(g, hx + 70, hy + 14, 50, 'rgba(255,160,40,0.8)'); }
-    g.restore();
-  },
-});
-
-// ======================================================================== 3. STORM ISLAND
-FIN.def({
-  id: 'fin_storm', name: 'Storm Island', controls: 'Move + A to dash',
-  rows: [['stick', 'Run round the island'], ['a', 'Dash']],
-  how: 'A storm closes in on a tiny island! Grab supply crates (golden = 3). Outside the storm ring you lose a point every second, so keep moving with the safe zone. ACT 2: lightning strikes where the warning circles glow. ACT 3: giant waves wash across the island — and rescue flares are worth 5 (double in act 3)!',
-  wins: 'Most points when the storm passes.',
-  ACTS: [{ n: '📦 Supply Drop', tip: 'Grab crates — stay inside the safe ring' }, { n: '⚡ Lightning', tip: 'Dodge the glowing strike circles' }, { n: '🌊 Tidal Waves', tip: 'Waves sweep across — flares are worth 5!' }],
-  CX: 640, CY: 410,
-  init(m, S) {
-    S.b = m.players.map((p, i) => Object.assign(MGH.body(this.CX + Math.cos(i * 1.57) * 160, this.CY + Math.sin(i * 1.57) * 110, 22), { cd: 0, dash: 0, stun: 0, out: 0 }));
-    S.pts = [0, 0, 0, 0]; S.crates = []; for (let k = 0; k < 6; k++) this.crate(S);
-    S.safe = { x: this.CX, y: this.CY, r: 420, tx: this.CX, ty: this.CY }; S.bolts = []; S.boltT = 2; S.waves = []; S.waveT = 3; S.rain = [];
-  },
-  crate(S, flare) { const Z = S.safe, a = R.range(0, 7), r = R.range(0, Math.max(60, (Z ? Z.r : 400) - 50)); S.crates.push({ x: clamp((Z ? Z.x : this.CX) + Math.cos(a) * r, 80, 1200), y: clamp((Z ? Z.y : this.CY) + Math.sin(a) * r * 0.7, 140, 690), gold: Math.random() < 0.15, flare: !!flare, t: 0 }); },
-  update(m, S, dt) {
-    const act = FIN.acts(m, S, dt, this.ACTS), mul = FIN.mult(S), Z = S.safe;
-    Z.r = Math.max(150, 420 - m.t * 3.4); if (Math.hypot(Z.tx - Z.x, Z.ty - Z.y) < 6) { Z.tx = this.CX + R.range(-220, 220); Z.ty = this.CY + R.range(-120, 120); } const zx = Z.tx - Z.x, zy = Z.ty - Z.y, zd = Math.hypot(zx, zy) || 1; Z.x += zx / zd * 26 * dt; Z.y += zy / zd * 26 * dt;
-    if (act >= 1) { S.boltT -= dt; if (S.boltT <= 0) { S.boltT = act === 2 ? 1.6 : 1.0; const tgt = R.pick(S.b); S.bolts.push({ x: tgt.x + R.range(-90, 90), y: tgt.y + R.range(-60, 60), t: 0 }); } }
-    S.bolts = S.bolts.filter(B => { B.t += dt; if (B.t >= 1.1 && !B.hit) { B.hit = true; Sfx.thud(); MGH.shake(5); MGH.burst(B.x, B.y, ['#fff', '#9adfff', '#ffe680'], 18); S.b.forEach((b, i) => { if (Math.hypot(b.x - B.x, b.y - B.y) < 62 && b.stun <= 0) { b.stun = 1.2; const l = Math.min(2, S.pts[i]); S.pts[i] -= l; MGH.pop(l ? `⚡ −${l}` : '⚡', b.x, b.y - 70, '#9adfff', 24); } }); } return B.t < 1.4; });
-    if (act === 2) { S.waveT -= dt; if (S.waveT <= 0) { S.waveT = 4.2; const fromL = Math.random() < 0.5; S.waves.push({ x: fromL ? -60 : 1340, dir: fromL ? 1 : -1, gap: R.range(200, 600) }); this.crate(S, true); } }
-    S.waves = S.waves.filter(W => { W.x += W.dir * 260 * dt; S.b.forEach(b => { if (Math.abs(b.x - W.x) < 40 && Math.abs(b.y - W.gap) > 70) { b.vx += W.dir * 900 * dt * 4; } }); return W.x > -100 && W.x < 1380; });
-    S.b.forEach((b, i) => {
-      b.cd -= dt; b.dash -= dt; b.stun -= dt;
-      const outside = Math.hypot(b.x - Z.x, (b.y - Z.y) / 0.7) > Z.r, ax = b.stun > 0 ? { x: 0, y: 0 } : m.axis(i);
-      MGH.steer(b, ax.x, ax.y, dt, 2200, b.dash > 0 ? 620 : outside ? 220 : 320, b.dash > 0 ? 2 : 6);
-      if (b.stun <= 0 && m.pressed(i, 'a') && b.cd <= 0) { b.cd = 1.2; b.dash = 0.2; b.vx += b.face.x * 500; b.vy += b.face.y * 500; Sfx.whoosh(); }
-      MGH.integrate(b, dt, 40, 120, 1240, 705);
-      if (outside) { b.out += dt; if (b.out >= 1) { b.out = 0; if (S.pts[i] > 0) { S.pts[i]--; MGH.pop('−1 🌀', b.x, b.y - 70, '#9adfff', 20); } } } else b.out = 0;
-      S.crates = S.crates.filter(c => { if (Math.hypot(c.x - b.x, c.y - b.y) < 36) { const v = (c.flare ? 5 : c.gold ? 3 : 1) * mul; S.pts[i] += v; Sfx.coin(); MGH.pop(`+${v}`, c.x, c.y - 30, m.players[i].color, 24); return false; } return true; });
-    });
-    MGH.collide(S.b, 0.8);
-    S.crates.forEach(c => { c.t += dt; }); S.crT = (S.crT || 0) - dt; if (S.crT <= 0 && S.crates.filter(c => !c.flare).length < 5) { S.crT = 0.9; this.crate(S); }
-    S.crates = S.crates.filter(c => c.flare || Math.hypot(c.x - Z.x, (c.y - Z.y) / 0.7) < Z.r + 30 || c.t < 3);
-  },
-  bot(m, S, i, dt) {
-    const v = m.vin[i], b = S.b[i], Z = S.safe; v.a = false; v.ax = v.ay = 0; if (b.stun > 0) return;
-    let best = null, bs = -1e9; S.crates.forEach(c => { const inside = Math.hypot(c.x - Z.x, (c.y - Z.y) / 0.7) < Z.r - 20; const s = (c.flare ? 500 : c.gold ? 220 : 100) - Math.hypot(c.x - b.x, c.y - b.y) - (inside ? 0 : 400); if (s > bs) { bs = s; best = c; } });
-    if (best) FIN.to(v, b, best.x, best.y); else FIN.to(v, b, Z.x, Z.y);
-    if (Math.hypot(b.x - Z.x, (b.y - Z.y) / 0.7) > Z.r - 30) FIN.to(v, b, Z.x, Z.y);
-    S.bolts.forEach(B => { if (B.hit) return; const dx = b.x - B.x, dy = b.y - B.y, d = Math.hypot(dx, dy); if (d < 90) { v.ax = dx / (d || 1); v.ay = dy / (d || 1); if (B.t > 0.8 && b.cd <= 0) { b.face = { x: v.ax, y: v.ay }; v.a = true; } } });
-    S.waves.forEach(W => { if (Math.abs(b.x - W.x) < 220 && (W.x - b.x) * W.dir < 0) { v.ay = Math.sign(W.gap - b.y) || 1; } });
-  },
-  draw(m, S, g) {
-    const Z = S.safe;
-    FIN.stadium(g, m, S, () => {
-      g.fillStyle = MGH.grad(g, 100, 720, ['#1a4a7a', '#0e2a5a']); g.fillRect(0, 102, 1280, 618);
-      for (let k = 0; k < 30; k++) { const x = (k * 97 + m.t * 40) % 1340 - 30, y = 120 + (k * 53) % 590; g.strokeStyle = 'rgba(255,255,255,0.15)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 12, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
-      // the island
-      g.fillStyle = '#e8d090'; g.beginPath(); g.ellipse(this.CX, this.CY + 8, 560, 300, 0, 0, 7); g.fill(); g.fillStyle = '#7ac85a'; g.beginPath(); g.ellipse(this.CX, this.CY, 520, 270, 0, 0, 7); g.fill();
-      for (let k = 0; k < 12; k++) { const a = k / 12 * 6.28, x = this.CX + Math.cos(a) * 470, y = this.CY + Math.sin(a) * 240; g.fillStyle = '#5aa84a'; g.beginPath(); g.arc(x, y, 18, 0, 7); g.fill(); }
-      [[-340, -120], [360, 110], [-200, 170], [260, -150]].forEach(([dx, dy], k) => { const x = this.CX + dx, y = this.CY + dy, sw = Math.sin(m.t * 3 + k) * (0.1 + (S.act || 0) * 0.08); g.strokeStyle = '#8a5a2a'; g.lineWidth = 8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 10, y - 40, x + sw * 120, y - 80); g.stroke(); for (let q = 0; q < 5; q++) { g.strokeStyle = '#3a9a3a'; g.lineWidth = 7; g.beginPath(); g.moveTo(x + sw * 120, y - 80); g.quadraticCurveTo(x + sw * 120 + Math.cos(q * 1.3 + sw) * 40, y - 100, x + sw * 120 + Math.cos(q * 1.3 + sw) * 60, y - 70); g.stroke(); } });
-    });
-    // storm outside the safe ring
-    g.save(); g.beginPath(); g.rect(0, 102, 1280, 618); g.ellipse(Z.x, Z.y, Z.r, Z.r * 0.7, 0, 0, 7, true); g.clip('evenodd'); g.fillStyle = 'rgba(40,20,90,0.5)'; g.fillRect(0, 102, 1280, 618);
-    g.strokeStyle = 'rgba(200,220,255,0.35)'; g.lineWidth = 1.5; for (let k = 0; k < 80; k++) { const x = (MGH.hash(k) * 1300 + m.t * 300) % 1300, y = (MGH.hash(k + 5) * 620 + m.t * 700) % 620 + 102; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 8, y + 18); g.stroke(); } g.restore();
-    g.strokeStyle = '#c8a0ff'; g.lineWidth = 5; g.setLineDash([16, 10]); g.lineDashOffset = m.t * 40; g.beginPath(); g.ellipse(Z.x, Z.y, Z.r, Z.r * 0.7, 0, 0, 7); g.stroke(); g.setLineDash([]);
-    S.bolts.forEach(B => { if (!B.hit) { const k = B.t / 1.1; g.fillStyle = `rgba(150,220,255,${0.15 + k * 0.3})`; g.beginPath(); g.ellipse(B.x, B.y, 62, 44, 0, 0, 7); g.fill(); g.strokeStyle = '#bfe8ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(B.x, B.y, 62 * k, 44 * k, 0, 0, 7); g.stroke(); } else { g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.beginPath(); let x = B.x, y = 100; g.moveTo(x, y); while (y < B.y) { x += R.range(-24, 24); y += 40; g.lineTo(x, Math.min(y, B.y)); } g.stroke(); MGH.glow(g, B.x, B.y, 90, 'rgba(200,240,255,0.7)'); } });
-    const ents = [];
-    S.crates.forEach(c => ents.push({ y: c.y, f: () => { MGH.shadow(g, c.x, c.y + 18, 20); const bob = Math.sin(c.t * 4) * 2; if (c.flare) { MGH.glow(g, c.x, c.y - 10, 40, 'rgba(255,90,60,0.7)'); MGH.text(g, '🧨', c.x, c.y + 6 + bob, 34, '#fff', 'center'); } else { g.fillStyle = c.gold ? '#ffcc33' : '#b07a3a'; g.fillRect(c.x - 18, c.y - 18 + bob, 36, 32); g.strokeStyle = c.gold ? '#a8790a' : '#6a4520'; g.lineWidth = 3; g.strokeRect(c.x - 18, c.y - 18 + bob, 36, 32); g.beginPath(); g.moveTo(c.x - 18, c.y - 18 + bob); g.lineTo(c.x + 18, c.y + 14 + bob); g.moveTo(c.x + 18, c.y - 18 + bob); g.lineTo(c.x - 18, c.y + 14 + bob); g.stroke(); } } }));
-    S.b.forEach((b, i) => ents.push({ y: b.y, f: () => { if (b.dash > 0) MGH.glow(g, b.x, b.y, 40, m.players[i].color); FIN.body(g, m, S, i, b, '', b.stun > 0 ? 'dizzy' : b.out > 0 ? 'scared' : null); } }));
-    P27.sortDraw(ents);
-    S.waves.forEach(W => { g.fillStyle = 'rgba(120,200,255,0.75)'; g.beginPath(); for (let y = 102; y <= 720; y += 20) { const off = Math.sin(y * 0.05 + m.t * 8) * 10; if (Math.abs(y - W.gap) < 70) { g.lineTo(W.x, y); continue; } g.lineTo(W.x + W.dir * (30 + off), y); } g.lineTo(W.x - W.dir * 30, 720); g.lineTo(W.x - W.dir * 30, 102); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,0.8)'; for (let y = 110; y < 720; y += 26) if (Math.abs(y - W.gap) > 70) { g.beginPath(); g.arc(W.x + W.dir * 30, y, 6, 0, 7); g.fill(); } });
-    FIN.lights(g, m, S); FIN.banner(g, m, S); FIN.countdown(g, m);
-  },
-});
 
 // ======================================================================== 4. BUMPER DERBY
 FIN.def({
@@ -377,56 +211,3 @@ FIN.def({
   },
 });
 
-// ======================================================================== 5. STARFALL FINALE
-FIN.def({
-  id: 'fin_starfall', name: 'Starfall Finale', controls: 'Move + A to dash',
-  rows: [['stick', 'Stand where a star\'s shadow lands'], ['a', 'Dash']],
-  how: 'Stars fall from the sky — a glowing shadow shows where each one lands. Stand in it to catch it (gold = 3)! ACT 2: red comets crash down too — get hit and you drop stars. ACT 3 SUPERNOVA: every few seconds a giant star lands worth 8 — whoever is closest to its centre catches it. Act 3 scores double!',
-  wins: 'Most stars caught.',
-  ACTS: [{ n: '🌠 Shooting Stars', tip: 'Stand in a shadow to catch the star' }, { n: '☄️ Comet Storm', tip: 'Red shadows are comets — keep away!' }, { n: '💥 Supernova', tip: 'Giant stars worth 8 — be closest to the centre!' }],
-  init(m, S) {
-    S.b = m.players.map((p, i) => Object.assign(MGH.body(260 + i * 250, 420, 22), { cd: 0, dash: 0, stun: 0 }));
-    S.pts = [0, 0, 0, 0]; S.fall = []; S.spawn = 0; S.nova = 3;
-  },
-  drop(S, kind) { const big = kind === 'nova'; S.fall.push({ x: R.range(big ? 200 : 90, big ? 1080 : 1190), y: R.range(big ? 220 : 150, big ? 600 : 680), t: 0, T: big ? 3 : kind === 'comet' ? 1.6 : 2, kind, r: big ? 110 : kind === 'comet' ? 64 : 44 }); },
-  update(m, S, dt) {
-    const act = FIN.acts(m, S, dt, this.ACTS), mul = FIN.mult(S);
-    S.spawn -= dt; if (S.spawn <= 0) { S.spawn = act === 0 ? 0.55 : 0.7; this.drop(S, act >= 1 && Math.random() < 0.35 ? 'comet' : Math.random() < 0.15 ? 'gold' : 'star'); }
-    if (act === 2) { S.nova -= dt; if (S.nova <= 0) { S.nova = 5.5; this.drop(S, 'nova'); Sfx.tone(180, 0.6, 'sine', 0.05, 400); } }
-    S.b.forEach((b, i) => {
-      b.cd -= dt; b.dash -= dt; b.stun -= dt;
-      const ax = b.stun > 0 ? { x: 0, y: 0 } : m.axis(i); MGH.steer(b, ax.x, ax.y, dt, 2300, b.dash > 0 ? 640 : 330, b.dash > 0 ? 2 : 7);
-      if (b.stun <= 0 && m.pressed(i, 'a') && b.cd <= 0) { b.cd = 1.2; b.dash = 0.2; b.vx += b.face.x * 520; b.vy += b.face.y * 520; Sfx.whoosh(); }
-      MGH.integrate(b, dt, 30, 110, 1250, 710);
-    });
-    MGH.collide(S.b, 0.8);
-    S.fall = S.fall.filter(f => { f.t += dt; if (f.t < f.T) return true;
-      const inn = [0, 1, 2, 3].filter(i => Math.hypot(S.b[i].x - f.x, (S.b[i].y - f.y) / 0.6) < f.r);
-      if (f.kind === 'comet') { MGH.burst(f.x, f.y, ['#ff6a3a', '#ffd34d'], 16); Sfx.thud(); MGH.shake(4); inn.forEach(i => { const b = S.b[i]; if (b.stun > 0) return; b.stun = 1.1; const l = Math.min(2, S.pts[i]); S.pts[i] -= l; MGH.pop(l ? `☄️ −${l}` : '☄️', b.x, b.y - 70, '#ff9a6a', 22); }); }
-      else if (f.kind === 'nova') { MGH.burst(f.x, f.y, ['#ffd34d', '#fff', '#ff8ad8', '#8ad8ff'], 40); Sfx.star && Sfx.star(); MGH.shake(6); if (inn.length) { const w = inn.sort((a, c) => Math.hypot(S.b[a].x - f.x, S.b[a].y - f.y) - Math.hypot(S.b[c].x - f.x, S.b[c].y - f.y))[0]; S.pts[w] += 8 * mul; MGH.pop(`🌟 +${8 * mul}!`, f.x, f.y - 60, m.players[w].color, 34); } }
-      else if (inn.length) { const v = (f.kind === 'gold' ? 3 : 1) * mul, w = inn.sort((a, c) => Math.hypot(S.b[a].x - f.x, S.b[a].y - f.y) - Math.hypot(S.b[c].x - f.x, S.b[c].y - f.y))[0]; S.pts[w] += v; Sfx.coin(); MGH.pop(`+${v}`, f.x, f.y - 40, m.players[w].color, 24); MGH.burst(f.x, f.y, ['#fff6b0', '#ffd34d'], 10); }
-      return false; });
-  },
-  bot(m, S, i, dt) {
-    const v = m.vin[i], b = S.b[i]; v.a = false; v.ax = v.ay = 0; if (b.stun > 0) return;
-    let best = null, bs = -1e9; S.fall.forEach(f => { if (f.kind === 'comet') return; const d = Math.hypot(f.x - b.x, f.y - b.y), left = f.T - f.t, reach = left * 330 + 40; const s = (f.kind === 'nova' ? 900 : f.kind === 'gold' ? 300 : 100) - d * 0.8 - (d > reach ? 2000 : 0) - S.b.filter((o, j) => j !== i && Math.hypot(o.x - f.x, o.y - f.y) < d).length * 80; if (s > bs) { bs = s; best = f; } });
-    if (best) { FIN.to(v, b, best.x, best.y); if (b.cd <= 0 && Math.hypot(best.x - b.x, best.y - b.y) > (best.T - best.t) * 330 && Math.random() < 0.3) { const d = Math.hypot(best.x - b.x, best.y - b.y) || 1; b.face = { x: (best.x - b.x) / d, y: (best.y - b.y) / d }; v.a = true; } }
-    S.fall.forEach(f => { if (f.kind !== 'comet') return; const dx = b.x - f.x, dy = (b.y - f.y) / 0.6, d = Math.hypot(dx, dy); if (d < f.r + 40 && f.T - f.t < 1) { v.ax = dx / (d || 1); v.ay = dy / (d || 1); } });
-  },
-  draw(m, S, g) {
-    FIN.stadium(g, m, S, () => {
-      g.fillStyle = MGH.grad(g, 100, 720, ['#0a0a30', '#1a1050', '#2a1a5a']); g.fillRect(0, 102, 1280, 618);
-      MGH.stars(g, m.t, 120, 720, 0.8);
-      g.strokeStyle = 'rgba(160,140,255,0.18)'; g.lineWidth = 2; for (let r = 100; r < 800; r += 100) { g.beginPath(); g.ellipse(640, 410, r * 1.4, r * 0.6, 0, 0, 7); g.stroke(); }
-      // an observatory dome glow in the middle
-      MGH.glow(g, 640, 410, 300, 'rgba(120,100,255,0.18)');
-    });
-    S.fall.forEach(f => { const k = f.t / f.T, col = f.kind === 'comet' ? '255,90,60' : f.kind === 'nova' ? '255,220,120' : f.kind === 'gold' ? '255,210,60' : '200,220,255';
-      g.fillStyle = `rgba(${col},${0.12 + k * 0.25})`; g.beginPath(); g.ellipse(f.x, f.y, f.r, f.r * 0.6, 0, 0, 7); g.fill(); g.strokeStyle = `rgba(${col},0.9)`; g.lineWidth = f.kind === 'nova' ? 5 : 3; g.beginPath(); g.ellipse(f.x, f.y, f.r * (1 - k * 0.15), f.r * 0.6 * (1 - k * 0.15), 0, 0, 7); g.stroke(); });
-    P27.sortDraw(S.b.map((b, i) => ({ y: b.y, f: () => { if (b.dash > 0) MGH.glow(g, b.x, b.y, 40, m.players[i].color); FIN.body(g, m, S, i, b, '', b.stun > 0 ? 'dizzy' : null); } })));
-    S.fall.forEach(f => { const k = f.t / f.T, y = f.y - (1 - k) * (f.y + 80), x = f.x + (1 - k) * 180;
-      if (f.kind === 'comet') MGH.fireball(g, x, y, 18, m.t, -180, f.y + 80, ['#ffe680', '#ff6a3a', '#c8201a']);
-      else { for (let q = 1; q < 6; q++) MGH.glow(g, x + q * 14, y - q * 14 * (f.y + 80) / 180, (f.kind === 'nova' ? 30 : 12) - q * 2, 'rgba(255,240,180,0.5)'); MGH.star(g, x, y, f.kind === 'nova' ? 40 : f.kind === 'gold' ? 18 : 13, f.kind === 'nova' ? '#fff0a0' : f.kind === 'gold' ? '#ffcc22' : '#eef4ff', m.t * 3); } });
-    FIN.lights(g, m, S); FIN.banner(g, m, S); FIN.countdown(g, m);
-  },
-});

@@ -23,7 +23,7 @@
   window.HEROES3 = [
     { id: 30, key: 'specops', mascot: 'Rook', name: 'Spec Ops', color: '#8a9a3e', dark: '#2a3018', glyph: '🎖️' },
     { id: 31, key: 'vampire', mascot: 'Sable', name: 'Vampire', color: '#d0243e', dark: '#1a0a14', glyph: '🦇' },
-    { id: 32, key: 'sky', mascot: 'Aurelion', name: 'Sky God', color: '#ffd34d', dark: '#8a6a1a', glyph: '⚡' },
+    { id: 32, key: 'sky', mascot: 'Aurelion', name: 'Sky Deity', color: '#ffd34d', dark: '#8a6a1a', glyph: '⚡' },
   ];
   CLAN[30] = { wrap: '#4a5a2a', wrap2: '#2a3018', hem: '#2a3018', pattern: 'none', orn: null, glove: '#1e1e1e', cuff: '#4a5a2a', shoe: '#8a6a40', sole: '#2a2018', lace: '#2a2018', boot: true };
   CLAN[31] = { wrap: '#14101a', wrap2: '#d0243e', hem: '#d0243e', pattern: 'none', orn: null, glove: '#f4f0f8', cuff: '#d0243e', shoe: '#14101a', sole: '#3a2a3a', lace: '#d0243e', boot: true };
